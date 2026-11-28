@@ -3,6 +3,7 @@ import {PVP_MAPS} from '../../game/pvp/maps';
 import {GameIcon} from '../react/components/GameIcon';
 import type {Invite} from './api';
 import {useSocialStore} from './socialStore';
+import {CustomMapPicker,LobbyMapGrid,pickKey,type CustomPick} from '../maps/LobbyMapPicker';
 import '../../styles/social.css';
 const MODE_LABEL={DUEL:'Duelo',DOMINION:'Dominio Arcano'} as const;
 const mapName=(id:string)=>PVP_MAPS.find(m=>m.id===id)?.name??id;
@@ -31,8 +32,9 @@ export function InviteCard({ invite, incoming }: { invite: Invite; incoming: boo
       <div>
         <b>{incoming ? `${invite.from} te desafía` : `Desafío enviado a ${invite.to}`}</b>
         <small>
-          {MODE_LABEL[invite.mode]} · {mapName(invite.mapId)} · {left > 0 ? `${left} s` : 'vencida'}
+          {MODE_LABEL[invite.mode]} · {invite.customMap ? `${invite.customMap.name} · personalizado rev. ${invite.customMap.revision}` : invite.mapId.startsWith('custom:') ? 'Mapa personalizado' : mapName(invite.mapId)} · {left > 0 ? `${left} s` : 'vencida'}
         </small>
+        {invite.customMap && <span className="social-invite-map"><LobbyMapGrid layout={invite.customMap.layout} label={invite.customMap.name} /></span>}
         {error && <small className="social-error">{error}</small>}
       </div>
       <span className="social-invite-actions">
@@ -63,6 +65,7 @@ export function InviteCard({ invite, incoming }: { invite: Invite; incoming: boo
 export function InviteDialog({ friend, onClose }: { friend: string; onClose(): void }) {
   const [mode, setMode] = useState<'DUEL' | 'DOMINION'>('DUEL');
   const [mapId, setMapId] = useState('classic');
+  const [customPick, setCustomPick] = useState<CustomPick | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDialogElement | null>(null);
@@ -75,7 +78,7 @@ export function InviteDialog({ friend, onClose }: { friend: string; onClose(): v
     setBusy(true);
     const failed = await useSocialStore
       .getState()
-      .invite(friend, mode, maps.some((m) => m.id === mapId) ? mapId : maps[0]!.id);
+      .invite(friend, mode, maps.some((m) => m.id === mapId) ? mapId : maps[0]!.id, mode === 'DUEL' && customPick ? customPick.selector : null);
     setBusy(false);
     if (failed) setError(failed);
     else {
@@ -107,13 +110,14 @@ export function InviteDialog({ friend, onClose }: { friend: string; onClose(): v
           <button
             type="button"
             key={m.id}
-            aria-pressed={mapId === m.id}
-            onClick={() => setMapId(m.id)}
+            aria-pressed={!customPick && mapId === m.id}
+            onClick={() => { setCustomPick(null); setMapId(m.id); }}
           >
             {m.name}
           </button>
         ))}
       </fieldset>
+      {mode === 'DUEL' && <CustomMapPicker selected={pickKey(customPick)} disabled={busy} onPick={setCustomPick} />}
       <p className="social-dialog-note">
         Cada uno entra con su campeón y mazo activos. La invitación vence en 3 minutos.
       </p>

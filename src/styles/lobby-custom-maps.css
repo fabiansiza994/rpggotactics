@@ -1,0 +1,22 @@
+/* Arcane Map Builder in the PvP lobby: same card + miniature language as the official arenas. */
+.lobby-map-grid i[data-tile='L'] { background: #e0662a; }
+.lobby-map-grid i[data-tile='S'] { background: #9aa1aa; }
+.lobby-map-grid i[data-tile='X'] { background: #05080d; box-shadow: inset 0 0 0 1px #2a2f3a; }
+.lobby-map-grid i[data-tile='P'] { background: #4a3d2a; box-shadow: inset 0 0 0 2px #b99a62; }
+.lobby-map-grid i[data-tile='R'] { background: #5a4b38; box-shadow: inset 0 0 0 1px #8d7a58; }
+.lobby-custom-maps { margin-top: 14px; padding-top: 12px; border-top: 1px solid #a8996740; }
+.lobby-custom-title { margin: 0 0 10px; font: 15px Georgia, serif; color: #e9cf95; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.lobby-custom-title small { font: 11px system-ui, sans-serif; color: #b9b3a4; letter-spacing: .04em; }
+.lobby-custom-empty { color: #b9b3a4; font-size: 13px; margin: 0; }
+.lobby-custom-code { display: flex; gap: 8px; margin-top: 10px; max-width: 420px; }
+.lobby-custom-code input { flex: 1; min-width: 0; background: #050d17; color: #ece5d4; border: 1px solid #a8996766; border-radius: 6px; padding: 8px 10px; font: 14px ui-monospace, Menlo, monospace; letter-spacing: .14em; }
+.lobby-custom-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border: 1px solid #d9ad64; border-radius: 999px; font: 11px system-ui, sans-serif; color: #e9cf95; letter-spacing: .05em; }
+.lobby-room-map-change { margin-top: 10px; }
+.lobby-room-map-panel { margin-top: 10px; padding: 12px; border: 1px solid #a8996766; border-radius: 10px; background: #060e18d9; }
+.lobby-room-map-panel .lobby-map-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.lobby-room-map-panel .lobby-map-card { width: 150px; }
+/* Friend invites: a small miniature of the frozen custom revision. */
+.social-invite-map { display: block; margin-top: 6px; }
+.social-invite-map .lobby-map-grid { max-width: 96px; padding: 4px; transform: none; }
+.social-dialog .lobby-custom-maps .lobby-map-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.social-dialog .lobby-custom-maps .lobby-map-card { width: 140px; }

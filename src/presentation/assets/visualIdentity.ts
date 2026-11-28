@@ -98,7 +98,27 @@ const ENCOUNTER_THEME_ALIAS: Record<string, keyof typeof ENCOUNTER_IDENTITY> = {
   ascent_09_elder: 'crystal_guard',
   ascent_10_colossus: 'escape',
 };
+/**
+ * Arcane Map Builder ambiences (`custom_map:<id>`): each one reuses an existing painted arena —
+ * identity (scenery, light) + battlefield dressing. Presentation only; rules never read it.
+ */
+export const CUSTOM_MAP_AMBIENCE_ART: Record<string, { identity: keyof typeof ENCOUNTER_IDENTITY; style: BattlefieldStyle }> = {
+  courtyard: { identity: 'first_blood', style: 'courtyard' },
+  weathered: { identity: 'first_blood', style: 'weathered' },
+  ceremonial: { identity: 'crystal_guard', style: 'ceremonial' },
+  fractured: { identity: 'escape', style: 'fractured' },
+  citadel: { identity: 'crystal_guard', style: 'citadel' },
+};
+const customAmbience = (id: string) =>
+  id.startsWith('custom_map:') ? CUSTOM_MAP_AMBIENCE_ART[id.slice('custom_map:'.length)] ?? CUSTOM_MAP_AMBIENCE_ART.courtyard : undefined;
+/**
+ * The id the renderer dresses a battle with: a custom online duel keeps its rules id
+ * (`private_duel`) but is drawn with its frozen ambience. Official maps and Story are unchanged.
+ */
+export const presentationSceneId = (state: { scenarioId: string; mapAmbience?: string }) =>
+  state.mapAmbience && Object.hasOwn(CUSTOM_MAP_AMBIENCE_ART, state.mapAmbience) ? `custom_map:${state.mapAmbience}` : state.scenarioId;
 export const encounterIdentity = (id: string) =>
+  customAmbience(id) ? ENCOUNTER_IDENTITY[customAmbience(id)!.identity]! :
   id.startsWith('hunt_') ? { theme: 'veil_forest', accent: '#a6c7ad', light: 0xa6bfc9, ambient: 'motes' as const, title: 'El bosque del Velo' } :
   ENCOUNTER_IDENTITY[id] ??
   ENCOUNTER_IDENTITY[ENCOUNTER_THEME_ALIAS[id] ?? 'first_blood'] ??
@@ -155,7 +175,7 @@ const BATTLEFIELD_STYLES: Record<string, BattlefieldStyle> = {
   ascent_10_colossus: 'citadel',
 };
 export const battlefieldStyle = (id: string): BattlefieldStyle =>
-  BATTLEFIELD_STYLES[id] ?? 'courtyard';
+  customAmbience(id)?.style ?? BATTLEFIELD_STYLES[id] ?? 'courtyard';
 
 /** World 2 dressing stays presentation-only; none of these values enter replay state. */
 export const INFERNAL_SCENERY = ['Puertas de ceniza', 'Corredor de cadenas', 'La fundición', 'Patio de los condenados', 'Prisión del Carcelero', 'Río de magma', 'Los hornos', 'Foso de la bestia', 'Antesala real', 'Gran forja'];

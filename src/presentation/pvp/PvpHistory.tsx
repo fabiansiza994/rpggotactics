@@ -103,6 +103,12 @@ export function PvpHistory({ onBack, opponent,opponentAvatarId,compact=false }: 
             <dd>
               {MODE_LABEL[detail.mode] ?? detail.mode} · {detail.queue === 'RANKED' ? 'Clasificatoria' : 'Casual'}
             </dd>
+            {detail.customMap && (
+              <>
+                <dt>Mapa</dt>
+                <dd>{detail.customMap.name ?? 'Mapa personalizado'} · revisión {detail.customMap.revision} · sin efecto en estadísticas</dd>
+              </>
+            )}
             {detail.ranked && (
               <>
                 <dt>Rango</dt>
@@ -172,7 +178,7 @@ export function PvpHistory({ onBack, opponent,opponentAvatarId,compact=false }: 
             ))}
           </div>
           {tab === 'general' ? (
-            <p className="history-summary">Tu legado en la arena · {stats.overall.draws} empates</p>
+            <p className="history-summary">Tu legado en la arena · {stats.overall.draws} empates{stats.custom?.matches ? ` · Mapas personalizados (aparte): ${stats.custom.matches} partidas, ${stats.custom.wins} victorias` : ''}</p>
           ) : (
             <ul>
               {(tab === 'champion'

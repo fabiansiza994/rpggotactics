@@ -4,7 +4,7 @@ import { drawInfernalIronwork } from './infernalProps';
 import { isVeilEncounter, veilStage } from '../assets/archerHuntVisuals';
 import { veilProp } from './veilProps';
 import type { GameState } from '../../game';
-import { battlefieldStyle, encounterIdentity } from '../assets/visualIdentity.ts';
+import { battlefieldStyle, encounterIdentity, presentationSceneId } from '../assets/visualIdentity.ts';
 import { paintedCharacter } from './paintedTextures.ts';
 import type { GridProjection, Point } from './GridProjection';
 import { SHADOW_OFFSET, TILE, obstacleSpec, spriteScale } from './renderContract.ts';
@@ -20,7 +20,7 @@ const noise = (seed: number) => ((Math.imul(seed + 17, 1597334677) >>> 0) % 997)
 export function drawSurface(state: Readonly<GameState>, size: number): Graphics {
   const g = new Graphics();
   const { board } = state;
-  const style = battlefieldStyle(state.scenarioId);
+  const style = battlefieldStyle(presentationSceneId(state));
   const infernal = state.scenarioId.startsWith('w2_');
   const material = paintedCharacter(infernal ? 'infernal_basalt' : 'stone');
   if (!board.tiles.some((t) => t.terrain === 'VOID'))
@@ -312,7 +312,7 @@ function blockedAt(state: Readonly<GameState>, x: number, y: number): boolean {
 
 /** Stone platform around the projected board. Static: rebuilt only when board/projection changes. */
 export function drawPlatform(state: Readonly<GameState>, proj: GridProjection): PlatformArt {
-  const theme = encounterIdentity(state.scenarioId);
+  const theme = encounterIdentity(presentationSceneId(state));
   const fracture = theme.theme === 'fracture',
     sanctuary = theme.theme === 'sanctuary',
     temple = theme.theme === 'temple_mechanism';
@@ -582,7 +582,7 @@ export function drawPlatform(state: Readonly<GameState>, proj: GridProjection): 
     });
 
   // Sparse architecture strictly outside the playable surface, behind actors and overlays.
-  const dressing = battlefieldStyle(state.scenarioId);
+  const dressing = battlefieldStyle(presentationSceneId(state));
   for (const side of [-1, 1]) {
     const u = side < 0 ? -0.8 : C + 0.8;
     for (const v of [R * 0.28, R * 0.7]) {
@@ -744,7 +744,7 @@ function drawCornerProp(g: Graphics, x: number, y: number, s: number, theme: str
 export function drawSurfaceDetails(state: Readonly<GameState>, proj: GridProjection): Graphics {
   const g = new Graphics();
   const { board } = state;
-  const theme = encounterIdentity(state.scenarioId);
+  const theme = encounterIdentity(presentationSceneId(state));
   const C = proj.cols,
     R = proj.rows;
   // Atmospheric depth: the far rows sit slightly in haze (two thin bands, never hiding terrain).

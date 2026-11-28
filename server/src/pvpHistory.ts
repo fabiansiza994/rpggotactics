@@ -1,6 +1,7 @@
 import type { D1Database, D1PreparedStatement, Env } from './db';
 import { error, json } from './http';
 import { normalizeUsername } from './social';
+import { parseCustomMapRef } from '../../src/game/maps/custom-map';
 
 /**
  * PvP match history + player stats (migration 0019). Reads only the caller's own
@@ -10,6 +11,9 @@ import { normalizeUsername } from './social';
  */
 
 export const HISTORY_PAGE_SIZE = 20;
+/** History mode of a custom-map duel: listed in history, excluded from every general stat. */
+export const CUSTOM_HISTORY_MODE = 'CUSTOM_DUEL';
+const OFFICIAL_ONLY = ` AND mode <> '${CUSTOM_HISTORY_MODE}'`;
 
 export type PvpResult = 'WIN' | 'LOSS' | 'DRAW';
 
@@ -229,10 +233,27 @@ export async function pvpHistoryRoute(
       >();
     if (!row) return error(404, 'NOT_FOUND', 'Partida no encontrada.');
     const scores = [row.score_a, row.score_b];
+    // Custom map: its frozen revision's name (null if that revision is gone or 0041 is missing).
+    let customMap: { name: string | null; revision: number } | null = null;
+    const ref = parseCustomMapRef(row.map_id);
+    if (ref) {
+      let name: string | null;
+      try {
+        const rev = await db
+          .prepare('SELECT body FROM tactics_custom_map_revisions WHERE map_id = ? AND revision = ?')
+          .bind(ref.mapId, ref.revision)
+          .first<{ body: string }>();
+        name = rev ? ((JSON.parse(rev.body) as { name?: string }).name ?? null) : null;
+      } catch {
+        name = null;
+      }
+      customMap = { name, revision: ref.revision };
+    }
     return json({
       ...item(row),
       startedAt: row.started_at,
       mapId: row.map_id ?? 'classic',
+      customMap,
       me: { username: caller.username, champion: row.champion },
       firstTurn: row.first_player === null ? null : row.first_player === row.seat ? 'ME' : 'OPPONENT',
       // Dominion final points (the only per-match stat the server already stores reliably).
@@ -245,11 +266,13 @@ export async function pvpHistoryRoute(
 
   if (head === 'stats') {
     if (arg !== undefined) return error(404, 'NOT_FOUND', 'Not found');
-    const where = 'user_id = ?' + queueFilter(request);
+    const where = 'user_id = ?' + OFFICIAL_ONLY + queueFilter(request);
     return json({
       overall: (await totals(db, where, [me])).tally,
       byChampion: await grouped(db, where, [me], 'champion'),
       byMode: await grouped(db, where, [me], 'mode'),
+      // Separate, informational: custom maps never feed the general/competitive numbers above.
+      custom: (await totals(db, `user_id = ? AND mode = '${CUSTOM_HISTORY_MODE}'`, [me])).tally,
     });
   }
 
@@ -276,7 +299,7 @@ export async function pvpHistoryRoute(
         .first()
     : null;
   if (!rival || blocked) return error(404, 'NOT_FOUND', 'Jugador no encontrado.');
-  const where = 'user_id = ? AND opponent_id = ?' + queueFilter(request),
+  const where = 'user_id = ? AND opponent_id = ?' + OFFICIAL_ONLY + queueFilter(request),
     binds = [me, rival.id];
   const { tally: t, last } = await totals(db, where, binds);
   return json({

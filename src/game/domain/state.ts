@@ -75,6 +75,11 @@ export interface GameState {
   searchChoices?: CardInstance[];
   /** Authoritative static PvP map identifier; terrain itself is in board snapshots. */
   mapId?: string;
+  /**
+   * Arcane Map Builder: the custom map's ambience id (controlled list), frozen with the match.
+   * PRESENTATION ONLY: no rule reads it, and `scenarioId` stays `private_duel` for custom duels.
+   */
+  mapAmbience?: string;
   /** Server-only duel turn context; omitted from wire projections. */
   duel?: import('../pvp/duel').DuelMeta;
   /** Counts for player-specific network views; draw order is deliberately absent. */

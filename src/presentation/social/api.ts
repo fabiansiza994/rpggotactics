@@ -38,6 +38,8 @@ export interface Invite {
   to: string;
   mode: 'DUEL' | 'DOMINION';
   mapId: string;
+  /** Arcane Map Builder: the frozen custom revision the room will use (null = official arena). */
+  customMap?: { name: string; revision: number; layout: string[]; ambience: string } | null;
   status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'EXPIRED';
   code: string | null;
   expiresAt: number;
@@ -138,11 +140,11 @@ export const socialApi = {
       `${base}/match?code=${encodeURIComponent(code)}`,
       opts(token),
     ),
-  invite: (token: string, username: string, mode: 'DUEL' | 'DOMINION', mapId: string) =>
+  invite: (token: string, username: string, mode: 'DUEL' | 'DOMINION', mapId: string, customMap?: Record<string, unknown> | null) =>
     request<{ invite: Invite }>(
       CLOUD_CONFIG.apiUrl,
       `${base}/invites`,
-      opts(token, 'POST', { username, mode, mapId }),
+      opts(token, 'POST', customMap ? { username, mode: 'DUEL', customMap } : { username, mode, mapId }),
     ),
   respond: (token: string, inviteId: string, action: 'accept' | 'reject' | 'cancel') =>
     request<{ invite: Invite; code?: string }>(

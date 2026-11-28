@@ -9,6 +9,7 @@ export const MOBILE_MODES=[
  {id:'casual',title:'Casual',copy:'Un duelo amistoso, sin puntos de rango.',art:ENVIRONMENT_PAINTINGS.sanctuary,icon:'melee'},
  {id:'skirmish',title:'Escaramuza',copy:'Desafíos tácticos con objetivos especiales.',art:ENVIRONMENT_PAINTINGS.sanctuary,icon:'target'},
  {id:'stories',title:'Historias',copy:'Descubre las aventuras de tus campeones.',art:ENVIRONMENT_PAINTINGS.veil_forest,icon:'deck'},
+ {id:'maps',title:'Forja de Mapas',copy:'Crea arenas, pruébalas y compártelas.',art:ENVIRONMENT_PAINTINGS.fracture,icon:'tile'},
 ] as const;
 export function chooseMobileMode(id:typeof MOBILE_MODES[number]['id']){
  return id==='ranked'?navigatePlay('pvp',{queue:'ranked'}):id==='casual'?navigatePlay('pvp'):navigatePlay(id);

@@ -74,6 +74,7 @@ import {
   type GameState,
   type Pos,
 } from '../../game';
+import type { ScenarioDef } from '../../game/domain/scenario';
 import { applyCatalogGrants, catalogFactsFrom } from '../../game/collection/free-catalog';
 import { presentationBus, presentationSourceKey, resetPresentationSource } from '../events/presentationBus';
 import { decideTap, isActionableTile, resolveTapTarget, type Aim } from '../input/aim';
@@ -249,7 +250,8 @@ interface BattleStore {
   selectCampaignHero(heroId: string): void;
   skirmish: NonNullable<CloudState['skirmish']> | null;
   /** What the current battle belongs to; null on the menu. Use `activeRun` in battle UI. */
-  mode: 'CAMPAIGN' | 'SKIRMISH' | null;
+  /** MAP_TEST: Arcane Map Builder local sandbox; never settles rewards (no run, no cloud call). */
+  mode: 'CAMPAIGN' | 'SKIRMISH' | 'MAP_TEST' | null;
   /**
    * Card collections and decks per hero (persisted, independent of any run). Every battle —
    * campaign or skirmish — fights with the hero's validated active deck (`battleDeck`).
@@ -302,6 +304,8 @@ interface BattleStore {
   /** Skirmish with the selected champion's loadout; `heroId` overrides it (QA / e2e). */
   /** `deckId`: one of the champion's decks for this battle (default deck when omitted). */
   startScenario(scenarioId: string, seed?: number, heroId?: string, deckId?: string): Promise<boolean>;
+  /** Local custom-map sandbox with the selected champion and deck; no rewards, no persistence. */
+  startMapTest(scenario: ScenarioDef): boolean;
   /**
    * Fresh campaign for `campaignHeroId` (overwrites only that champion's progress). `startAt`
    * jumps to an encounter with the base loadout (QA / e2e, guest only). Resolves false when the
@@ -1406,6 +1410,20 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       begin(shapeshifterQaEnabled && championId === 'shapeshifter'
         ? realQaEngine(scenario, battleContent(loadout), seed ?? freshBattleSeed(), qaOpening(), qaDepthRules())
         : new GameEngine(scenario, battleContent(loadout), seed ?? freshBattleSeed()));
+      return true;
+    },
+
+    startMapTest(scenario) {
+      if (rankedOccupied()) { set({ notice: RANKED_BUSY_NOTICE }); return false; }
+      const { profile } = get();
+      const usable = Object.keys(DEFAULT_CONTENT.heroes).filter((id) => championUsableIn(get(), id));
+      const championId = usable.includes(profile.selectedChampionId) ? profile.selectedChampionId : usable[0];
+      if (!championId) { set({ notice: 'Todavía no has desbloqueado ningún campeón.' }); return false; }
+      const loadout = championId === profile.selectedChampionId ? selectedLoadout(profile, DEFAULT_CONTENT) : loadoutFor(profile, championId, DEFAULT_CONTENT);
+      if (neutralDeckBlocked(loadout.championId, loadout.deckId)) return false;
+      // No run and no skirmish: settleRunVictory finds nothing to settle, so a test grants nothing.
+      set({ mode: 'MAP_TEST', skirmish: null });
+      begin(new GameEngine({ ...scenario, hero: { ...scenario.hero, heroId: loadout.championId } }, battleContent(loadout), freshBattleSeed()));
       return true;
     },
 

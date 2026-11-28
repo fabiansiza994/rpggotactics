@@ -38,11 +38,15 @@ import { MasteryTitleLabel, OwnMasteryTitle } from "../mastery/MasteryViews";
 import type { RankedSnapshot } from "../ranked/rankedApi";
 import "../../styles/pvp-lobby.css";
 import "../../styles/ranked-mobile-21.css";
+import { CustomMapPicker, pickKey, type CustomPick } from "../maps/LobbyMapPicker";
+import { customPvpMap, roomPvpMap, type RoomCustomMap } from "../../game/maps/custom-map";
 
 export interface LobbyRoom {
   code: string;
   mode: PvpMode;
   mapId: string;
+  /** Arcane Map Builder: the frozen custom revision of this room (null/absent = official arena). */
+  customMap?: RoomCustomMap | null;
   seat: number;
   /** frameId: the member's equipped profile frame (public cosmetic, resolved by the server). */
   /** titleId: equipped mastery title (public catalog id, resolved by the server). */
@@ -89,6 +93,11 @@ interface Props {
   onQueueKind?: (q: QueueKind) => void;
   /** Ranked panel shown instead of mode/map selection while queueKind is RANKED. */
   rankedSlot?: ReactNode;
+  /** Custom map chosen before creating a room (Duel only). */
+  customPick?: CustomPick | null;
+  onCustomPick?: (pick: CustomPick | null) => void;
+  /** Host, before the match: switch the room's arena (every «Listo» resets server-side). */
+  onRoomMap?: (choice: { mapId: string } | { customMap: CustomPick["selector"] }) => void;
 }
 /** Cards owns the active deck. A server room/queue keeps its already-fixed loadout. */
 export function lobbyDeckId(decks: readonly ChampionDeckSummary[], roomDeck?: string, queueDeck?: string | null) {
@@ -191,7 +200,11 @@ export function PvpLobby(props: Props) {
     deckId,
     onCards,
     loadoutLocked = false,
+    customPick = null,
+    onCustomPick,
+    onRoomMap,
   } = props;
+  const [changingMap, setChangingMap] = useState(false);
   const avatarState = useAvatarStore();
   const session = loadSession();
   useEffect(() => {
@@ -226,7 +239,11 @@ export function PvpLobby(props: Props) {
   }
   const warriorReleased = useBattleStore(warriorReleasedIn);
   const activeMode = room?.mode ?? mode;
-  const map = pvpMap(room?.mapId ?? mapId, activeMode);
+  const map = room
+    ? roomPvpMap(room.mapId, activeMode, room.customMap)
+    : customPick && activeMode === "DUEL"
+      ? { ...customPvpMap(customPick.map, "map_PREVIEWPREVIEWPREV", customPick.revision), name: customPick.name }
+      : pvpMap(mapId, activeMode);
   const selectedMode = MODES.find((m) => m.id === activeMode)!;
   const local = room?.members[room.seat];
   const equippedFrame=useCosmeticView().equipped.PROFILE_FRAME;
@@ -606,9 +623,9 @@ export function PvpLobby(props: Props) {
                         className="lobby-map-card"
                         key={m.id}
                         aria-label={`Mapa: ${m.name}`}
-                        aria-pressed={mapId === m.id}
+                        aria-pressed={!customPick && mapId === m.id}
                         disabled={busy}
-                        onClick={() => onMap(m.id)}
+                        onClick={() => { onCustomPick?.(null); onMap(m.id); }}
                       >
                         <MapPreview map={m} mode={mode} />
                         <b>{m.name}</b>
@@ -617,12 +634,15 @@ export function PvpLobby(props: Props) {
                           className="lobby-selection-mark"
                           aria-hidden="true"
                         >
-                          {mapId === m.id ? "◆" : "◇"}
+                          {!customPick && mapId === m.id ? "◆" : "◇"}
                         </span>
                       </button>
                     ),
                   )}
                 </div>
+                {mode === "DUEL" && onCustomPick && (
+                  <CustomMapPicker selected={pickKey(customPick)} disabled={busy} onPick={onCustomPick} />
+                )}
                 <p className="lobby-map-description" aria-live="polite">
                   {map.description}
                 </p>
@@ -637,10 +657,30 @@ export function PvpLobby(props: Props) {
                 <MapPreview map={map} mode={activeMode} />
                 <div>
                   <span className="lobby-eyebrow">Campo de batalla</span>
-                  <h3>{map.name}</h3>
+                  <h3>{map.name}{room.customMap && <span className="lobby-custom-badge">Personalizado · rev. {room.customMap.revision}</span>}</h3>
                   <TerrainTags map={map} />
+                  {room.customMap && <small className="lobby-custom-empty">Al pulsar Listo aceptas esta revisión exacta. Sin recompensas ni progreso.</small>}
+                  {room.seat === 0 && !rankedRoom && !room.members.some((m) => m.kind === "BOT") && activeMode === "DUEL" && onRoomMap && (
+                    <button className="lobby-room-map-change" disabled={busy} onClick={() => setChangingMap((v) => !v)} aria-expanded={changingMap}>
+                      {changingMap ? "Cerrar" : "Cambiar mapa"}
+                    </button>
+                  )}
                 </div>
               </div>
+              {changingMap && room.seat === 0 && onRoomMap && (
+                <div className="lobby-room-map-panel">
+                  <div className="lobby-map-cards">
+                    {PVP_MAPS.filter((m) => m.allowedModes.includes("DUEL")).map((m) => (
+                      <button key={m.id} className="lobby-map-card" aria-label={`Mapa: ${m.name}`} aria-pressed={room.mapId === m.id} disabled={busy}
+                        onClick={() => { setChangingMap(false); onRoomMap({ mapId: m.id }); }}>
+                        <MapPreview map={m} mode="DUEL" />
+                        <b>{m.name}</b>
+                      </button>
+                    ))}
+                  </div>
+                  <CustomMapPicker selected={null} disabled={busy} onPick={(p) => { setChangingMap(false); onRoomMap({ customMap: p.selector }); }} />
+                </div>
+              )}
               <div className="lobby-room-mode">
                 <GameIcon name={selectedMode.icon} />
                 <div>

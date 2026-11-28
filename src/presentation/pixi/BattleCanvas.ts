@@ -23,7 +23,7 @@ import { mobileCameraTurn } from '../react/mobileCombat';
 import { ElementalTargetingPreview } from '../vfx/ElementalTargetingPreview';
 import { EnvironmentEffects } from '../vfx/EnvironmentEffects';
 import { cornerLight, blendLight } from './localLighting';
-import { encounterIdentity } from '../assets/visualIdentity';
+import { encounterIdentity, presentationSceneId } from '../assets/visualIdentity';
 import { catalogEventRecipes } from '../vfx/catalogRecipes';
 import { mageRecipeEnabled } from '../vfx/mageRecipes';
 import { universalReactionsEnabled } from '../vfx/hitReactions';
@@ -973,14 +973,14 @@ export class BattleCanvas {
     this.boardSize = { w: vm.state.board.width, h: vm.state.board.height };
     this.ensureProjection();
     const baseBoard={...vm.state.board,tiles:vm.state.board.tiles.map(t=>({terrain:t.terrain==='ICE'?t.baseTerrain:t.terrain,baseTerrain:t.baseTerrain,terrainTurnsLeft:t.terrain==='ICE'?null:t.terrainTurnsLeft}))};
-    const sceneKey = JSON.stringify([vm.state.scenarioId, baseBoard, vm.state.obstacles,this.proj.quarterTurn]);
+    const sceneKey = JSON.stringify([presentationSceneId(vm.state), baseBoard, vm.state.obstacles,this.proj.quarterTurn]);
     if (sceneKey !== this.lastSceneKey) {
       this.drawTerrain({...vm,state:{...vm.state,board:baseBoard}});
       this.lastTerrainStateKey='';
       this.drawObstacles(vm);
       this.lastSceneKey = sceneKey;
       this.ambience.configure(
-        vm.state.scenarioId,
+        presentationSceneId(vm.state),
         this.proj.frontWidth + RIM_MARGIN * 2,
         this.proj.height,
         -this.proj.frontWidth / 2 - RIM_MARGIN,
@@ -1479,7 +1479,7 @@ export class BattleCanvas {
     if (unit.kind === 'STRUCTURE') return { color: 0xffd36f, strength: 0.26 };
     let color = unit.faction === 'ENEMY' ? 0xc78672 : 0x70bce8;
     let strength = unit.faction === 'ENEMY' ? 0.22 : 0.34;
-    const theme = encounterIdentity(state.scenarioId).theme;
+    const theme = encounterIdentity(presentationSceneId(state)).theme;
     const lamp = theme === 'fracture' ? 0 : cornerLight(unit.pos.x + 0.5, unit.pos.y + 0.5, state.board.width, state.board.height);
     color = blendLight(color, theme === 'sanctuary' ? 0x83c6de : 0xffa447, lamp / 0.42);
     strength = Math.max(strength, lamp);

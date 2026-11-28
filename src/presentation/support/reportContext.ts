@@ -85,7 +85,7 @@ export function collectReportContext(route: ReportRoute): BugReportContext {
 
   if (route === 'BATTLE' && s.state) {
     const run = activeRun(s);
-    ctx.screen = s.mode === 'SKIRMISH' ? 'SKIRMISH_BATTLE' : 'CAMPAIGN_BATTLE';
+    ctx.screen = s.mode === 'SKIRMISH' ? 'SKIRMISH_BATTLE' : s.mode === 'MAP_TEST' ? 'MAP_TEST' : 'CAMPAIGN_BATTLE';
     ctx.scenarioId = clip(s.state.scenarioId);
     ctx.round = s.state.round;
     ctx.phase = s.state.phase;

@@ -36,17 +36,20 @@ import {
   type Command,
 } from "../../game";
 import { type PvpMode } from "../../game/pvp/dominion";
-import { PVP_MAPS, pvpMap, mapScenario, mapSpawns } from "../../game/pvp/maps";
+import { PVP_MAPS, mapSpawns } from "../../game/pvp/maps";
 import { CLOUD_CONFIG } from "../cloud/config";
 import { loadSession } from "../cloud/session";
 import { useBattleStore } from "../store/battleStore";
 import { presentationBus } from "../events/presentationBus";
 import { BoardView } from "../react/components/BoardView";
 import { BattleScenery } from "../react/components/BattleScenery";
+import { encounterIdentity, presentationSceneId } from "../assets/visualIdentity";
 import { HeroPanel, HandBar, CombatLog } from "../react/components/Hud";
 import { describeEvent, rememberUnits, ERROR_LABEL } from "../react/format";
 import "../../styles/pvp.css";
 import { PvpLobby, lobbyDeckId } from "./PvpLobby";
+import type { CustomPick } from "../maps/LobbyMapPicker";
+import { roomPvpMap, roomScenario, type RoomCustomMap } from "../../game/maps/custom-map";
 import { PvpHistory } from "./PvpHistory";
 import { MatchChat, useMatchFriend } from "../social/MatchChat";
 import { setPvpReportContext } from "../support/reportContext";
@@ -68,6 +71,8 @@ interface Snapshot {
   preparation?:Pick<BattlePreparation,'id'|'phase'|'deadline'|'activeAt'>&{ready:boolean};
   mode: PvpMode;
   mapId: string;
+  /** Arcane Map Builder: the room's frozen custom revision (absent/null = official arena). */
+  customMap?: RoomCustomMap | null;
   code: string;
   /** Absent on servers older than the dialogue pass. */
   matchId?: string;
@@ -176,6 +181,7 @@ export function PvpScreen({
     [code, setCode] = useState(""),
     [mode, setMode] = useState<PvpMode>("DUEL"),
     [mapId, setMapId] = useState("classic"),
+    [customPick, setCustomPick] = useState<CustomPick | null>(null),
     [error, setError] = useState(""),
     [network, setNetwork] = useState("Conectando…"),
     [busy, setBusy] = useState(false),
@@ -294,7 +300,7 @@ export function PvpScreen({
       const engine = GameEngine.fromSnapshot(
         state,
         DEFAULT_CONTENT,
-        mapScenario(pvpMap(next.mapId ?? "classic", next.mode), next.mode),
+        roomScenario(roomPvpMap(next.mapId ?? "classic", next.mode, next.customMap), next.mode),
       );
       engine.wallOrientation = useBattleStore.getState().wallOrientation;
       useBattleStore.setState({
@@ -588,7 +594,13 @@ export function PvpScreen({
         code,
         heroId: hero,
         deckId,
-        ...(path === "create" ? { mode, mapId } : {}),
+        ...(path === "create"
+          ? customPick && mode === "DUEL"
+            ? { mode: "DUEL", customMap: customPick.selector }
+            : { mode, mapId }
+          : {}),
+        // «Listo» names the exact arena (custom revision included) this player accepts.
+        ...(path === "ready" && snapshot ? { mapRef: snapshot.mapId ?? "classic" } : {}),
       });
       if (path === "create" || path === "join") {
         socket.current?.close();
@@ -686,6 +698,8 @@ export function PvpScreen({
   const presented = useMechanismPlayback((s) => s.state);
   const displayGame =
     playback && presented?.scenarioId === game?.scenarioId ? presented : game;
+  // Official arenas keep the duel scenery; a custom map is dressed with its frozen ambience.
+  const sceneTheme = game?.mapAmbience ? encounterIdentity(presentationSceneId(game)).theme : "duel";
   // Friend chat beside the match: same 1:1 conversation, separate socket, never battle state.
   const matchFriend = useMatchFriend(game ? snapshot.code : null);
   const seatHeroes = [
@@ -703,13 +717,14 @@ export function PvpScreen({
           className="pvp-battle"
           data-pvp-mode={snapshot.mode}
           data-pvp-map={snapshot.mapId ?? "classic"}
-          data-theme="duel"
+          data-map-ambience={game.mapAmbience ?? undefined}
+          data-theme={sceneTheme}
           data-intro="done"
           data-reveal="unlock deal"
           data-action={busy ? "resolving" : "normal"}
         >
-          <BattleScenery theme="duel" />
-          <BattleRail slot="terrain"><PvpTerrainInfo name={pvpMap(snapshot.mapId ?? "classic", snapshot.mode).name} state={game} content={engine.content}/></BattleRail>
+          <BattleScenery theme={sceneTheme} />
+          <BattleRail slot="terrain"><PvpTerrainInfo name={roomPvpMap(snapshot.mapId ?? "classic", snapshot.mode, snapshot.customMap).name} state={game} content={engine.content}/></BattleRail>
           <BattleRail slot="map"><TacticalOverview state={displayGame??game}/></BattleRail>
           <header className="top-bar">
             <BattleRail slot="hero"><HeroPanel state={displayGame ?? game} engine={engine} finished={!!snapshot.result} /></BattleRail>
@@ -788,7 +803,7 @@ export function PvpScreen({
                 focusedEnemyId={null}
                 cameraOrigin={
                   mapSpawns(
-                    pvpMap(snapshot.mapId ?? "classic", snapshot.mode),
+                    roomPvpMap(snapshot.mapId ?? "classic", snapshot.mode, snapshot.customMap),
                     snapshot.mode,
                   )[snapshot.seat]
                 }
@@ -1046,6 +1061,17 @@ export function PvpScreen({
           }
           onCode={setCode}
           onMap={setMapId}
+          customPick={customPick}
+          onCustomPick={setCustomPick}
+          onRoomMap={(choice) => {
+            if (!snapshot || busy) return;
+            setBusy(true);
+            setError("");
+            void api("map", { code: snapshot.code, ...choice })
+              .then((next) => renderSnapshot(next))
+              .catch((e: Error) => setError(e.message))
+              .finally(() => setBusy(false));
+          }}
           onMode={(next) => {
             setMode(next);
             // Keep the visual choice legal when a future map supports only one mode.

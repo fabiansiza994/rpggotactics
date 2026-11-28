@@ -6,7 +6,9 @@ import { pvpMap } from '../../src/game/pvp/maps';
 import { equippableCosmetics } from '../../src/game/ranked/rankedCosmetics';
 import type { D1Database, Env } from './db';
 import { error, json } from './http';
-import { pvpRoute } from './pvp';
+import { pvpRoute, randomCode } from './pvp';
+import { mapRefPreview, resolvePlayableMap, resolveMapRef, RESERVABLE_REVISION, INVITE_ACCEPT_RECOVERY_MS } from './customMaps';
+import { parseCustomMapRef } from '../../src/game/maps/custom-map';
 import { checkSession, recheckDue, SESSION_BINDING_RETRY, SESSION_RENEW_CLOSE, SESSION_REVOKED_CLOSE } from './sessionAuth';
 
 /**
@@ -344,6 +346,7 @@ interface InviteRow {
   room_code: string | null;
   created_at: number;
   expires_at: number;
+  responded_at?: number | null;
   from_name: string;
   to_name: string;
 }
@@ -351,7 +354,7 @@ interface InviteRow {
 const INVITE_SELECT =
   'SELECT i.*, fu.username AS from_name, tu.username AS to_name FROM tactics_pvp_invites i JOIN users fu ON fu.id = i.from_user_id JOIN users tu ON tu.id = i.to_user_id';
 
-const inviteView = (row: InviteRow) => ({
+const baseInviteView = (row: InviteRow) => ({
   inviteId: row.invite_id,
   from: row.from_name,
   to: row.to_name,
@@ -361,6 +364,15 @@ const inviteView = (row: InviteRow) => ({
   code: row.room_code,
   expiresAt: row.expires_at,
 });
+/** Custom map invites also carry the frozen revision's name, revision, layout and ambience. */
+const customPreviews = new Map<string, Awaited<ReturnType<typeof mapRefPreview>>>();
+const inviteView = (row: InviteRow) => ({ ...baseInviteView(row), customMap: customPreviews.get(row.map_id) ?? null });
+async function withPreview(db: D1Database, rows: readonly InviteRow[]) {
+  // Revisions are immutable, so a per-isolate cache is safe; it stays small.
+  if (customPreviews.size > 256) customPreviews.clear();
+  for (const row of rows)
+    if (row.map_id.startsWith('custom:') && !customPreviews.has(row.map_id)) customPreviews.set(row.map_id, await mapRefPreview(db, row.map_id));
+}
 
 async function overview(db: D1Database, caller: Caller, now: number) {
   await expireInvites(db, now);
@@ -384,6 +396,7 @@ async function overview(db: D1Database, caller: Caller, now: number) {
     )
     .bind(now, caller.userId, caller.userId)
     .all<InviteRow>();
+  await withPreview(db, invites);
   const incomingInvites = invites.filter((i) => i.to_user_id === caller.userId).map(inviteView);
   return {
     serverTime: now,
@@ -461,7 +474,7 @@ async function openInviteRoom(
         .first<{ heroId: string }>()
     )?.heroId ?? 'mage';
   const inviter = { userId: invite.from_user_id, username: invite.from_name };
-  const call = async (caller: Caller, path: string, body: Record<string, unknown>) => {
+  const call = async (caller: Caller, path: string, body: Record<string, unknown>, internal?: Parameters<typeof pvpRoute>[3]) => {
     const res = await pvpRoute(
       new Request('https://internal/api/tactics/pvp/' + path, {
         method: 'POST',
@@ -469,18 +482,27 @@ async function openInviteRoom(
       }),
       env,
       caller,
+      internal,
     );
     return {
       status: res.status,
-      body: (await res.json()) as { code?: string; error?: { message?: string } },
+      body: (await res.json()) as { code?: string; error?: { code?: string; message?: string } },
     };
   };
+  const custom = invite.map_id.startsWith('custom:') ? await resolveMapRef(db, invite.map_id) : null;
+  if (invite.map_id.startsWith('custom:') && !custom)
+    return { ok: false, status: 409, message: 'El mapa personalizado de esta invitación ya no está disponible.' };
+  const fixed = invite.room_code ?? undefined;
+  /** What the invitation announced; verified by the room itself on create and on join. */
+  const expect = { mode: invite.mode, mapId: invite.map_id };
+  const mismatch = { ok: false as const, status: 409, code: 'INVITE_MAP_CHANGED', message: 'La sala ya no usa el mapa anunciado por esta invitación.' };
   const created = await call(inviter, 'create', {
     mode: invite.mode,
-    mapId: invite.map_id,
+    ...(custom ? {} : { mapId: invite.map_id }),
     heroId: await heroOf(inviter.userId),
-  });
-  if (created.status !== 200 || !created.body.code)
+  }, { ...(custom ? { customMapDef: custom } : {}), ...(fixed ? { roomCode: fixed } : {}), inviteExpect: expect });
+  if (created.status === 409 && created.body.error?.code === 'INVITE_MAP_CHANGED') return mismatch;
+  if (created.status !== 200 || !created.body.code || (fixed && created.body.code !== fixed))
     return {
       ok: false,
       status: created.status === 429 ? 409 : created.status,
@@ -489,7 +511,9 @@ async function openInviteRoom(
   const joined = await call(accepter, 'join', {
     code: created.body.code,
     heroId: await heroOf(accepter.userId),
-  });
+  }, { inviteExpect: expect });
+  // The host legitimately changed the arena meanwhile: keep the room and everyone in it as is.
+  if (joined.status === 409 && joined.body.error?.code === 'INVITE_MAP_CHANGED') return mismatch;
   if (joined.status !== 200) {
     await call(inviter, 'leave', { code: created.body.code });
     return {
@@ -499,6 +523,75 @@ async function openInviteRoom(
     };
   }
   return { ok: true, code: created.body.code };
+}
+
+/**
+ * Opens (or re-opens) the room of an ACCEPTED invite under its fixed code and reports the outcome:
+ *  - success: notify the inviter, return the real code;
+ *  - definite failure (quota, map no longer reservable, rival unavailable): cancel the invite
+ *    (which releases any reservation) and return an explicit error;
+ *  - uncertain failure (exception: the room may or may not exist): keep the claim and return a
+ *    retryable 503. The retry reaches the same room and completes idempotently.
+ */
+async function finishInviteRoom(env: Env, invite: InviteRow, accepter: Caller): Promise<Response> {
+  const db = env.DB;
+  let room: Awaited<ReturnType<typeof openInviteRoom>>;
+  try {
+    room = await openInviteRoom(env, invite, accepter);
+  } catch {
+    return error(503, 'INVITE_ROOM_RETRY', 'No se pudo confirmar la sala. Reintenta para recuperarla.');
+  }
+  if (!room.ok && 'code' in room && room.code === 'INVITE_MAP_CHANGED') {
+    // Never «recovered» into another arena: the invitation closes, the room and its players stay.
+    await db.prepare("UPDATE tactics_pvp_invites SET status = 'CANCELLED' WHERE invite_id = ? AND status = 'ACCEPTED'").bind(invite.invite_id).run();
+    return error(409, 'INVITE_MAP_CHANGED', room.message);
+  }
+  if (!room.ok && invite.room_code) {
+    // A concurrent retry may have completed this very room meanwhile: confirm it through the room
+    // itself (same identity check), never from D1 alone.
+    try {
+      const again = await openInviteRoom(env, invite, accepter);
+      if (again.ok) room = again;
+    } catch {
+      /* keep the original failure */
+    }
+  }
+  if (!room.ok) {
+    await db
+      .prepare("UPDATE tactics_pvp_invites SET status = 'CANCELLED' WHERE invite_id = ? AND status = 'ACCEPTED'")
+      .bind(invite.invite_id)
+      .run();
+    await notify(env, invite.from_user_id, { event: 'INVITE_UPDATE', invite: { ...inviteView(invite), status: 'CANCELLED' } });
+    return error(room.status >= 400 ? room.status : 409, 'ROOM_FAILED', room.message);
+  }
+  const view = { ...inviteView(invite), status: 'ACCEPTED', code: room.code };
+  await notify(env, invite.from_user_id, { event: 'INVITE_UPDATE', invite: view });
+  return json({ invite: view, code: room.code });
+}
+
+/**
+ * Idempotent retry of an accepted invite (lost response, crash, double click). Never returns a
+ * null code: it recovers the invite's own room (same code, same two participants), re-opens it
+ * while the recovery window lasts, or fails explicitly. A legacy claim without a code is closed.
+ */
+async function recoverAcceptedInvite(env: Env, invite: InviteRow, accepter: Caller, now: number): Promise<Response> {
+  const db = env.DB;
+  const code = invite.room_code;
+  if (!code) return error(410, 'INVITE_ROOM_UNRECOVERABLE', 'Esta invitación ya no puede abrir su sala. Envía un desafío nuevo.');
+  const row = await db
+    .prepare('SELECT player_a, player_b, expires_at, started_at, finished_at FROM tactics_pvp_rooms WHERE code = ?')
+    .bind(code)
+    .first<{ player_a: number; player_b: number | null; expires_at: number; started_at: number | null; finished_at: number | null }>();
+  // Only the room of THIS invite: same inviter, and no third player.
+  if (row && (row.player_a !== invite.from_user_id || (row.player_b !== null && row.player_b !== invite.to_user_id)))
+    return error(409, 'INVITE_ROOM_MISMATCH', 'La sala de esta invitación no está disponible.');
+  const live = row && row.finished_at === null && row.expires_at > now;
+  const withinWindow = (invite.responded_at ?? 0) > now - INVITE_ACCEPT_RECOVERY_MS;
+  // Even a complete room is confirmed by the room itself (mode + exact map), never from D1 alone.
+  if (live || (!row && withinWindow)) return finishInviteRoom(env, invite, accepter);
+  // Expired, finished before anyone joined, or never created in time: close it explicitly.
+  await db.prepare("UPDATE tactics_pvp_invites SET status = 'CANCELLED' WHERE invite_id = ? AND status = 'ACCEPTED'").bind(invite.invite_id).run();
+  return error(410, 'INVITE_ROOM_EXPIRED', 'La sala de esta invitación venció. Envía un desafío nuevo.');
 }
 
 /**
@@ -527,7 +620,7 @@ export async function socialRoute(
     const friend=(await relationRows(db,me,now,target.id))[0];
     const presence=await db.prepare('SELECT last_seen FROM tactics_social_presence WHERE user_id = ?').bind(target.id).first<{last_seen:number}>();
     const ranked=await db.prepare('SELECT rp FROM tactics_ranked_players WHERE user_id = ? AND season_id = ?').bind(target.id,RANKED_SEASON.id).first<{rp:number}>();
-    const mostUsed=await db.prepare('SELECT champion, COUNT(*) AS matches FROM tactics_pvp_match_players WHERE user_id = ? GROUP BY champion ORDER BY matches DESC, champion LIMIT 1').bind(target.id).first<{champion:string;matches:number}>();
+    const mostUsed=await db.prepare("SELECT champion, COUNT(*) AS matches FROM tactics_pvp_match_players WHERE user_id = ? AND mode <> 'CUSTOM_DUEL' GROUP BY champion ORDER BY matches DESC, champion LIMIT 1").bind(target.id).first<{champion:string;matches:number}>();
     const mastery=await db.prepare('SELECT hero_id AS champion, xp FROM tactics_champion_mastery WHERE user_id = ? ORDER BY xp DESC, hero_id LIMIT 1').bind(target.id).first<{champion:string;xp:number}>();
     const lastMatch=await db.prepare('SELECT champion, mode, result, finished_at AS playedAt FROM tactics_pvp_match_players WHERE user_id = ? ORDER BY finished_at DESC, match_id DESC LIMIT 1').bind(target.id).first<{champion:string;mode:string;result:string;playedAt:number}>();
     return json({lastSeen:presence?.last_seen??null,inMatch:friend?.inPvp===1,ranked:ranked?{rp:ranked.rp,seasonId:RANKED_SEASON.id}:null,mostUsed,mastery,lastMatch});
@@ -847,6 +940,14 @@ export async function socialRoute(
           : null;
     if (!username || !mode) return error(400, 'BAD_REQUEST', 'Invitación inválida.');
     let mapId: string;
+    if (body.customMap !== undefined && body.customMap !== null) {
+      // Arcane Map Builder: the inviter must be able to play this exact READY revision (own map or
+      // share code). Only the frozen reference is stored; the room re-resolves it on accept.
+      if (mode !== 'DUEL') return error(400, 'CUSTOM_MAP_MODE', 'Los mapas personalizados solo admiten Duelo 1v1.');
+      const resolved = await resolvePlayableMap(db, me, typeof body.customMap === 'object' ? (body.customMap as Record<string, unknown>) : {});
+      if ('error' in resolved) return error(400, 'CUSTOM_MAP_UNAVAILABLE', 'Ese mapa personalizado no está disponible o no es jugable.');
+      mapId = resolved.ref;
+    } else
     try {
       mapId = pvpMap(body.mapId ?? 'classic', mode).id;
     } catch {
@@ -874,7 +975,19 @@ export async function socialRoute(
       return error(409, 'TARGET_BUSY', 'Tu amigo está en otra partida.');
     if (!(await rateLimit(db, me, 'invite', now))) return RATE_LIMITED();
     const inviteId = newId();
+    const customRef = parseCustomMapRef(mapId);
     try {
+      if (customRef)
+        // Arcane Map Builder: validation and reservation in ONE statement. If pruning removed the
+        // exact revision first, nothing is inserted and the invite is refused below (never a 200).
+        await db
+          .prepare(
+            `INSERT INTO tactics_pvp_invites (invite_id, from_user_id, to_user_id, mode, map_id, status, created_at, expires_at)
+             SELECT ?, ?, ?, ?, ?, 'PENDING', ?, ? WHERE ${RESERVABLE_REVISION}`,
+          )
+          .bind(inviteId, me, target.id, mode, mapId, now, now + SOCIAL_LIMITS.inviteTtlMs, customRef.mapId, customRef.revision)
+          .run();
+      else
       await db
         .prepare(
           "INSERT INTO tactics_pvp_invites (invite_id, from_user_id, to_user_id, mode, map_id, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, 'PENDING', ?, ?)",
@@ -884,10 +997,13 @@ export async function socialRoute(
     } catch {
       return error(409, 'DUPLICATE_INVITE', 'Ya enviaste un desafío a este amigo.');
     }
-    const invite = (await db
+    const invite = await db
       .prepare(`${INVITE_SELECT} WHERE i.invite_id = ?`)
       .bind(inviteId)
-      .first<InviteRow>())!;
+      .first<InviteRow>();
+    if (!invite)
+      return error(409, 'CUSTOM_MAP_UNAVAILABLE', 'Esa revisión del mapa ya no está disponible. Vuelve a elegir el mapa.');
+    await withPreview(db, [invite]);
     await notify(env, target.id, { event: 'INVITE', invite: inviteView(invite) });
     return json({ invite: inviteView(invite) });
   }
@@ -901,9 +1017,9 @@ export async function socialRoute(
     // The invite must be addressed to (accept/reject) or sent by (cancel) the caller.
     if (!invite || (action === 'cancel' ? invite.from_user_id !== me : invite.to_user_id !== me))
       return error(404, 'NOT_FOUND', 'Invitación no encontrada.');
+    await withPreview(db, [invite]);
     const other = action === 'cancel' ? invite.to_user_id : invite.from_user_id;
-    if (invite.status === 'ACCEPTED' && action === 'accept')
-      return json({ invite: inviteView(invite), code: invite.room_code });
+    if (invite.status === 'ACCEPTED' && action === 'accept') return recoverAcceptedInvite(env, invite, caller, now);
     if (invite.status === 'EXPIRED' || (invite.status === 'PENDING' && invite.expires_at <= now)) {
       await expireInvites(db, now);
       return error(410, 'INVITE_EXPIRED', 'La invitación venció.');
@@ -929,33 +1045,22 @@ export async function socialRoute(
       return error(409, 'YOU_ARE_BUSY', 'Termina tu partida actual primero.');
     if (await busy(db, other, now))
       return error(409, 'TARGET_BUSY', 'Tu amigo está en otra partida.');
-    // Claim first (only one accept can win), then open the room through the normal PvP flow.
+    // Claim first (only one accept can win). The room code is fixed IN THE SAME statement, so every
+    // retry of this acceptance reaches the same room (one Durable Object per code): never two rooms.
+    const roomCode = randomCode();
     const claimed = await db
       .prepare(
-        "UPDATE tactics_pvp_invites SET status = 'ACCEPTED', responded_at = ? WHERE invite_id = ? AND status = 'PENDING' AND expires_at > ? RETURNING invite_id",
+        "UPDATE tactics_pvp_invites SET status = 'ACCEPTED', responded_at = ?, room_code = ? WHERE invite_id = ? AND status = 'PENDING' AND expires_at > ? RETURNING invite_id",
       )
-      .bind(now, inviteId, now)
+      .bind(now, roomCode, inviteId, now)
       .first();
-    if (!claimed) return error(409, 'INVITE_CLOSED', 'La invitación ya no está activa.');
-    const room = await openInviteRoom(env, invite, caller);
-    if (!room.ok) {
-      await db
-        .prepare("UPDATE tactics_pvp_invites SET status = 'CANCELLED' WHERE invite_id = ?")
-        .bind(inviteId)
-        .run();
-      await notify(env, other, {
-        event: 'INVITE_UPDATE',
-        invite: { ...inviteView(invite), status: 'CANCELLED' },
-      });
-      return error(room.status >= 400 ? room.status : 409, 'ROOM_FAILED', room.message);
+    if (!claimed) {
+      // A concurrent accept won the claim: recover its room instead of opening another one.
+      const current = await db.prepare(`${INVITE_SELECT} WHERE i.invite_id = ?`).bind(inviteId).first<InviteRow>();
+      if (current?.status === 'ACCEPTED' && current.to_user_id === me) return recoverAcceptedInvite(env, current, caller, now);
+      return error(409, 'INVITE_CLOSED', 'La invitación ya no está activa.');
     }
-    await db
-      .prepare('UPDATE tactics_pvp_invites SET room_code = ? WHERE invite_id = ?')
-      .bind(room.code, inviteId)
-      .run();
-    const view = { ...inviteView(invite), status: 'ACCEPTED', code: room.code };
-    await notify(env, other, { event: 'INVITE_UPDATE', invite: view });
-    return json({ invite: view, code: room.code });
+    return finishInviteRoom(env, { ...invite, status: 'ACCEPTED', room_code: roomCode, responded_at: now }, caller);
   }
 
   // ── Reports (moderation MVP: stored, nothing automatic) ────────────────────────────────

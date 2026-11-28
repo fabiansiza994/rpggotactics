@@ -57,6 +57,9 @@ import { rankedTrackResultStatements } from "./rankedTrack";
 import { premiumConfigured, premiumResultStatements } from "./rankedPremium";
 import { RANKED_RULES } from "../../src/game/ranked/ranked";
 import { equippedTitle, masteryAllowed, pvpMastery } from "./mastery";
+import { resolvePlayableMap, RESERVABLE_REVISION, type FrozenRoomMap } from "./customMaps";
+import { CUSTOM_HISTORY_MODE } from "./pvpHistory";
+import { isCustomMapRef, parseCustomMapRef, type CustomDuelMap, type RoomCustomMap } from "../../src/game/maps/custom-map";
 import type { Env } from "./db";
 import { checkSession, recheckDue, SESSION_BINDING_RETRY, SESSION_RENEW_CLOSE, SESSION_REVOKED_CLOSE } from "./sessionAuth";
 
@@ -115,6 +118,11 @@ export interface Room {
   contentRelease?: string;
   mode?: PvpMode;
   mapId?: string;
+  /**
+   * Arcane Map Builder: the full frozen revision (`mapId` = `custom:<id>@<rev>`), resolved and
+   * validated by the outer Worker. Later edits/deletes of the source map never reach this room.
+   */
+  customMap?: RoomCustomMap & { pvp: CustomDuelMap };
   matchId: string;
   firstPlayer: number;
   code: string;
@@ -195,6 +203,11 @@ export async function pvpRoute(
   request: Request,
   env: Env,
   caller: { userId: number; username: string; sid?: string | null },
+  /**
+   * Server-internal only (friend invites): a custom map already resolved and access-checked, and
+   * the room code fixed when the invite was claimed (so a retried accept reaches the SAME room).
+   */
+  internal?: { customMapDef?: FrozenRoomMap; roomCode?: string; inviteExpect?: { mode: string; mapId: string } },
 ): Promise<Response> {
   if (!env.PVP_ROOMS)
     return response({ error: { message: "PvP no disponible." } }, 503);
@@ -229,6 +242,11 @@ export async function pvpRoute(
     .trim()
     .toUpperCase();
   const create = path.endsWith("/create");
+  // Only the Worker may describe a custom map to a room or an invite's expected identity:
+  // never trust client-sent values for either.
+  delete body.customMapDef;
+  delete body.inviteExpect;
+  if (internal?.inviteExpect) body.inviteExpect = internal.inviteExpect;
   if (
     create &&
     body.mode !== undefined &&
@@ -236,7 +254,20 @@ export async function pvpRoute(
     body.mode !== "DOMINION"
   )
     return response({ error: { message: "Modo inválido." } }, 400);
-  if (create) {
+  if (create && internal?.customMapDef) {
+    body.customMapDef = internal.customMapDef;
+    body.mode = "DUEL";
+  } else if ((create || path.endsWith("/map")) && body.customMap !== undefined && body.customMap !== null) {
+    // Arcane Map Builder: private 1v1 duels only (never Ranked, Dominion, bots or Story).
+    if (body.mode !== undefined && body.mode !== "DUEL")
+      return response({ error: { code: "CUSTOM_MAP_MODE", message: "Los mapas personalizados solo admiten Duelo 1v1." } }, 400);
+    const selector = body.customMap as Record<string, unknown>;
+    const resolved = await resolvePlayableMap(db, caller.userId, typeof selector === "object" && selector ? selector : {});
+    if ("error" in resolved)
+      return response({ error: { code: "CUSTOM_MAP_UNAVAILABLE", message: "Ese mapa personalizado no está disponible o no es jugable." } }, 400);
+    body.customMapDef = { ref: resolved.ref, name: resolved.name, revision: resolved.revision, map: resolved.body, pvp: resolved.pvp };
+    body.mode = "DUEL";
+  } else if (create || path.endsWith("/map")) {
     try {
       pvpMap(
         body.mapId ?? "classic",
@@ -245,7 +276,16 @@ export async function pvpRoute(
     } catch {
       return response({ error: { message: "Mapa incompatible." } }, 400);
     }
-    const active = await db
+  }
+  if (create) {
+    const fixed = internal?.roomCode;
+    // An invite retry re-opening its own already-registered room is not a new authored room.
+    const own = fixed
+      ? await db.prepare("SELECT 1 AS ok FROM tactics_pvp_rooms WHERE code=? AND player_a=?").bind(fixed, caller.userId).first()
+      : null;
+    const active = own
+      ? null
+      : await db
       .prepare(
         "SELECT count(*) AS n FROM tactics_pvp_rooms WHERE player_a=? AND expires_at>? AND finished_at IS NULL",
       )
@@ -256,7 +296,7 @@ export async function pvpRoute(
         { error: { message: "Cierra tus salas pendientes primero." } },
         429,
       );
-    code = randomCode();
+    code = fixed ?? randomCode();
   }
   if (!/^[A-Z2-9]{8}$/.test(code))
     return response({ error: { message: "Código inválido." } }, 400);
@@ -532,6 +572,7 @@ export class PvPMatchRoom {
     return {
       mode: r.mode ?? "DUEL",
       mapId: r.mapId ?? "classic",
+      customMap: r.customMap ? { ref: r.customMap.ref, name: r.customMap.name, revision: r.customMap.revision, map: r.customMap.map } : null,
       code: r.code,
       // Stable per match for both seats (cosmetic dialogue variant + "intro already shown").
       matchId: r.matchId,
@@ -747,7 +788,8 @@ export class PvPMatchRoom {
         ),
       ...matchPlayerStatements(db, {
         matchId: r.matchId,
-        mode: r.mode ?? "DUEL",
+        // Arcane Map Builder: visible in history, kept out of general/competitive stats.
+        mode: isCustomMapRef(r.mapId) ? CUSTOM_HISTORY_MODE : r.mode ?? "DUEL",
         players: [
           { id: a.id!, champion: a.loadout.heroId },
           { id: b.id!, champion: b.loadout.heroId },
@@ -760,7 +802,8 @@ export class PvPMatchRoom {
         finishedAt: result.finishedAt,
       }),
       // Champion Mastery XP for the champion each player used (separate from RP, same batch).
-      ...(r.members.every((m) => masteryAllowed(this.env, m.name))
+      // Arcane Map Builder: custom arenas never grant progression (official maps unchanged).
+      ...(r.members.every((m) => masteryAllowed(this.env, m.name)) && !isCustomMapRef(r.mapId)
         ? pvpMastery(db, {
             matchId: r.matchId,
             ranked: !!r.ranked,
@@ -836,12 +879,14 @@ export class PvPMatchRoom {
         return response({ cancelled: true });
       }
       if (path === "/create" && !this.room) {
+        const customMap = body.customMapDef as Room["customMap"] | undefined;
         this.room = {
-          mode: body.mode === "DOMINION" ? "DOMINION" : "DUEL",
-          mapId: pvpMap(
+          mode: customMap ? "DUEL" : body.mode === "DOMINION" ? "DOMINION" : "DUEL",
+          mapId: customMap ? customMap.ref : pvpMap(
             body.mapId ?? "classic",
             body.mode === "DOMINION" ? "DOMINION" : "DUEL",
           ).id,
+          ...(customMap ? { customMap } : {}),
           matchId: crypto.randomUUID(),
           firstPlayer: 0,
           code: String(body.code),
@@ -872,8 +917,18 @@ export class PvPMatchRoom {
         // SEC-005: the authored-room quota is enforced by the same statement that reserves the
         // room (one D1 write = one serialized SQLite transaction), so concurrent creations can
         // never exceed it. Same limit and same counting rule as the outer pre-check.
+        const customRef = this.room.customMap ? parseCustomMapRef(this.room.customMap.ref) : null;
+        if (customRef)
+          // Arcane Map Builder: quota + exact-revision reservation in ONE statement. Pruning (another
+          // serialized write) either already removed it — nothing is inserted — or must respect it.
+          await this.env.DB.prepare(
+            `INSERT INTO tactics_pvp_rooms (code,player_a,created_at,expires_at,map_ref) SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM tactics_pvp_rooms WHERE player_a=? AND expires_at>? AND finished_at IS NULL) < ? AND ${RESERVABLE_REVISION} ON CONFLICT(code) DO NOTHING`,
+          )
+            .bind(this.room.code, id, now, this.room.expiresAt, this.room.customMap!.ref, id, now, AUTHORED_ROOM_LIMIT, customRef.mapId, customRef.revision)
+            .run();
+        else
         await this.env.DB.prepare(
-          "INSERT INTO tactics_pvp_rooms (code,player_a,created_at,expires_at) SELECT ?,?,?,? WHERE (SELECT count(*) FROM tactics_pvp_rooms WHERE player_a=? AND expires_at>? AND finished_at IS NULL) < ?",
+          "INSERT INTO tactics_pvp_rooms (code,player_a,created_at,expires_at) SELECT ?,?,?,? WHERE (SELECT count(*) FROM tactics_pvp_rooms WHERE player_a=? AND expires_at>? AND finished_at IS NULL) < ? ON CONFLICT(code) DO NOTHING",
         )
           .bind(this.room.code, id, now, this.room.expiresAt, id, now, AUTHORED_ROOM_LIMIT)
           .run();
@@ -884,7 +939,13 @@ export class PvPMatchRoom {
           .first<{ player_a: number }>();
         if (reserved?.player_a !== id) {
           // Nothing was stored for this room: no reservation, alarm or member state to clean up.
+          const custom = this.room.customMap;
           this.room = null;
+          if (custom && customRef) {
+            const still = await this.env.DB.prepare(`SELECT 1 AS ok WHERE ${RESERVABLE_REVISION}`).bind(customRef.mapId, customRef.revision).first();
+            if (!still)
+              return response({ error: { code: "CUSTOM_MAP_UNAVAILABLE", message: "Esa revisión del mapa ya no está disponible. Vuelve a elegir el mapa." } }, 409);
+          }
           return response(
             { error: { message: "Cierra tus salas pendientes primero." } },
             429,
@@ -1050,6 +1111,13 @@ export class PvPMatchRoom {
           { error: { message: "Sala inexistente o vencida." } },
           404,
         );
+      // Invite recovery (server-internal only): the room must still be EXACTLY what the invitation
+      // announced — same mode and same map / exact custom revision. Checked here, inside this
+      // serialized Durable Object operation and before anyone is added, so no map change can slip
+      // between the check and the admission. A mismatch changes nothing in the room.
+      const expected = body.inviteExpect as { mode?: unknown; mapId?: unknown } | undefined;
+      if (expected && (expected.mode !== (r.mode ?? "DUEL") || expected.mapId !== (r.mapId ?? "classic")))
+        return response({ error: { code: "INVITE_MAP_CHANGED", message: "La sala ya no usa el mapa de esta invitación." } }, 409);
       let seat = r.members.findIndex((m) => m.id === id);
       if (path === "/join" && seat < 0) {
         if (r.members.length === 2 || r.game || r.result)
@@ -1116,6 +1184,9 @@ export class PvPMatchRoom {
       if (path === "/loadout" || path === "/ready") {
         if(path==='/ready'&&request.headers.get('X-Pvp-Readiness')!==READINESS_PROTOCOL)return response({error:{code:'CLIENT_UPDATE_REQUIRED',message:'Recarga el juego para preparar el combate.'}},409);
         if(r.preparation?.phase==='ABORTED')return response({error:{code:'PREPARATION_CANCELLED',message:'La preparación terminó. Inicia una búsqueda nueva.'}},409);
+        // «Listo» accepts one exact map revision: custom rooms require it, any client may send it.
+        if (path === "/ready" && (r.customMap || body.mapRef !== undefined) && body.mapRef !== (r.mapId ?? "classic"))
+          return response({ error: { code: "MAP_CHANGED", message: "El mapa de la sala cambió. Revísalo y confirma de nuevo." } }, 409);
         if (r.game || r.result)
           return response(
             { error: { message: "La partida ya comenzó." } },
@@ -1195,7 +1266,7 @@ export class PvPMatchRoom {
             r.members.map((m) => m.loadout) as [Loadout, Loadout],
             crypto.getRandomValues(new Uint32Array(1))[0]!,
             r.mode ?? "DUEL",
-            r.mapId ?? "classic",
+            r.customMap ? r.customMap.pvp : r.mapId ?? "classic",
             PVP_CONTENT,
             !!r.ranked,
           );
@@ -1217,6 +1288,34 @@ export class PvPMatchRoom {
         }
         await this.save();
         this.broadcast();
+      }
+      if (path === "/map") {
+        // Arcane Map Builder: the host changes the arena before the match; every «Listo» resets.
+        if (seat !== 0 || r.game || r.result || r.ranked || r.bot || preparationBlocks(r.preparation))
+          return response({ error: { code: "MAP_LOCKED", message: "El mapa ya no se puede cambiar." } }, 409);
+        const customMap = body.customMapDef as Room["customMap"] | undefined;
+        if (customMap && (r.mode ?? "DUEL") !== "DUEL")
+          return response({ error: { code: "CUSTOM_MAP_MODE", message: "Los mapas personalizados solo admiten Duelo 1v1." } }, 400);
+        const next = customMap ? customMap.ref : pvpMap(body.mapId ?? "classic", r.mode ?? "DUEL").id;
+        if (next !== (r.mapId ?? "classic")) {
+          // Retention: the room reserves its new custom revision (or releases it) BEFORE its state
+          // changes. The reservation is conditional on the revision still existing (atomic vs prune).
+          const nextRef = customMap ? parseCustomMapRef(customMap.ref) : null;
+          if (customMap && nextRef) {
+            await this.env.DB.prepare(`UPDATE tactics_pvp_rooms SET map_ref=? WHERE code=? AND ${RESERVABLE_REVISION}`).bind(customMap.ref, r.code, nextRef.mapId, nextRef.revision).run();
+            const held = await this.env.DB.prepare("SELECT map_ref FROM tactics_pvp_rooms WHERE code=?").bind(r.code).first<{ map_ref: string | null }>();
+            if (held?.map_ref !== customMap.ref)
+              return response({ error: { code: "CUSTOM_MAP_UNAVAILABLE", message: "Esa revisión del mapa ya no está disponible. Vuelve a elegir el mapa." } }, 409);
+          } else if (r.customMap)
+            await this.env.DB.prepare("UPDATE tactics_pvp_rooms SET map_ref=NULL WHERE code=?").bind(r.code).run();
+          r.mapId = next;
+          if (customMap) r.customMap = customMap;
+          else delete r.customMap;
+          for (const m of r.members) m.ready = false;
+          r.version++;
+          await this.save();
+          this.broadcast();
+        }
       }
       if (path === "/leave") {
         if(preparationBlocks(r.preparation)){await this.cancelPreparation(now,seat);this.broadcast();}

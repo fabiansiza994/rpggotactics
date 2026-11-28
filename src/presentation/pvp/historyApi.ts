@@ -35,6 +35,8 @@ export interface PvpHistoryPage {
 export interface PvpMatchDetail extends PvpHistoryItem {
   startedAt: number | null;
   mapId: string;
+  /** Custom-map duel: the frozen revision (name null when that revision was pruned). */
+  customMap?: { name: string | null; revision: number } | null;
   me: { username: string; champion: string };
   firstTurn: 'ME' | 'OPPONENT' | null;
   score: { mine: number; theirs: number } | null;
@@ -53,6 +55,8 @@ export interface PvpStats {
   overall: PvpTally;
   byChampion: (PvpTally & { champion: string })[];
   byMode: (PvpTally & { mode: string })[];
+  /** Custom-map duels (separate; never part of `overall`). Absent on older servers. */
+  custom?: PvpTally;
 }
 
 /** Friends contract: "Hacker994 · 12 partidas · 7 victorias · 5 derrotas". */
@@ -85,7 +89,7 @@ export const pvpHistoryApi = {
     request<PvpHeadToHead>(CLOUD_CONFIG.apiUrl, `${base}/head-to-head/${encodeURIComponent(username)}`, opts(token)),
 };
 
-export const MODE_LABEL: Record<string, string> = { DUEL: 'Duelo', DOMINION: 'Dominio Arcano' };
+export const MODE_LABEL: Record<string, string> = { DUEL: 'Duelo', DOMINION: 'Dominio Arcano', CUSTOM_DUEL: 'Duelo · mapa personalizado' };
 export const RESULT_LABEL: Record<PvpResult, string> = { WIN: 'Victoria', LOSS: 'Derrota', DRAW: 'Sin ganador' };
 export const REASON_LABEL: Record<string, string> = {
   CHAMPION_DEFEATED: 'Campeón derrotado',

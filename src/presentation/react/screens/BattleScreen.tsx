@@ -43,6 +43,7 @@ export function BattleScreen() {
   const notice = useBattleStore((s) => s.notice);
   const restart = useBattleStore((s) => s.restart);
   const backToMenu = useBattleStore((s) => s.backToMenu);
+  const battleMode = useBattleStore((s) => s.mode);
   const run = useBattleStore(activeRun);
   const cloud = useBattleStore(s=>s.cloud);
   const introLocked = useBattleStore((s) => s.introLocked);
@@ -81,7 +82,7 @@ export function BattleScreen() {
         campaignForRun(run),
         state.scenarioId,
       )
-    : SCENARIOS_BY_ID[state.scenarioId];
+    : SCENARIOS_BY_ID[state.scenarioId] ?? (state.scenarioId.startsWith('custom_map:') ? engine.scenario : undefined);
   const identity = encounterIdentity(state.scenarioId);
   // Character dialogue: intro on an untouched battle once the board intro unlocks; scene on victory.
   const dialoguePhase =
@@ -131,7 +132,7 @@ export function BattleScreen() {
         <BattleRail slot="piles"><BattlePileBank state={displayed} content={engine.content}/></BattleRail>
             </div>
       </main>
-      <BattleRail slot="pause"><PauseMenu busy={busy} onRestart={restart} onExit={backToMenu} onOpenChange={setMenuPaused} /></BattleRail>
+      <BattleRail slot="pause"><PauseMenu busy={busy} onRestart={restart} onExit={backToMenu} onOpenChange={setMenuPaused} mapTest={battleMode === 'MAP_TEST'} /></BattleRail>
       <div className="battle-utilities">
         <BattleRail slot="log"><CombatLog /></BattleRail>
       </div>
@@ -151,3 +152,6 @@ export function BattleScreen() {
     </BattleFrame>
   );
 }
+
+/** Arcane Map Builder: the forge preview lives in this chunk, next to the BattleCanvas it reuses. */
+export { MapPreview } from '../../maps/MapPreview';

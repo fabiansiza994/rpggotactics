@@ -54,7 +54,7 @@ interface SocialState {
   loadOlder(conversationId: string): Promise<void>;
   show(conversationId: string): () => void;
   send(conversationId: string, body: string): Promise<string | null>;
-  invite(username: string, mode: 'DUEL' | 'DOMINION', mapId: string): Promise<string | null>;
+  invite(username: string, mode: 'DUEL' | 'DOMINION', mapId: string, customMap?: Record<string, unknown> | null): Promise<string | null>;
   respond(invite: Invite, action: 'accept' | 'reject' | 'cancel'): Promise<string | null>;
   report(username: string, reason: ReportReason, messageId?: number): Promise<string | null>;
   toast(text: string, tone?: Toast['tone']): void;
@@ -357,10 +357,10 @@ export const useSocialStore = create<SocialState>((set, get) => {
       return failure(res, t);
     },
 
-    async invite(username, mode, mapId) {
+    async invite(username, mode, mapId, customMap) {
       const t = token();
       if (!t) return 'Inicia sesión.';
-      const res = await socialApi.invite(t, username, mode, mapId);
+      const res = await socialApi.invite(t, username, mode, mapId, customMap);
       void get().refresh();
       return failure(res, t);
     },

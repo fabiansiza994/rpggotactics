@@ -7,7 +7,7 @@ import {useBattleStore} from '../../store/battleStore';
 import '../../../styles/pause-menu.css';
 import {readDialogueSettings,writeDialogueSettings} from '../../dialogue/dialogueSession';
 
-export function PauseMenu({busy=false,online=false,onRestart,onExit,onOpenChange,onSurrender,ranked=false}:{busy?:boolean;online?:boolean;onRestart?:()=>void;onExit:()=>void;onOpenChange?:(open:boolean)=>void;onSurrender?:()=>void;ranked?:boolean}) {
+export function PauseMenu({busy=false,online=false,onRestart,onExit,onOpenChange,onSurrender,ranked=false,mapTest=false}:{busy?:boolean;online?:boolean;onRestart?:()=>void;onExit:()=>void;onOpenChange?:(open:boolean)=>void;onSurrender?:()=>void;ranked?:boolean;/** Arcane Map Builder sandbox: no campaign wording. */mapTest?:boolean}) {
  const dialog=useRef<HTMLDialogElement>(null);
  const trigger=useRef<HTMLButtonElement>(null);
  const [view,setView]=useState<'main'|'controls'|'restart'|'exit'|'game'|'surrender'>('main');
@@ -50,7 +50,7 @@ export function PauseMenu({busy=false,online=false,onRestart,onExit,onOpenChange
     <p>Táctil: toca una carta y una casilla para previsualizar. Toca de nuevo el objetivo para confirmar. Toca una casilla azul para mover.</p>
     <p>E: finalizar turno · Esc sin selección: pausa.</p><button onClick={()=>setView('main')}>Volver a pausa</button>
    </div>:<div className="pause-confirm" role="group" aria-label="Confirmar acción">
-    <p>{view==='surrender'?`Rendirte cuenta como derrota. ${ranked?'Se aplicarán las pérdidas y límites Ranked vigentes; no recibirás recompensas de victoria.':'La partida finalizará según las reglas actuales del duelo.'}`:view==='restart'?'¿Quieres reiniciar este combate? Perderás el progreso del encuentro actual.':online?'¿Quieres salir? Se aplican las reglas actuales de abandono de la partida online.':'¿Quieres volver al menú? El combate actual se cerrará según las reglas de campaña existentes.'}</p>
+    <p>{view==='surrender'?`Rendirte cuenta como derrota. ${ranked?'Se aplicarán las pérdidas y límites Ranked vigentes; no recibirás recompensas de victoria.':'La partida finalizará según las reglas actuales del duelo.'}`:view==='restart'?(mapTest?'¿Quieres reiniciar la prueba del mapa? El combate de prueba empieza de nuevo.':'¿Quieres reiniciar este combate? Perderás el progreso del encuentro actual.'):online?'¿Quieres salir? Se aplican las reglas actuales de abandono de la partida online.':mapTest?'¿Quieres volver a la Forja de Mapas? La prueba termina sin recompensas ni progreso; tu mapa se conserva.':'¿Quieres volver al menú? El combate actual se cerrará según las reglas de campaña existentes.'}</p>
     <button className="pause-caution" onClick={()=>{const action=view==='surrender'?onSurrender:view==='restart'?onRestart:onExit;close();action?.();}}>{view==='surrender'?'Sí, rendirme':view==='restart'?'Sí, reiniciar':'Sí, volver al menú'}</button>
     <button onClick={()=>setView('main')}>Cancelar</button>
    </div>}

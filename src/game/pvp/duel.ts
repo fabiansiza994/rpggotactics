@@ -4,6 +4,7 @@ import {pruneBloodTrails} from '../domain/combat/blood-trail';
 import {summonSearchChoices} from '../domain/cards/play-card';
 import { createDominion, refreshDominion, scoreDominion, type PvpMode } from './dominion';
 import { pvpMap, mapScenario, mapSpawns } from './maps';
+import type { CustomDuelMap } from '../maps/custom-map';
 import {COMPETITIVE_DECK_RULES} from '../collection/deck-formats';
 import { DEFAULT_CONTENT } from '../data';
 import { withHeroDeck } from '../collection/profile';
@@ -80,13 +81,16 @@ export function createDuel(
   loadouts: [Loadout, Loadout],
   seed: number,
   mode: PvpMode = 'DUEL',
-  mapId = 'classic',
+  mapId: string | CustomDuelMap = 'classic',
   content: GameContent = DEFAULT_CONTENT,
   ranked = false,
 ): GameState {
-  const map = pvpMap(mapId, mode),
-    scenario = mapScenario(map, mode);
-  const [spawnA, spawnB] = mapSpawns(map, mode);
+  // Arcane Map Builder: a frozen, server-validated custom definition (1v1 duels only).
+  const custom = typeof mapId === 'string' ? null : mapId;
+  if (custom && mode !== 'DUEL') throw Error('INVALID_MAP');
+  const map = custom ?? pvpMap(mapId as string, mode),
+    scenario = custom ? { ...mapScenario(custom, mode), legend: custom.legend } : mapScenario(map, mode);
+  const [spawnA, spawnB] = custom ? custom.playerSpawns : mapSpawns(map, mode);
   const a = createBattle(
     { ...scenario, hero: { heroId: loadouts[0].heroId, pos: spawnA } },
     withHeroDeck(content, loadouts[0].heroId, loadouts[0].cards),
@@ -111,6 +115,8 @@ export function createDuel(
   a.duel = { ...(content.darkLightRelease ? { darkLightRelease: true as const } : {}), competitiveRules:'40_DECK_OUT_V1', scoutSiegeRelease:true, beastsRelease: true, ...(ranked && mode === 'DUEL' ? { rankedPactGolem: true as const } : {}), champions: [heroA.id, heroB.id], active: 0, other: b.player, turns: 0 };
   if (randomInt(a, 2) === 1) swapDuelTurn(a);
   a.mapId = map.id;
+  // Presentation-only dressing of a frozen custom map (validated controlled id); rules ignore it.
+  if (custom) a.mapAmbience = custom.ambience;
   if (mode === 'DOMINION') a.dominion = createDominion(map.objectiveNodes);
   return a;
 }

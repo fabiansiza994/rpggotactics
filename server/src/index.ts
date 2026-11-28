@@ -46,6 +46,7 @@ import { championAllowed, warriorAllowed } from './warriorRelease';
 import { boundedClaims, claimsDigest, importPolicy, sanitizeLocalImport } from './importLocal';
 import { deckRoute } from './decks';
 import { pvpRoute } from './pvp';
+import { customMapRoute } from './customMaps';
 import { pvpHistoryRoute } from './pvpHistory';
 import { rankedAllowed, rankedRoute } from './ranked';
 import { reconcileRankedTrack } from './rankedTrack';
@@ -303,8 +304,11 @@ async function route(request: Request, env: Env, deps: Deps): Promise<Response> 
   // Champion Mastery: own XP per champion + equip an unlocked title (behind MASTERY_*).
   const mastery = await masteryRoute(request, env, caller, now);
   if (mastery) return mastery;
+  // Arcane Map Builder: own maps + share codes (0041). Owner checks inside; no rewards anywhere.
+  const customMaps = await customMapRoute(request, env, caller);
+  if (customMaps) return customMaps;
   if (path.startsWith('/api/tactics/pvp/')) {
-    if (!['create','join','loadout','ready','connect','leave','rematch','active','state'].includes(path.split('/').pop()!)) return error(404, 'NOT_FOUND', 'Not found');
+    if (!['create','join','loadout','ready','connect','leave','rematch','active','state','map'].includes(path.split('/').pop()!)) return error(404, 'NOT_FOUND', 'Not found');
     if (request.method !== (path.endsWith('/active') || path.endsWith('/state') ? 'GET' : 'POST')) return error(405, 'BAD_METHOD', 'Método no permitido.');
     return pvpRoute(request, env, caller);
   }
