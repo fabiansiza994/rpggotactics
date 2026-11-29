@@ -3,13 +3,14 @@ import { gzipSync } from 'node:zlib';
 import { readdirSync, statSync, existsSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {cacheHeaders,spaRedirects,notFoundHtml} from './pagesPolicy.ts';
+import {assetFiles} from './preparePagesArtifact.ts';
 export {cacheHeaders} from './pagesPolicy.ts';
 export function performanceBudget(): Plugin {
   return {
     name:'rpggo-performance-budget',
-    writeBundle(options) {
-      const dir=options.dir??'dist',assetsDir=join(dir,'assets');
-      const files=existsSync(assetsDir)?readdirSync(assetsDir).filter(f=>statSync(join(assetsDir,f)).isFile()).map(f=>'assets/'+f):[];
+    async writeBundle(options) {
+      const dir=options.dir??'dist';
+      const files=await assetFiles(dir);
       // Rolldown may report optimized-away chunks in generateBundle: only emitted files get immutable.
       writeFileSync(join(dir,'_headers'),cacheHeaders(files));
     },
