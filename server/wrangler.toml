@@ -20,6 +20,15 @@ new_sqlite_classes = ["PvPMatchRoom"]
 tag = "v2-social"
 new_sqlite_classes = ["SocialHub"]
 
+# Arcane Team Battles 1.0: private 2v2 rooms, isolated from the 1v1 PvPMatchRoom.
+[[durable_objects.bindings]]
+name = "TEAM_ROOMS"
+class_name = "TeamMatchRoom"
+
+[[migrations]]
+tag = "v3-team-battles"
+new_sqlite_classes = ["TeamMatchRoom"]
+
 # The EXISTING D1 database of the RPG-GO account Worker (dark-recipe-a184). Reused on purpose:
 # Tactics accounts ARE RPG-GO accounts. This Worker only reads `users`/`sessions` and owns the
 # `tactics_*` tables (migrations/). Do NOT `wrangler d1 create` a new one.
@@ -50,6 +59,10 @@ MASTERY_ENABLED = "1"
 MASTERY_QA = "0"
 PRIMORDIAL_DRAGON_ENABLED = "1"
 RANKED_PREMIUM_ENABLED = "0"
+# Arcane Team Battles 1.0: staged; set "1" after migration 0042 + Worker + Pages + private smoke.
+TEAM_BATTLES_ENABLED = "0"
+TEAM_BATTLES_QA = "0"
+TEAM_BATTLES_QA_USERS = ""
 RANKED_PREMIUM_QA = "1"
 RANKED_PRESEASON_ENABLED = "1"
 RANKED_PRESEASON_QA = "0"

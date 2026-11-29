@@ -13,7 +13,7 @@ export function contentTransition(request: Request, env: Env, _username?: string
   const path = url.pathname.replace(/\/+$/, "");
   // Payment orders use their own authenticated/versioned protocol, independent of card rules.
   const independentPayment = path.startsWith('/api/tactics/store/paypal/');
-  const activeRoom = ['/api/tactics/pvp/connect','/api/tactics/pvp/socket','/api/tactics/pvp/state','/api/tactics/pvp/active','/api/tactics/pvp/leave'].includes(path);
+  const activeRoom = ['/api/tactics/pvp/connect','/api/tactics/pvp/socket','/api/tactics/pvp/state','/api/tactics/pvp/active','/api/tactics/pvp/leave','/api/tactics/team/connect','/api/tactics/team/socket','/api/tactics/team/state','/api/tactics/team/active','/api/tactics/team/leave'].includes(path);
   const maintenance = maintenanceGate(request, env);
   if (maintenance) return maintenance;
   if (env.RELEASE2_CLIENT_REQUIRED === '1' && !independentPayment && url.searchParams.get('clientRelease') !== CONTENT_RELEASE && !(activeRoom && isSupportedContentRelease(url.searchParams.get('clientRelease'))))

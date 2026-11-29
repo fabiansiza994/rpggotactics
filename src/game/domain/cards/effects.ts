@@ -1,3 +1,4 @@
+import { isTeammateUnit } from '../team/team-state';
 import { beginResurrection } from './resurrection';
 import { loseHpTogether } from './hp-loss';
 import { computeReachable } from '../board/pathfinding';
@@ -67,7 +68,7 @@ export function selectUnits(ectx: EffectContext, selector: UnitSelector): Unit[]
   return ctx.state.units
     .filter((u) => area.has(posKey(u.pos)))
     .filter((u) => {
-      if (selector === 'UNITS') return true;
+      if (selector === 'UNITS') return !isTeammateUnit(ctx.state, caster, u);
       if (selector === 'SUMMONS') return u.summon?.ownerId === caster.id;
       return selector === 'ENEMIES' ? areHostile(caster, u) : !areHostile(caster, u);
     })

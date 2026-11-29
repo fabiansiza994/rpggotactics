@@ -300,6 +300,12 @@ export async function pvpRoute(
   }
   if (!/^[A-Z2-9]{8}$/.test(code))
     return response({ error: { message: "Código inválido." } }, 400);
+  // Arcane Team Battles: a 2v2 code (always 'T…', registered in 0042) is never a 1v1 room, so an
+  // older client entering it gets an explicit refusal instead of an empty duel lobby.
+  if (path.endsWith("/join") && code.startsWith("T")) {
+    const team = await db.prepare("SELECT 1 AS ok FROM tactics_team_rooms WHERE code=?").bind(code).first().catch(() => null);
+    if (team) return response({ error: { code: "TEAM_ROOM", message: "Ese código es de una Batalla por Equipos 2v2. Entra desde Jugar → Batalla por Equipos." } }, 409);
+  }
   const headers = new Headers({
     "Content-Type": "application/json",
     "X-Pvp-User": String(caller.userId),

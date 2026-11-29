@@ -1,3 +1,4 @@
+import { teamRoute } from './teamBattle';
 import {emptyProtection,applyProtection,protectionView,type ProtectionState,type ProtectionEvent} from './rankedProtection';
 import {RANKED_SEASON} from '../../src/game/ranked/ranked';
 import {ensureProfileAvatar} from './profileAvatar';
@@ -233,9 +234,17 @@ function ensureConversation(db: D1Database, a: number, b: number, now: number) {
 /** A match, or a lobby that already has two players: a new invite would overlap it. */
 const BUSY_SQL =
   'SELECT 1 FROM tactics_pvp_rooms pv WHERE (pv.player_a = ? OR pv.player_b = ?) AND pv.player_b IS NOT NULL AND pv.finished_at IS NULL AND pv.expires_at > ?';
+/** Arcane Team Battles: a running (started, unfinished) 2v2 match also makes a player busy. */
+const TEAM_BUSY_SQL =
+  "SELECT 1 FROM tactics_match_reservations WHERE user_id = ? AND expires_at > ? AND room_code LIKE 'team:%'";
 
 async function busy(db: D1Database, userId: number, now: number) {
-  return !!(await db.prepare(BUSY_SQL).bind(userId, userId, now).first());
+  if (await db.prepare(BUSY_SQL).bind(userId, userId, now).first()) return true;
+  try {
+    return !!(await db.prepare(TEAM_BUSY_SQL).bind(userId, now).first());
+  } catch {
+    return false; // pre-0042 schema: no 2v2 matches exist
+  }
 }
 
 function presenceOf(
@@ -296,6 +305,19 @@ async function relationRows(db: D1Database, me: number, now: number, other?: num
     .bind(now, me, me, me, ...(other ? [other] : []))
     .all<RelationRow>();
   await Promise.all(results.map(async row=>{row.avatarId=await ensureProfileAvatar(db,row.id,now);}));
+  // Arcane Team Battles: a friend inside a running 2v2 match is «in match» too. Separate, tolerant
+  // query: a database without 0042 (Worker deployed first / rollback) keeps the 1v1 behaviour.
+  if (results.length) {
+    try {
+      const { results: inTeam } = await db
+        .prepare(`SELECT user_id AS id FROM tactics_match_reservations
+          WHERE room_code LIKE 'team:%' AND expires_at > ? AND match_id IS NOT NULL AND user_id IN (${results.map(() => '?').join(',')})`)
+        .bind(now, ...results.map((r) => r.id))
+        .all<{ id: number }>();
+      const busyIds = new Set(inTeam.map((r) => r.id));
+      for (const row of results) if (busyIds.has(row.id)) row.inPvp = 1;
+    } catch { /* pre-0042 schema: no 2v2 matches exist */ }
+  }
   return results;
 }
 
@@ -398,6 +420,7 @@ async function overview(db: D1Database, caller: Caller, now: number) {
     .all<InviteRow>();
   await withPreview(db, invites);
   const incomingInvites = invites.filter((i) => i.to_user_id === caller.userId).map(inviteView);
+  const team = await teamInviteLists(db, caller.userId, now);  // tolerant of a pre-0042 schema
   return {
     serverTime: now,
     me: { username: caller.username },
@@ -409,6 +432,8 @@ async function overview(db: D1Database, caller: Caller, now: number) {
       incoming: incomingInvites,
       outgoing: invites.filter((i) => i.from_user_id === caller.userId).map(inviteView),
     },
+    // Separate list: clients without 2v2 support never see (or misread) a team invite.
+    teamInvites: team,
     counts: {
       unread: friends.reduce((n, f) => n + f.unread, 0),
       requests: incoming.length,
@@ -592,6 +617,125 @@ async function recoverAcceptedInvite(env: Env, invite: InviteRow, accepter: Call
   // Expired, finished before anyone joined, or never created in time: close it explicitly.
   await db.prepare("UPDATE tactics_pvp_invites SET status = 'CANCELLED' WHERE invite_id = ? AND status = 'ACCEPTED'").bind(invite.invite_id).run();
   return error(410, 'INVITE_ROOM_EXPIRED', 'La sala de esta invitación venció. Envía un desafío nuevo.');
+}
+
+/* ─────────────────────────── Arcane Team Battles: 2v2 friend invites ─────────────────────────── */
+
+export const TEAM_INVITE_MODE = 'TEAM_2V2';
+interface TeamInviteRow { invite_id: string; from_user_id: number; to_user_id: number; room_code: string; map_id: string; status: string; created_at: number; expires_at: number; responded_at: number | null; from_name: string; to_name: string }
+const TEAM_INVITE_SELECT = 'SELECT i.*, fu.username AS from_name, tu.username AS to_name FROM tactics_team_invites i JOIN users fu ON fu.id = i.from_user_id JOIN users tu ON tu.id = i.to_user_id';
+const teamInviteView = (row: TeamInviteRow) => ({
+  inviteId: row.invite_id, from: row.from_name, to: row.to_name, mode: TEAM_INVITE_MODE, mapId: row.map_id,
+  status: row.status, code: row.room_code, expiresAt: row.expires_at, customMap: customPreviews.get(row.map_id) ?? null,
+});
+async function teamInviteLists(db: D1Database, me: number, now: number) {
+  try {
+    await db.prepare("UPDATE tactics_team_invites SET status = 'EXPIRED', responded_at = expires_at WHERE status = 'PENDING' AND expires_at <= ?").bind(now).run();
+    const { results } = await db.prepare(`${TEAM_INVITE_SELECT} WHERE i.status = 'PENDING' AND i.expires_at > ? AND (i.from_user_id = ? OR i.to_user_id = ?) ORDER BY i.created_at DESC`).bind(now, me, me).all<TeamInviteRow>();
+    for (const row of results) if (row.map_id.startsWith('custom:') && !customPreviews.has(row.map_id)) customPreviews.set(row.map_id, await mapRefPreview(db, row.map_id));
+    return { incoming: results.filter((r) => r.to_user_id === me).map(teamInviteView), outgoing: results.filter((r) => r.from_user_id === me).map(teamInviteView) };
+  } catch {
+    return { incoming: [], outgoing: [] }; // database without 0042
+  }
+}
+
+/**
+ * Invite a friend into the caller's OWN, not yet started 2v2 lobby. The invite stores that exact
+ * room code and the room's map at sending time (a custom revision is reserved atomically).
+ */
+async function teamInvite(env: Env, caller: Caller, body: Record<string, unknown>, now: number): Promise<Response> {
+  const db = env.DB, me = caller.userId;
+  const username = normalizeUsername(body.username);
+  const code = typeof body.teamCode === 'string' ? body.teamCode.toUpperCase() : '';
+  if (!username || !/^T[A-Z2-9]{7}$/.test(code)) return error(400, 'BAD_REQUEST', 'Invitación inválida.');
+  const lobby = await db
+    .prepare('SELECT r.started_at AS started FROM tactics_team_room_members m JOIN tactics_team_rooms r ON r.code = m.code WHERE m.code = ? AND m.user_id = ? AND r.expires_at > ? AND r.finished_at IS NULL')
+    .bind(code, me, now)
+    .first<{ started: number | null }>();
+  if (!lobby || lobby.started !== null) return error(409, 'TEAM_ROOM_UNAVAILABLE', 'Solo puedes invitar a una sala por equipos abierta en la que estés.');
+  const target = await userByName(db, username);
+  if (!target || target.id === me) return NOT_ALLOWED();
+  if (!(await canInteract(db, me, target.id))) return NOT_ALLOWED();
+  if (await busy(db, target.id, now)) return error(409, 'TARGET_BUSY', 'Tu amigo está en otra partida.');
+  if (!(await rateLimit(db, me, 'invite', now))) return RATE_LIMITED();
+  await db.prepare("UPDATE tactics_team_invites SET status = 'EXPIRED', responded_at = expires_at WHERE status = 'PENDING' AND expires_at <= ?").bind(now).run();
+  // The room itself reports its current map (official id or exact custom revision).
+  const state = await teamRoute(new Request('https://internal/api/tactics/team/state', { method: 'POST', body: '{}' }), env, caller, { code });
+  const room = (await state.json()) as { mapId?: string; seats?: { empty?: true }[] };
+  if (state.status !== 200 || typeof room.mapId !== 'string') return error(409, 'TEAM_ROOM_UNAVAILABLE', 'La sala por equipos no está disponible.');
+  if (!room.seats?.some((s) => s.empty)) return error(409, 'ROOM_FULL', 'La sala por equipos ya está completa.');
+  const inviteId = newId(), customRef = parseCustomMapRef(room.mapId);
+  try {
+    await (customRef
+      ? db.prepare(`INSERT INTO tactics_team_invites (invite_id, from_user_id, to_user_id, room_code, map_id, status, created_at, expires_at) SELECT ?, ?, ?, ?, ?, 'PENDING', ?, ? WHERE ${RESERVABLE_REVISION}`)
+          .bind(inviteId, me, target.id, code, room.mapId, now, now + SOCIAL_LIMITS.inviteTtlMs, customRef.mapId, customRef.revision)
+      : db.prepare("INSERT INTO tactics_team_invites (invite_id, from_user_id, to_user_id, room_code, map_id, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, 'PENDING', ?, ?)")
+          .bind(inviteId, me, target.id, code, room.mapId, now, now + SOCIAL_LIMITS.inviteTtlMs)
+    ).run();
+  } catch {
+    return error(409, 'DUPLICATE_INVITE', 'Ya invitaste a este amigo a esta sala.');
+  }
+  const invite = await db.prepare(`${TEAM_INVITE_SELECT} WHERE i.invite_id = ?`).bind(inviteId).first<TeamInviteRow>();
+  if (!invite) return error(409, 'CUSTOM_MAP_UNAVAILABLE', 'Esa revisión del mapa ya no está disponible. Vuelve a elegir el mapa.');
+  if (invite.map_id.startsWith('custom:') && !customPreviews.has(invite.map_id)) customPreviews.set(invite.map_id, await mapRefPreview(db, invite.map_id));
+  await notify(env, target.id, { event: 'TEAM_INVITE', invite: teamInviteView(invite) });
+  return json({ invite: teamInviteView(invite) });
+}
+
+async function teamInviteAction(env: Env, caller: Caller, inviteId: string, action: 'accept' | 'reject' | 'cancel', now: number): Promise<Response> {
+  const db = env.DB, me = caller.userId;
+  const invite = await db.prepare(`${TEAM_INVITE_SELECT} WHERE i.invite_id = ?`).bind(inviteId).first<TeamInviteRow>();
+  if (!invite || (action === 'cancel' ? invite.from_user_id !== me : invite.to_user_id !== me)) return error(404, 'NOT_FOUND', 'Invitación no encontrada.');
+  // Idempotent retry of an accepted invite (lost response): the same room, re-verified by the room.
+  if (invite.status === 'ACCEPTED' && action === 'accept') return finishTeamInvite(env, invite, caller);
+  if (invite.status === 'PENDING' && invite.expires_at <= now) {
+    await db.prepare("UPDATE tactics_team_invites SET status = 'EXPIRED', responded_at = expires_at WHERE invite_id = ? AND status = 'PENDING'").bind(inviteId).run();
+    return error(410, 'INVITE_EXPIRED', 'La invitación venció.');
+  }
+  if (invite.status !== 'PENDING') return error(409, 'INVITE_CLOSED', 'La invitación ya no está activa.');
+  if (action !== 'accept') {
+    const status = action === 'reject' ? 'REJECTED' : 'CANCELLED';
+    await db.prepare('UPDATE tactics_team_invites SET status = ?, responded_at = ? WHERE invite_id = ? AND status = \'PENDING\'').bind(status, now, inviteId).run();
+    await notify(env, action === 'cancel' ? invite.to_user_id : invite.from_user_id, { event: 'TEAM_INVITE_UPDATE', invite: { ...teamInviteView(invite), status } });
+    return json({ invite: { ...teamInviteView(invite), status } });
+  }
+  if (!(await canInteract(db, me, invite.from_user_id))) return NOT_ALLOWED();
+  if (await busy(db, me, now)) return error(409, 'YOU_ARE_BUSY', 'Termina tu partida actual primero.');
+  // One accept wins the claim; a concurrent one recovers the same (accepted) invite.
+  const claimed = await db.prepare("UPDATE tactics_team_invites SET status = 'ACCEPTED', responded_at = ? WHERE invite_id = ? AND status = 'PENDING' AND expires_at > ? RETURNING invite_id").bind(now, inviteId, now).first();
+  if (!claimed) {
+    const current = await db.prepare(`${TEAM_INVITE_SELECT} WHERE i.invite_id = ?`).bind(inviteId).first<TeamInviteRow>();
+    if (current?.status === 'ACCEPTED') return finishTeamInvite(env, current, caller);
+    return error(409, 'INVITE_CLOSED', 'La invitación ya no está activa.');
+  }
+  return finishTeamInvite(env, { ...invite, status: 'ACCEPTED', responded_at: now }, caller);
+}
+
+/**
+ * Accept (or retry) a 2v2 invite: join EXACTLY its room, checked by the room itself against the map
+ * the invite announced (idempotent for a member). Never another room, never a 200 without a code.
+ */
+async function finishTeamInvite(env: Env, invite: TeamInviteRow, accepter: Caller): Promise<Response> {
+  const db = env.DB, code = invite.room_code;
+  const cancel = () => db.prepare("UPDATE tactics_team_invites SET status = 'CANCELLED' WHERE invite_id = ? AND status = 'ACCEPTED'").bind(invite.invite_id).run();
+  const heroId = (await db.prepare('SELECT selected_champion_id AS heroId FROM tactics_profiles WHERE user_id = ?').bind(accepter.userId).first<{ heroId: string }>())?.heroId ?? 'mage';
+  let res: Response;
+  try {
+    res = await teamRoute(new Request('https://internal/api/tactics/team/join', { method: 'POST', body: JSON.stringify({ heroId }) }), env, accepter, { code, inviteExpect: { mapId: invite.map_id } });
+  } catch {
+    return error(503, 'INVITE_ROOM_RETRY', 'No se pudo confirmar la sala. Reintenta para recuperarla.');
+  }
+  const out = (await res.json()) as { code?: string; error?: { code?: string; message?: string } };
+  if (res.status === 200 && out.code === code) {
+    const view = { ...teamInviteView(invite), status: 'ACCEPTED' };
+    await notify(env, invite.from_user_id, { event: 'TEAM_INVITE_UPDATE', invite: view });
+    return json({ invite: view, code, kind: TEAM_INVITE_MODE });
+  }
+  if (res.status >= 500) return error(503, 'INVITE_ROOM_RETRY', 'No se pudo confirmar la sala. Reintenta para recuperarla.');
+  await cancel();
+  await notify(env, invite.from_user_id, { event: 'TEAM_INVITE_UPDATE', invite: { ...teamInviteView(invite), status: 'CANCELLED' } });
+  if (out.error?.code === 'INVITE_MAP_CHANGED') return error(409, 'INVITE_MAP_CHANGED', 'La sala ya no usa el mapa anunciado por esta invitación.');
+  return error(res.status === 404 ? 410 : 409, out.error?.code ?? 'ROOM_FAILED', out.error?.message ?? 'No se pudo entrar a la sala por equipos.');
 }
 
 /**
@@ -930,6 +1074,10 @@ export async function socialRoute(
   }
 
   // ── PvP invites ───────────────────────────────────────────────────────────────────────
+  // Arcane Team Battles: 2v2 invites live in their own table (0042) and routes.
+  if (route === 'POST team-invites') return teamInvite(env, caller, body, now);
+  const teamInv = sub.match(/^team-invites\/([0-9a-f-]{36})\/(accept|reject|cancel)$/);
+  if (teamInv && request.method === 'POST') return teamInviteAction(env, caller, teamInv[1]!, teamInv[2] as 'accept' | 'reject' | 'cancel', now);
   if (route === 'POST invites') {
     const username = normalizeUsername(body.username);
     const mode =

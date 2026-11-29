@@ -10,6 +10,7 @@ import { fail, OK, type RuleResult } from '../domain/result';
 import { moveUnit } from '../domain/turn/player-actions';
 import { endPlayerTurnAndRunRound } from '../domain/turn/turn-flow';
 import { endDuelTurn } from '../pvp/duel';
+import { endTeamTurn } from '../team/team-turns';
 import { activateRitual, commitRitualPiece, releaseRitualPiece } from '../domain/rituals/ritual-rules';
 import { checkEndTurnDiscard, discardForHandLimit } from '../domain/cards/hand-limit';
 import { interact } from '../domain/mechanisms/mechanism-rules';
@@ -28,9 +29,10 @@ export type Command =
   | {type:'LEGENDARY_STEP';to:Pos}
   | { type: 'MOVE_UNIT'; unitId: string; to: Pos }
   /** Play a search card with the chosen card uid: Rastreo (deck) or Eco del Altar (own discard). */
-  | { type: 'SEARCH_SUMMON'; cardUid: string; choiceUid: string }
+  | { type: 'SEARCH_SUMMON'; cardUid: string; choiceUid: string; rivalId?: string }
   /** `secondary`: only for `pairSwap` cards (Pacto de la Doble Luna's second summon); refused otherwise. */
-  | { type: 'PLAY_CARD'; cardUid: string; target: Pos | null; secondary?: Pos; wallOrientation?: import('../domain/cards/targeting').WallOrientation; sacrificeHp?:number }
+  /** `rivalId` (2v2 only): the enemy champion a rival-zone card targets (Maldición, Trueque, descartes). */
+  | { type: 'PLAY_CARD'; cardUid: string; target: Pos | null; secondary?: Pos; wallOrientation?: import('../domain/cards/targeting').WallOrientation; sacrificeHp?:number; rivalId?: string }
   /** Seal a ritual piece from the hand onto the altar. */
   | { type: 'COMMIT_RITUAL_PIECE'; cardUid: string }
   /** Abandon a sealed piece (altar → discard). */
@@ -94,7 +96,8 @@ export function executeCommand(ctx: RuleContext, command: Command): RuleResult {
       const discard = checkEndTurnDiscard(ctx.state, command.discardUid);
       if (!discard.ok) return discard;
       discardForHandLimit(ctx, command.discardUid);
-      if (ctx.state.duel) endDuelTurn(ctx);
+      if (ctx.state.duel?.team) endTeamTurn(ctx);
+      else if (ctx.state.duel) endDuelTurn(ctx);
       else endPlayerTurnAndRunRound(ctx);
       return OK;
     }

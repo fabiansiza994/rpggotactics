@@ -33,6 +33,7 @@ import {
 } from "../store/battleStore";
 import { championReleased } from "../campaignRelease";
 import { GameIcon } from "../react/components/GameIcon";
+import { TeamEntryCard } from "../team/TeamEntryCard";
 import { QueueTabs, RankedIntro, type QueueKind } from "../ranked/RankedViews";
 import { MasteryTitleLabel, OwnMasteryTitle } from "../mastery/MasteryViews";
 import type { RankedSnapshot } from "../ranked/rankedApi";
@@ -611,6 +612,7 @@ export function PvpLobby(props: Props) {
                   ))}
                 </div>
               </section>
+              <TeamEntryCard disabled={busy} />
               <section className="lobby-maps" aria-labelledby="lobby-map-title">
                 <h2 id="lobby-map-title" className="lobby-section-title">
                   02 <span>Campo de batalla</span>

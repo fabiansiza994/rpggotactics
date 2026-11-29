@@ -4,6 +4,8 @@ import { mapsApi, mapsCloudAvailable } from './mapsApi';
 import '../../styles/lobby-custom-maps.css';
 
 /** A custom map chosen for a private 1v1 room: the server re-resolves this exact revision. */
+/** Arcane Team Battles: a READY map is 2v2-compatible with exactly two spawns per team. */
+export const teamReady = (map: Pick<CustomMapBody, 'spawns'>) => map.spawns.A.length === 2 && map.spawns.B.length === 2;
 export interface CustomPick {
   selector: { mapId: string; revision: number } | { code: string; revision: number };
   name: string;
@@ -22,8 +24,8 @@ export function LobbyMapGrid({ layout, label }: { layout: readonly string[]; lab
   );
 }
 
-/** «Mis mapas» (READY only) + «Código compartido». Custom maps are 1v1 Duel only. */
-export function CustomMapPicker({ selected, disabled, onPick }: { selected: string | null; disabled?: boolean; onPick(pick: CustomPick): void }) {
+/** «Mis mapas» (READY only) + «Código compartido». 1v1 Duel, or (`team`) 2v2 maps with four spawns. */
+export function CustomMapPicker({ selected, disabled, onPick, team = false }: { selected: string | null; disabled?: boolean; onPick(pick: CustomPick): void; team?: boolean }) {
   const cloud = mapsCloudAvailable();
   const [mine, setMine] = useState<CustomPick[] | null>(null);
   const [code, setCode] = useState('');
@@ -35,12 +37,12 @@ export function CustomMapPicker({ selected, disabled, onPick }: { selected: stri
     void mapsApi.list().then((r) => {
       if (!alive) return;
       if (!r.ok) return setMessage(r.error.message);
-      setMine(r.data.maps.filter((m) => m.status === 'READY').map((m) => ({ selector: { mapId: m.id, revision: m.revision }, name: m.map.name, revision: m.revision, map: m.map })));
+      setMine(r.data.maps.filter((m) => m.status === 'READY' && (!team || teamReady(m.map))).map((m) => ({ selector: { mapId: m.id, revision: m.revision }, name: m.map.name, revision: m.revision, map: m.map })));
     });
     return () => {
       alive = false;
     };
-  }, [cloud]);
+  }, [cloud, team]);
   const lookup = async () => {
     setMessage(null);
     setFound(null);
@@ -48,6 +50,7 @@ export function CustomMapPicker({ selected, disabled, onPick }: { selected: stri
     if (!r.ok) return setMessage(r.error.message);
     const s = r.data.shared;
     const pick: CustomPick = { selector: { code: s.code, revision: s.revision }, name: s.map.name, revision: s.revision, map: s.map };
+    if (team && !teamReady(s.map)) return setMessage('Ese mapa no tiene dos posiciones iniciales por equipo: no admite 2v2.');
     setFound(pick);
     onPick(pick);
   };
@@ -62,11 +65,11 @@ export function CustomMapPicker({ selected, disabled, onPick }: { selected: stri
   );
   return (
     <div className="lobby-custom-maps">
-      <h3 className="lobby-custom-title">Mapas personalizados <small>Solo duelo 1v1 · sin recompensas ni progreso</small></h3>
+      <h3 className="lobby-custom-title">Mapas personalizados <small>{team ? 'Compatibles con 2v2 (2 posiciones por equipo) · sin recompensas' : 'Solo duelo 1v1 · sin recompensas ni progreso'}</small></h3>
       <div className="lobby-map-cards">
         {mine?.map((p) => card(p, 'Mío'))}
         {found && card(found, 'Código')}
-        {mine?.length === 0 && !found && <p className="lobby-custom-empty">No tienes mapas jugables. Créalos en la Forja de Mapas.</p>}
+        {mine?.length === 0 && !found && <p className="lobby-custom-empty">{team ? 'No tienes mapas compatibles con 2v2. En la Forja, coloca dos posiciones por equipo.' : 'No tienes mapas jugables. Créalos en la Forja de Mapas.'}</p>}
       </div>
       <form className="lobby-custom-code" onSubmit={(e) => { e.preventDefault(); void lookup(); }}>
         <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))} placeholder="Código de mapa" aria-label="Código de mapa compartido" autoComplete="off" spellCheck={false} disabled={disabled} />

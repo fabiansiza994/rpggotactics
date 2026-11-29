@@ -134,15 +134,35 @@ async function sharedRevision(db: D1Database, code: string) {
  * so. Time-based: release never depends on further social traffic.
  */
 export const INVITE_ACCEPT_RECOVERY_MS = 5 * 60_000;
-const unreferenced = (now: number) => {
+const unreferenced = (now: number, team: boolean) => {
   const t = Math.trunc(now); // server clock, integer: inlined to keep one bind order per statement
   return `
   NOT EXISTS (SELECT 1 FROM tactics_pvp_matches m WHERE m.map_id = 'custom:' || r.map_id || '@' || r.revision)
+${team ? TEAM_REFERENCES(t) : ''}
   AND NOT EXISTS (SELECT 1 FROM tactics_pvp_rooms o WHERE o.map_ref = 'custom:' || r.map_id || '@' || r.revision
     AND (o.expires_at > ${t} OR (o.started_at IS NOT NULL AND o.finished_at IS NULL)))
   AND NOT EXISTS (SELECT 1 FROM tactics_pvp_invites i WHERE i.map_id = 'custom:' || r.map_id || '@' || r.revision
     AND ((i.status = 'ACCEPTED' AND i.responded_at > ${t - INVITE_ACCEPT_RECOVERY_MS}) OR (i.status = 'PENDING' AND i.expires_at > ${t})))`;
 };
+/**
+ * Arcane Team Battles (0042): 2v2 matches, rooms and invites reserve revisions exactly like their
+ * 1v1 counterparts. Only added when the schema has them, so a Worker running before 0042 is applied
+ * (or after a Worker rollback) keeps saving maps with the 1v1 predicate.
+ */
+const TEAM_REFERENCES = (t: number) => `
+  AND NOT EXISTS (SELECT 1 FROM tactics_team_matches tm WHERE tm.map_id = 'custom:' || r.map_id || '@' || r.revision)
+  AND NOT EXISTS (SELECT 1 FROM tactics_team_rooms tr WHERE tr.map_ref = 'custom:' || r.map_id || '@' || r.revision
+    AND (tr.expires_at > ${t} OR (tr.started_at IS NOT NULL AND tr.finished_at IS NULL)))
+  AND NOT EXISTS (SELECT 1 FROM tactics_team_invites ti WHERE ti.map_id = 'custom:' || r.map_id || '@' || r.revision
+    AND ((ti.status = 'ACCEPTED' AND ti.responded_at > ${t - INVITE_ACCEPT_RECOVERY_MS}) OR (ti.status = 'PENDING' AND ti.expires_at > ${t})))`;
+let teamSchemaSeen = false;
+/** True once 0042 exists (cached per isolate only when present: it never disappears). */
+export async function hasTeamSchema(db: D1Database): Promise<boolean> {
+  if (teamSchemaSeen) return true;
+  const row = await db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'tactics_team_invites'").first().catch(() => null);
+  teamSchemaSeen = !!row;
+  return teamSchemaSeen;
+}
 
 /**
  * Atomic reservation guard for `INSERT ... SELECT ... WHERE <this>` / `UPDATE ... WHERE <this>`:
@@ -159,7 +179,7 @@ export const RESERVABLE_REVISION = `EXISTS (SELECT 1 FROM tactics_custom_map_rev
  * Never a revision younger than the write window: rate limiting counts revision rows, so pruning
  * can never refund writes (no create/delete or save/prune loop bypasses the limits).
  */
-function pruneStatements(db: D1Database, ownerId: number, mapId: string | null, keepFrom: number, now: number): D1PreparedStatement[] {
+function pruneStatements(db: D1Database, ownerId: number, mapId: string | null, keepFrom: number, now: number, team: boolean): D1PreparedStatement[] {
   const settled = now - CUSTOM_MAP_LIMITS.writeWindowMs;
   return [
     ...(mapId
@@ -170,7 +190,7 @@ function pruneStatements(db: D1Database, ownerId: number, mapId: string | null, 
                WHERE r.map_id = ? AND r.owner_id = ? AND r.revision < ? AND r.created_at < ?
                  AND r.revision <> (SELECT current_revision FROM tactics_custom_maps WHERE id = r.map_id)
                  AND r.revision <> COALESCE((SELECT max(x.revision) FROM tactics_custom_map_revisions x WHERE x.map_id = r.map_id AND x.status = 'READY'), 0)
-                 AND ${unreferenced(now)}`,
+                 AND ${unreferenced(now, team)}`,
             )
             .bind(mapId, ownerId, keepFrom, settled),
         ]
@@ -180,7 +200,7 @@ function pruneStatements(db: D1Database, ownerId: number, mapId: string | null, 
         `DELETE FROM tactics_custom_map_revisions AS r
          WHERE r.owner_id = ? AND r.created_at < ?
            AND r.map_id IN (SELECT id FROM tactics_custom_maps WHERE owner_id = ? AND deleted_at IS NOT NULL)
-           AND ${unreferenced(now)}`,
+           AND ${unreferenced(now, team)}`,
       )
       .bind(ownerId, settled, ownerId),
   ];
@@ -237,7 +257,7 @@ async function insertMap(
              SELECT id, 1, owner_id, ?, ?, ?, ?, ? FROM tactics_custom_maps WHERE id = ?`,
           )
           .bind(parsed.body.schemaVersion, parsed.text, hash, parsed.status, now, id),
-        ...pruneStatements(db, ownerId, null, 0, now),
+        ...pruneStatements(db, ownerId, null, 0, now, await hasTeamSchema(db)),
       ]);
     } catch (cause) {
       // Astronomically unlikely id/code collision: retry with fresh randomness.
@@ -283,7 +303,7 @@ async function saveRevision(db: D1Database, deps: CustomMapDeps, ownerId: number
         )
         .bind(next, parsed.body.name, parsed.status, now, id, ownerId, base),
       // Same transaction: retention runs against exactly the rows this save produced.
-      ...pruneStatements(db, ownerId, id, next - CUSTOM_MAP_LIMITS.revisionsKept + 1, now),
+      ...pruneStatements(db, ownerId, id, next - CUSTOM_MAP_LIMITS.revisionsKept + 1, now, await hasTeamSchema(db)),
     ]);
   } catch (cause) {
     if (cause instanceof Error && /UNIQUE|PRIMARY KEY|constraint/i.test(cause.message))
@@ -384,7 +404,7 @@ export async function customMapRoute(
       db
         .prepare('UPDATE tactics_custom_maps SET deleted_at = ?, updated_at = ? WHERE id = ? AND owner_id = ? AND deleted_at IS NULL')
         .bind(now, now, id, me),
-      ...pruneStatements(db, me, null, 0, now),
+      ...pruneStatements(db, me, null, 0, now, await hasTeamSchema(db)),
     ]);
     return json({ deleted: true });
   }

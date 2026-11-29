@@ -1,3 +1,4 @@
+import { eliminateSeat, settleTeamBattle } from '../team/team-outcome';
 import {finishBattle} from '../objectives/objective-rules';
 import { getHero } from '../board/occupancy';
 import { dealDamage } from '../combat/damage';
@@ -33,6 +34,11 @@ export function drawCards(ctx: RuleContext, count: number): number {
     if(ctx.state.duel?.competitiveRules&&ctx.state.outcome)break;
     if (!getHero(ctx.state)) break;
     if (player.deck.length === 0) {
+      if(ctx.state.duel?.team&&ctx.state.duel.competitiveRules==='40_DECK_OUT_V1'){
+        eliminateSeat(ctx,ctx.state.duel.team.active,'DECKED_OUT');
+        settleTeamBattle(ctx,finishBattle,'DECK_OUT');
+        break;
+      }
       if(ctx.state.duel?.competitiveRules==='40_DECK_OUT_V1'){
         ctx.state.duel.winner=ctx.state.duel.active===0?1:0;
         finishBattle(ctx,{result:'LOST',reason:'DECK_OUT'});

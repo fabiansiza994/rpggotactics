@@ -48,8 +48,12 @@ export interface DuelMeta {
   scoutSiegeRelease?: true;
   /** Server-selected rules for new Ranked 1v1 matches; absent preserves legacy replays. */
   rankedPactGolem?: true;
-  champions: [string, string];
+  /** 1v1: both seats. 2v2: the four seats in turn order (A1, B1, A2, B2). */
+  champions: [string, string, ...string[]];
+  /** 1v1: active seat. 2v2: active TEAM (the active seat is `team.active`). */
   active: 0 | 1;
+  /** Arcane Team Battles 1.0: present only in private 2v2 battles. */
+  team?: import('../domain/team/team-state').TeamMeta;
   other: PlayerState;
   turns: number;
 }

@@ -1,3 +1,4 @@
+import { bankOfHero } from '../team/team-state';
 import type {RuleContext} from '../context';
 import type {GameState} from '../state';
 import type {Unit} from '../entities/unit';
@@ -38,7 +39,7 @@ export function collectScoutResources(ctx:RuleContext,unit:Unit,path:readonly Po
   const owner=s.units.find(u=>u.id===r.ownerId);
   if(!owner||!path.some(p=>samePos(p,r.pos))||!(unit.id===owner.id||unit.summon?.ownerId===owner.id))continue;
   if(r.kind==='HEAL'&&unit.hp>=unit.maxHp)continue;
-  const player=s.player.heroId===owner.id?s.player:s.duel?.other.heroId===owner.id?s.duel.other:undefined;
+  const player=bankOfHero(s,owner.id);
   if(r.kind==='ENERGY'&&(!player||player.energy>=player.maxEnergy))continue;
   s.scoutResources=s.scoutResources!.filter(x=>x.id!==r.id);
   if(r.kind==='HEAL')healUnit(ctx,unit,2,r.id);

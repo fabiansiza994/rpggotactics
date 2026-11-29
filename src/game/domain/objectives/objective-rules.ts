@@ -1,3 +1,4 @@
+import { settleTeamBattle } from '../team/team-outcome';
 import {pruneScoutResources} from '../combat/scout-siege';
 import {clearTurtleHobble} from '../statuses/turtle-bite';
 import {pruneLifeFeathers} from '../combat/raven';
@@ -86,6 +87,7 @@ function lossReason(def: ObjectiveDef): BattleOutcome['reason'] {
 export function updateObjectives(ctx: RuleContext): boolean {
   const { state } = ctx;
   if (state.outcome) return true;
+  if (state.duel?.team) return settleTeamBattle(ctx, finishBattle);
   if (state.duel) {
     const own = state.units.some(u => u.id === state.player.heroId);
     const rival = state.units.some(u => u.id === state.duel!.other.heroId);
@@ -122,6 +124,7 @@ export function finishBattle(ctx:RuleContext,outcome:BattleOutcome):boolean{
  delete state.pendingCast;
  delete state.player.pendingCardChoice;
  if(state.duel) delete state.duel.other.pendingCardChoice;
+ if(state.duel?.team){for(const bank of state.duel.team.banks)if(bank)delete bank.pendingCardChoice;delete state.duel.team.chain;delete state.duel.team.cast;}
  pruneBloodTrails(state);pruneLifeFeathers(state);pruneScoutResources(state);
  clearBattleForms(state,ctx.content);clearTurtleHobble(state);
  ctx.emit({type:outcome.result==='DRAW'?'BATTLE_DRAW':outcome.result==='WON'?'BATTLE_WON':'BATTLE_LOST',outcome});

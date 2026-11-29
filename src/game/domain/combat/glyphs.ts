@@ -1,3 +1,4 @@
+import { inTurnScope } from '../team/team-state';
 import {freezeSpellGround} from '../cards/ice-terrain';
 import {allPositions} from '../board/board';
 import { areHostile, unitById } from '../board/occupancy';
@@ -37,7 +38,7 @@ export function resolveGlyphs(ctx: RuleContext, faction: Faction): void {
   if (!glyphs?.length) return;
   for (const glyph of [...glyphs]) {
     const owner = unitById(ctx.state, glyph.ownerId);
-    if (owner && owner.faction !== faction) continue;
+    if (owner && (owner.faction !== faction || !inTurnScope(ctx.state, owner))) continue;
     if(glyph.winterHeart){
       const heart=glyph.winterHeart;
       if(!owner){ctx.state.glyphs=ctx.state.glyphs!.filter(g=>g!==glyph);continue;}

@@ -1,3 +1,4 @@
+import {inTurnScope} from '../team/team-state';
 import type {RuleContext} from '../context';
 import type {Faction,Unit} from '../entities/unit';
 import {areHostile} from '../board/occupancy';
@@ -10,7 +11,7 @@ export function winterOnsetActive(unit:Unit):boolean {
 /** Only invoked by authoritative turn admission, never by snapshot hydration. */
 export function pulseWinterOnset(ctx:RuleContext,faction:Faction):void {
  for(const owner of [...ctx.state.units]){
-  if(owner.faction!==faction||!owner.statuses.some(s=>s.id==='WINTER_ONSET'))continue;
+  if(owner.faction!==faction||!inTurnScope(ctx.state,owner)||!owner.statuses.some(s=>s.id==='WINTER_ONSET'))continue;
   if(!winterOnsetActive(owner)){removeStatus(ctx,owner,'WINTER_ONSET','EXPIRED');continue;}
   const targets=ctx.state.units.filter(u=>u.hp>0&&u.kind!=='STRUCTURE'&&areHostile(owner,u));
   if(!targets.length)continue;

@@ -16,6 +16,8 @@ export function maintenanceGate(request: Request, env: Env): Response | null {
     || (request.method === 'POST' && [
       '/api/tactics/pvp/create', '/api/tactics/pvp/join', '/api/tactics/pvp/ready', '/api/tactics/pvp/rematch',
       '/api/tactics/campaign/start', '/api/tactics/skirmish/start', '/api/tactics/champions/start',
+      // Arcane Team Battles: new 2v2 admissions (lobby seats/maps included). Reconnects continue.
+      '/api/tactics/team/create', '/api/tactics/team/join', '/api/tactics/team/ready', '/api/tactics/team/seat', '/api/tactics/team/map',
     ].includes(path));
   const purchase = request.method === 'POST' && (
     /^\/api\/tactics\/store\/paypal\/(live\/)?orders$/.test(path)

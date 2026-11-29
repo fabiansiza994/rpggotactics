@@ -25,6 +25,12 @@ export type GameEvent =
   | { type: 'REAPER_DISPOSITION'; unitId: string; ownerId: string; disposition: 'ALLY' | 'LOYAL' | 'REBEL' }
   | { type: 'CARD_CAST_PENDING'; cardUid: string; cardId: string; casterId: string; windowId: string }
   | { type: 'CARD_NEGATED'; cardUid: string; cardId: string; casterId: string; responderId: string }
+  /** Arcane Team Battles (2v2): chain bookkeeping. Public: card identities of activated links only. */
+  | { type: 'CHAIN_LINK_ADDED'; link: number; windowId: string; cardId: string; cardUid: string; casterId: string; negates?: number }
+  | { type: 'CHAIN_LINK_RESOLVED'; link: number; cardId: string; casterId: string; outcome: 'RESOLVED' | 'NEGATED' | 'FIZZLED' }
+  | { type: 'CHAIN_CLOSED'; links: number }
+  | { type: 'TEAM_SEAT_ELIMINATED'; seat: number; heroId: string; status: 'DEFEATED' | 'ABANDONED' | 'DECKED_OUT' | 'DISCONNECTED' }
+  | { type: 'TEAM_TURN_STARTED'; seat: number; heroId: string; round: number }
   | { type: 'EXECUTIONER_RESULT'; casterId: string; targetId: string; result: 'SELF' | 'ENEMY' | 'BOTH' }
   | { type: 'CARD_CURSE_TRIGGERED'; cardUid: string; cardId: string; casterId: string; pos: Pos; hpLost: number; hpAfter: number }
   | {type:'RAVEN_SCAVENGER';unitId:string;preyId:string;pos:Pos;kind:'MOVE'|'ATTACK'}
@@ -202,7 +208,7 @@ export type GameEvent =
   | { type: 'HP_SACRIFICED'; unitId: string; cardId?: string; amount: number; hpAfter: number }
   /** `unitId`'s summon capacity changed for this battle (`from` → `to` points, `bonus` = battle total). Public. */
   | { type: 'SUMMON_CAPACITY_CHANGED'; unitId: string; cardId?: string; from: number; to: number; bonus: number }
-  | { type: 'UNIT_DEFEATED'; unitId: string; faction: Faction; kind: UnitKind; pos: Pos; reason?: 'DAMAGE'|'MELT'|'FIRE' }
+  | { type: 'UNIT_DEFEATED'; unitId: string; faction: Faction; kind: UnitKind; pos: Pos; reason?: 'DAMAGE'|'MELT'|'FIRE'|'ELIMINATED' }
   | {
       type: 'SUMMON_ATTACKED';
       unitId: string;

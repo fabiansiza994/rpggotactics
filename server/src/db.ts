@@ -66,6 +66,13 @@ export interface Env {
   PVP_ROOMS?: import("./pvp").RoomNamespace;
   /** One SocialHub per user (chat + notification sockets, approximate presence). */
   SOCIAL_HUBS?: import("./social").HubNamespace;
+  /** Arcane Team Battles 1.0: private 2v2 rooms (separate from PVP_ROOMS). */
+  TEAM_ROOMS?: import("./teamBattle").TeamRoomNamespace;
+  /** '0' = 2v2 admissions closed (staged release); absent or '1' = open. */
+  TEAM_BATTLES_ENABLED?: string;
+  /** '1' admits TEAM_BATTLES_QA_USERS (comma list) while TEAM_BATTLES_ENABLED is '0'. */
+  TEAM_BATTLES_QA?: string;
+  TEAM_BATTLES_QA_USERS?: string;
   /** The shared `rpggo-auth` database (RPG-GO accounts + Tactics tables). */
   DB: D1Database;
   /**

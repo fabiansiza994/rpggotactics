@@ -1,3 +1,4 @@
+import { bankOfHero } from '../team/team-state';
 import type { RuleContext } from '../context';
 import type { GameContent } from '../content';
 import type { Unit } from '../entities/unit';
@@ -121,7 +122,7 @@ export function clearBattleForms(state: GameState, content: GameContent): void {
 function adjustFormMobility(state: GameState, unit: Unit, delta: number): void {
   if (!delta) return;
   unit.moveRange = Math.max(1, unit.moveRange + delta);
-  const bank = state.player.heroId === unit.id ? state.player : state.duel?.other.heroId === unit.id ? state.duel.other : undefined;
+  const bank = bankOfHero(state, unit.id);
   if (bank) { bank.maxMovePoints = Math.max(1, bank.maxMovePoints + delta); bank.movePoints = Math.max(0, bank.movePoints + delta); }
 }
 

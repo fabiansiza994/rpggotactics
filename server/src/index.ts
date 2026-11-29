@@ -60,6 +60,8 @@ import { launchRewardRoute } from './launchReward';
 import { giftRoute } from './gifts';
 import { archerCampaignAllowed, championRuns, world2Allowed, worldsBody, worldsFor } from './worlds';
 export { PvPMatchRoom } from './pvp';
+export { TeamMatchRoom } from './teamBattle';
+import { teamRoute } from './teamBattle';
 import { bearerToken, resolveSession } from './sessionAuth';
 import { checkStoryAttempt, issueStoryAttempt } from './storyAttempts';
 import { socialRoute } from './social';
@@ -245,6 +247,16 @@ export async function handle(
     if (!env.PVP_ROOMS || !/^[A-Z2-9]{8}$/.test(code) || request.headers.get('Upgrade') !== 'websocket') return error(400, 'BAD_REQUEST', 'Conexión inválida.');
     return env.PVP_ROOMS.get(env.PVP_ROOMS.idFromName(code)).fetch(new Request('https://room/socket?ticket=' + encodeURIComponent(socketUrl.searchParams.get('ticket') ?? '') + '&clientRelease=' + encodeURIComponent(socketUrl.searchParams.get('clientRelease') ?? '') + '&botProtocol=' + encodeURIComponent(socketUrl.searchParams.get('botProtocol') ?? '') + '&responseProtocol=' + encodeURIComponent(socketUrl.searchParams.get('responseProtocol') ?? ''), request));
   }
+  if (socketUrl.pathname === '/api/tactics/team/socket') {
+    // Arcane Team Battles: same gates as the 1v1 socket, separate room namespace.
+    const blocked = contentTransition(request, env);
+    if (blocked) return blocked;
+    const origin = request.headers.get('Origin');
+    if (origin && !(env.ALLOWED_ORIGINS ?? '').split(',').includes(origin)) return error(403, 'FORBIDDEN', 'Origen no permitido.');
+    const code = (socketUrl.searchParams.get('code') ?? '').toUpperCase();
+    if (!env.TEAM_ROOMS || !/^[A-Z2-9]{8}$/.test(code) || request.headers.get('Upgrade') !== 'websocket') return error(400, 'BAD_REQUEST', 'Conexión inválida.');
+    return env.TEAM_ROOMS.get(env.TEAM_ROOMS.idFromName(code)).fetch(new Request('https://team-room/socket?ticket=' + encodeURIComponent(socketUrl.searchParams.get('ticket') ?? '') + '&clientRelease=' + encodeURIComponent(socketUrl.searchParams.get('clientRelease') ?? '') + '&teamProtocol=' + encodeURIComponent(socketUrl.searchParams.get('teamProtocol') ?? ''), request));
+  }
   if (socketUrl.pathname === '/api/tactics/social/socket') {
     // The user's own social hub (chat/notifications). Separate from every PvP room.
     const origin = request.headers.get('Origin');
@@ -307,6 +319,11 @@ async function route(request: Request, env: Env, deps: Deps): Promise<Response> 
   // Arcane Map Builder: own maps + share codes (0041). Owner checks inside; no rewards anywhere.
   const customMaps = await customMapRoute(request, env, caller);
   if (customMaps) return customMaps;
+  if (path.startsWith('/api/tactics/team/')) {
+    const op = path.split('/').pop()!;
+    if (request.method !== (op === 'active' || op === 'state' || op === 'history' ? 'GET' : 'POST')) return error(405, 'BAD_METHOD', 'Método no permitido.');
+    return teamRoute(request, env, caller);
+  }
   if (path.startsWith('/api/tactics/pvp/')) {
     if (!['create','join','loadout','ready','connect','leave','rematch','active','state','map'].includes(path.split('/').pop()!)) return error(404, 'NOT_FOUND', 'Not found');
     if (request.method !== (path.endsWith('/active') || path.endsWith('/state') ? 'GET' : 'POST')) return error(405, 'BAD_METHOD', 'Método no permitido.');

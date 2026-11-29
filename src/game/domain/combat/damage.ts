@@ -1,3 +1,5 @@
+import { bankOfHero, seatOfHero } from '../team/team-state';
+import { eliminateSeat } from '../team/team-outcome';
 import {pruneScoutResources} from './scout-siege';
 import {pruneLifeFeathers} from './raven';
 import {pruneBloodTrails} from './blood-trail';
@@ -147,7 +149,7 @@ export function defeatUnit(ctx: RuleContext, unit: Unit, reason?:'DAMAGE'|'MELT'
       owner.summonCapacityBonus = Math.max(0, (owner.summonCapacityBonus ?? 0) - unit.summon.capacityGranted);
       ctx.emit({ type: 'SUMMON_CAPACITY_CHANGED', unitId: owner.id, from: before, to: (ctx.content.heroes[owner.defId]?.summonCapacity ?? 0) + owner.summonCapacityBonus, bonus: owner.summonCapacityBonus });
     }
-    const bank = state.player.heroId === unit.summon.ownerId ? state.player : state.duel?.other.heroId === unit.summon.ownerId ? state.duel.other : undefined;
+    const bank = bankOfHero(state, unit.summon.ownerId);
     if (unit.summon.recoveredCard && bank) {
       const card = unit.summon.recoveredCard;
       card.publicDiscard = true;
@@ -173,6 +175,10 @@ export function defeatUnit(ctx: RuleContext, unit: Unit, reason?:'DAMAGE'|'MELT'
     kind: unit.kind,
     pos: unit.pos,
   });
+  // 2v2: the match continues, so a fallen champion leaves through the quiet seat elimination
+  // (summons vanish with no death effects, sources or credit). 1v1/PvE keep the cascade.
+  const seat = state.duel?.team && unit.kind === 'HERO' ? seatOfHero(state.duel.team, unit.id) : -1;
+  if (seat >= 0) { eliminateSeat(ctx, seat, 'DEFEATED'); return; }
   for (const ally of [...state.units]) if (ally.summon?.ownerId === unit.id) defeatUnit(ctx, ally);
 }
 

@@ -37,6 +37,8 @@ import { ChampionPrompts } from './components/ChampionOnboarding';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 const StoreScreen = lazy(() => import('../shop/StoreScreen').then(m => ({default: m.StoreScreen})));
 const PvpScreen = lazy(() => import('../pvp/PvpScreen').then(m => ({default: m.PvpScreen})));
+// Arcane Team Battles 1.0: private 2v2 (separate screen and room protocol).
+const TeamScreen = lazy(() => import('../team/TeamScreen').then(m => ({default: m.TeamScreen})));
 const SocialScreen = lazy(() => import('../social/SocialScreen').then(m => ({default: m.SocialScreen})));
 import { SocialNotifications, SocialRuntime } from '../social/SocialEntry';
 import { GiftNotifications, GiftRuntime } from '../gifts/GiftInbox';
@@ -170,6 +172,8 @@ export function App() {
         />
       ) : rankedEntryBlocked ? <RankedAccess connecting={account.status==='CONNECTING'}/> : pvp ? (
         null
+      ) : playMode==='team' ? (
+        account.status==='READY' ? <TeamScreen onExit={() => navigatePlay('pvp')} /> : <p role="status">Inicia sesión para jugar Batallas por Equipos.</p>
       ) : socialOpen ? (
         <SocialScreen onOpenChat={username=>{setChatFriend(username);setSocialDrawer(true);}} key={new URLSearchParams(location.search).get('friend')??'friends'} initialFriend={new URLSearchParams(location.search).get('friend')??undefined} onExit={() => setSocial(false)} />
       ) : screen === 'BATTLE' ? (

@@ -1,3 +1,4 @@
+import { inTurnScope } from '../team/team-state';
 import {pulseWinterOnset} from '../combat/winter-onset';
 import { loseHpTogether } from '../cards/hp-loss';
 import { payFormUpkeep } from '../transformations/transformations';
@@ -26,8 +27,9 @@ import { fireRoundTrigger } from '../mechanisms/mechanism-rules';
  *   → enemy turn end → board durations tick → win/lose check → next round (waves spawn).
  */
 
+// 2v2: only the active seat's own units tick at its turn boundaries (see team-state.ts).
 const unitsOf = (ctx: RuleContext, faction: Faction): Unit[] =>
-  ctx.state.units.filter((u) => u.faction === faction);
+  ctx.state.units.filter((u) => u.faction === faction && inTurnScope(ctx.state, u));
 
 export function startFactionTurn(ctx: RuleContext, faction: Faction): void {
   for(const unit of ctx.state.units)for(const s of unit.statuses)if(ctx.content.statuses[s.id]?.damageToHealingCap)delete s.absorptionUsed;
@@ -60,7 +62,7 @@ export function endFactionTurn(ctx: RuleContext, faction: Faction): void {
     if (!ctx.state.units.includes(unit)) continue;
     decrementStatuses(ctx, unit);
   }
-  const endingOwners = new Set(ctx.state.units.filter(unit => unit.faction === faction).map(unit => unit.id));
+  const endingOwners = new Set(ctx.state.units.filter(unit => unit.faction === faction && inTurnScope(ctx.state, unit)).map(unit => unit.id));
   for (const unit of ctx.state.units) for (const status of [...unit.statuses])
     if (status.expiresAfterCasterTurn && endingOwners.has(status.expiresAfterCasterTurn)) removeStatus(ctx, unit, status.id, 'EXPIRED');
   ctx.emit({ type: 'TURN_ENDED', faction, round: ctx.state.round });

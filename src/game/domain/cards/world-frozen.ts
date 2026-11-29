@@ -11,7 +11,10 @@ export function worldFrozenCard(card:CardDefinition,caster:Pick<Unit,'statuses'>
 
 /** Live owner protection, not a persisted movement modifier. Summons use their exact
  * owner; other allied units use the engine's faction ownership (also in duelView). */
-export function ignoresIceMovementPenalty(state:Pick<GameState,'units'>,unit:Unit):boolean{
+export function ignoresIceMovementPenalty(state:Pick<GameState,'units'>&Partial<Pick<GameState,'duel'>>,unit:Unit):boolean{
+ // Arcane Team Battles: explicit 2v2 exception, everyone but the activating champion is affected
+ // (its teammate included). 1v1 keeps the faction rule above.
+ const team=!!state.duel?.team;
  return state.units.some(owner=>owner.hp>0&&worldFrozen(owner)&&
-  (unit.summon?owner.id===unit.summon.ownerId:owner.faction===unit.faction));
+  (unit.summon?owner.id===unit.summon.ownerId:team?owner.id===unit.id:owner.faction===unit.faction));
 }

@@ -1,0 +1,177 @@
+/* Arcane Team Battles 1.0 — private 2v2 lobby and four-player HUD (premium dark/gold language). */
+.team-lobby,
+.team-history {
+  --team-gold: #d7b978;
+  --team-muted: #a9b8c2;
+  --team-ally: #78d4ee;
+  --team-enemy: #e7836d;
+  height: 100%;
+  overflow: auto;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  color: #efe5cf;
+  background: radial-gradient(ellipse at top, #13263a 0%, #07101a 60%);
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.team-lobby h1,
+.team-history h1 { margin: 2px 0; font-size: clamp(1.4rem, 3vw, 2rem); letter-spacing: 0.02em; }
+.team-lobby h2 { margin: 0 0 8px; font-size: 0.95rem; color: var(--team-gold); text-transform: uppercase; letter-spacing: 0.12em; }
+.team-lobby button,
+.team-history button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #d7b97855;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #122534, #080f1b);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.team-lobby button:disabled { opacity: 0.5; cursor: not-allowed; }
+.team-lobby button[aria-pressed='true'] { border-color: var(--team-gold); box-shadow: 0 0 0 1px var(--team-gold) inset; }
+.team-lobby .lobby-primary { border-color: var(--team-gold); background: linear-gradient(135deg, #5a4523, #2a1f10); font-weight: 700; min-width: 200px; }
+.team-lobby-head { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; }
+.team-lobby-head small { color: var(--team-gold); letter-spacing: 0.14em; font-size: 0.7rem; }
+.team-lobby-head p { margin: 0; color: var(--team-muted); }
+.team-champion-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.team-champion-list button { display: grid; justify-items: center; gap: 4px; width: 92px; }
+.team-champion-list img { width: 64px; height: 64px; object-fit: cover; border-radius: 50%; }
+.team-champion small { color: var(--team-muted); }
+.team-entry { display: grid; gap: 16px; }
+.team-entry-actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+.team-entry-actions form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.team-entry-actions input { min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid #d7b97855; background: #050b13; color: inherit; font: inherit; letter-spacing: 0.2em; width: 11ch; }
+.team-invites article { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid #ffffff14; }
+.team-invites article span { flex: 1 1 240px; }
+.team-room { display: grid; gap: 16px; }
+.team-room-code { display: flex; gap: 10px; align-items: baseline; }
+.team-room-code span { color: var(--team-muted); }
+.team-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.team-column { padding: 12px; border-radius: 12px; border: 1px solid #ffffff1a; background: #0a1522cc; display: grid; gap: 8px; }
+.team-column[data-team='0'] { border-top: 3px solid var(--team-ally); }
+.team-column[data-team='1'] { border-top: 3px solid var(--team-enemy); }
+.team-seat { display: grid; grid-template-columns: 32px 48px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 10px; border-radius: 10px; background: #050b13aa; min-height: 72px; }
+.team-seat-actions { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.team-seat[data-empty] > button { justify-self: end; }
+.team-seat-who { display: grid; gap: 2px; min-width: 0; }
+.team-seat-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-seat[data-empty] { grid-template-columns: 32px minmax(0, 1fr) auto; }
+.team-seat[data-own] { outline: 1px solid var(--team-gold); }
+.team-seat img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.team-seat-label { font-weight: 800; color: var(--team-gold); }
+.team-seat-who small,
+.team-seat-empty { color: var(--team-muted); }
+.team-seat-state { grid-column: 2 / -1; font-size: 0.8rem; color: var(--team-muted); }
+.team-seat-state[data-ready] { color: #9fe0a8; }
+.team-room-map { display: grid; gap: 8px; justify-items: start; }
+.team-room-map .lobby-room-map { display: grid; gap: 4px; max-width: 260px; }
+.team-room-map small { color: var(--team-muted); }
+.team-friends { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.team-friends h2 { flex-basis: 100%; }
+.team-room-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.team-room-actions small { color: var(--team-muted); }
+.team-lobby .lobby-map-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.team-lobby .lobby-map-card { display: grid; gap: 6px; text-align: left; }
+.team-lobby .lobby-map-card small { color: var(--team-muted); font-size: 0.75rem; }
+.team-history ol { display: grid; gap: 8px; padding: 0; list-style: none; }
+.team-history li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: #0a1522cc; border-left: 3px solid var(--team-muted); }
+.team-history li[data-result='WIN'] { border-left-color: #9fe0a8; }
+.team-history li[data-result='LOSS'] { border-left-color: var(--team-enemy); }
+.team-history small { color: var(--team-muted); }
+.pvp-lobby .lobby-team-entry { width: 100%; margin: 10px 0 4px; min-height: 0; border-color: #d7b97880; }
+
+/* ---------------------------------------- battle HUD ---------------------------------------- */
+.team-battle { --team-ally: #78d4ee; --team-enemy: #e7836d; --team-gold: #d7b978; }
+.team-participants { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; width: 100%; min-width: 0; }
+.team-participant { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 6px; align-items: center; padding: 3px 8px; border-radius: 8px; background: #07101ad9; border: 1px solid #ffffff1f; font-size: 0.72rem; line-height: 1.15; min-width: 0; }
+.team-participant[data-relation='ally'],
+.team-participant[data-relation='self'] { border-left: 3px solid var(--team-ally); }
+.team-participant[data-relation='enemy'] { border-left: 3px dashed var(--team-enemy); }
+.team-participant[data-active] { box-shadow: 0 0 0 1px var(--team-gold), 0 0 12px #d7b97855; }
+.team-participant[data-out] { opacity: 0.55; filter: grayscale(0.8); }
+.team-participant[data-out] .team-who b { text-decoration: line-through; }
+.team-sigil { grid-row: span 2; font-weight: 900; color: var(--team-gold); }
+.team-who { display: grid; min-width: 0; }
+.team-who b,
+.team-who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-who small { color: #a9b8c2; }
+.team-vitals { grid-column: 2; display: grid; grid-template-columns: 1fr auto; gap: 1px 6px; align-items: center; }
+.team-hp { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #d9534f var(--hp), #ffffff1a var(--hp)); }
+.team-meta { color: #a9b8c2; }
+.team-out { grid-column: 2; color: var(--team-enemy); font-style: normal; font-weight: 700; }
+.team-offline,
+.team-turn-mark { position: absolute; top: -7px; right: 6px; font-size: 0.62rem; padding: 0 5px; border-radius: 6px; background: #2a1f10; color: var(--team-gold); }
+.team-offline { background: #3a1410; color: #f2b8ad; right: auto; left: 22px; }
+.team-turns { display: grid; gap: 2px; justify-items: center; }
+.team-turns ol { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; }
+.team-turns li { padding: 1px 6px; border-radius: 6px; color: #a9b8c2; }
+.team-turns li[data-relation='self'],
+.team-turns li[data-relation='ally'] { color: var(--team-ally); }
+.team-turns li[data-relation='enemy'] { color: var(--team-enemy); }
+.team-turns li[data-active] { background: #d7b97833; color: #fff3d6; font-weight: 800; }
+.team-turns li[data-out] { text-decoration: line-through; opacity: 0.5; }
+.team-turns[data-phase='chain'] b { color: var(--team-gold); }
+.team-turn-panel small { color: #a9b8c2; }
+.team-chain { position: absolute; z-index: 30; left: 50%; top: 66px; transform: translateX(-50%); display: grid; gap: 4px; max-width: min(640px, calc(100vw - 32px)); padding: 6px 10px; border-radius: 12px; background: #07101aeb; border: 1px solid #d7b97866; box-shadow: 0 6px 20px #0007; font-size: 0.78rem; }
+.team-chain header { display: flex; align-items: baseline; justify-content: center; gap: 10px; white-space: nowrap; }
+.team-chain header b { color: var(--team-gold); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.72rem; }
+.team-chain ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.team-chain li { display: flex; align-items: center; gap: 4px; }
+.team-chain li + li::before { content: '⟵'; color: #d7b97899; }
+.team-chain li button { display: flex; align-items: center; gap: 6px; text-align: left; padding: 3px 8px; border-radius: 8px; border: 1px solid #ffffff1a; background: #0a1522; color: inherit; font: inherit; cursor: pointer; }
+.team-chain li[data-relation='enemy'] button { border-left: 3px dashed var(--team-enemy); }
+.team-chain li[data-relation='ally'] button,
+.team-chain li[data-relation='self'] button { border-left: 3px solid var(--team-ally); }
+.team-chain li small { display: block; color: #a9b8c2; font-size: 0.68rem; }
+.team-chain li[data-outcome='NEGATED'] { text-decoration: line-through; color: var(--team-enemy); }
+.team-chain li[data-outcome='RESOLVED'] { color: #9fe0a8; }
+.team-chain li[data-outcome='FIZZLED'] { color: #a9b8c2; font-style: italic; }
+.team-chain-index { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #2a1f10; color: var(--team-gold); font-weight: 800; flex: none; }
+.team-chain-timer { color: #fff3d6; font-variant-numeric: tabular-nums; }
+.team-chain-card,
+.team-chain-wait { margin: 0; color: #cfd8de; text-align: center; font-size: 0.72rem; }
+.team-chain[data-state='resolved'] { animation: team-chain-fade 3.5s ease-in forwards; pointer-events: none; }
+@keyframes team-chain-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.team-ally-hand { position: absolute; z-index: 25; left: 12px; bottom: calc(var(--mobile-hand-height, 150px) + 12px); max-width: min(420px, calc(100vw - 32px)); }
+.team-ally-toggle { min-height: 36px; padding: 6px 12px; border-radius: 10px; border: 1px solid #78d4ee66; background: #07101ae6; color: #dff6fc; font: inherit; cursor: pointer; }
+.team-ally-toggle small { color: #a9b8c2; margin-left: 6px; }
+.team-ally-cards { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-radius: 10px; background: #07101af2; border: 1px solid #78d4ee44; }
+.team-ally-card { padding: 4px 8px; border-radius: 6px; border: 1px solid #ffffff22; background: #0a1522; color: inherit; font: inherit; font-size: 0.78rem; cursor: zoom-in; }
+.team-ally-card b { color: #78d4ee; }
+.team-ally-detail { flex-basis: 100%; display: grid; grid-template-columns: minmax(0, 140px) 1fr; gap: 8px; align-items: start; }
+.team-ally-detail .card { pointer-events: none; transform: none; }
+.team-ally-detail p { margin: 0; font-size: 0.8rem; color: #cfd8de; }
+.team-rival-picker { position: absolute; z-index: 40; left: 50%; bottom: calc(var(--mobile-hand-height, 150px) + 24px); transform: translateX(-50%); width: min(440px, calc(100vw - 32px)); padding: 12px; border-radius: 12px; background: #07101af5; border: 1px solid #d7b97899; box-shadow: 0 10px 30px #000a; display: grid; gap: 8px; }
+.team-rival-picker p { margin: 0; }
+.team-rival-picker > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.team-rival-picker button { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px dashed #e7836d; background: #1a0f10; color: inherit; font: inherit; cursor: pointer; }
+.team-rival-picker button:disabled { opacity: 0.45; cursor: not-allowed; }
+.team-rival-picker small { color: #a9b8c2; }
+.team-rival-picker .team-rival-cancel { border-style: solid; border-color: #ffffff33; background: #0a1522; justify-self: end; }
+.team-wait { pointer-events: none; position: absolute; z-index: 35; left: 50%; bottom: calc(var(--mobile-hand-height, 150px) + 64px); transform: translateX(-50%); padding: 6px 12px; border-radius: 10px; background: #3a1410e6; color: #ffe1d9; font-size: 0.85rem; max-width: calc(100vw - 32px); text-align: center; }
+.team-result-seats { text-align: left; margin: 8px auto; padding: 0; list-style: none; display: grid; gap: 4px; }
+.team-result-seats li[data-team='0'] { border-left: 3px solid var(--team-ally); padding-left: 8px; }
+.team-result-seats li[data-team='1'] { border-left: 3px dashed var(--team-enemy); padding-left: 8px; }
+.team-no-rewards { color: var(--team-gold); font-size: 0.85rem; }
+
+.team-mobile-bar { display: none; }
+@media (max-width: 720px) {
+  .team-mobile-bar { display: grid; gap: 2px; position: absolute; z-index: 32; left: 8px; right: 8px; top: 56px; padding: 4px 8px; border-radius: 10px; background: #07101ae0; border: 1px solid #d7b97844; font-size: 0.7rem; }
+  .team-mobile-bar .team-turns { grid-auto-flow: column; justify-content: space-between; align-items: center; }
+  .team-mobile-bar .team-turns b { font-size: 0.72rem; }
+  .team-mobile-seats { display: flex; justify-content: space-between; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .team-mobile-seats li { padding: 1px 5px; border-radius: 6px; }
+  .team-mobile-seats li[data-relation='enemy'] { color: var(--team-enemy); border: 1px dashed #e7836d66; }
+  .team-mobile-seats li[data-relation='ally'], .team-mobile-seats li[data-relation='self'] { color: var(--team-ally); border: 1px solid #78d4ee66; }
+  .team-mobile-seats li[data-active] { background: #d7b97833; color: #fff3d6; }
+  .team-mobile-seats li[data-out] { text-decoration: line-through; opacity: 0.5; }
+  .team-battle .team-ally-hand { top: 112px; bottom: auto; left: 8px; }
+  .team-battle .team-chain { top: 150px; }
+  .team-battle .team-rival-picker { bottom: 40%; }
+  .team-lobby-head { grid-template-columns: 1fr; }
+  .team-teams { grid-template-columns: 1fr; }
+  .team-participants { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; width: 100%; }
+  .team-chain { top: 58px; }
+  .team-ally-hand { left: 16px; }
+}

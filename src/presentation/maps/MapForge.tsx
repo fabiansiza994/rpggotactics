@@ -152,7 +152,7 @@ function MapLibrary() {
                   <span>
                     <b>{m.map.name}</b>
                     <small>{m.map.size.columns}×{m.map.size.rows} · rev. {m.revision} · {MAP_AMBIENCES.find((a) => a.id === m.map.ambience)?.name}</small>
-                    <em className="forge-status" data-status={m.status}>{STATUS_LABEL[m.status]}</em>
+                    <em className="forge-status" data-status={m.status}>{STATUS_LABEL[m.status]}{m.status === 'READY' ? (m.map.spawns.A.length === 2 && m.map.spawns.B.length === 2 ? ' · 1v1 y 2v2' : ' · 1v1') : ''}</em>
                   </span>
                 </button>
                 <div className="forge-map-actions">
@@ -437,7 +437,7 @@ function MapEditor() {
           <section className="forge-validation" aria-live="polite">
             <h4>Validación</h4>
             {!structural.ok && <ul>{structural.errors.map((e) => <li key={e} data-severity="error">{e.replace(/^[A-Z_]+: /, '')}</li>)}</ul>}
-            {structural.ok && issues.length === 0 && <p className="forge-valid">✓ Mapa jugable en 1v1{body.spawns.A.length === 2 && body.spawns.B.length === 2 ? ' · formato listo para 2v2' : ''}.</p>}
+            {structural.ok && issues.length === 0 && <p className="forge-valid" data-modes={body.spawns.A.length === 2 && body.spawns.B.length === 2 ? '1v1 2v2' : '1v1'}>✓ Compatible con {body.spawns.A.length === 2 && body.spawns.B.length === 2 ? '1v1 y 2v2 (Batalla por Equipos)' : '1v1 · coloca dos inicios por equipo para 2v2'}.</p>}
             {issues.length > 0 && <ul>{issues.map((i) => <li key={i.code + (i.team ?? '')} data-severity="error">{i.message}</li>)}</ul>}
             <small>Inicios: A {body.spawns.A.length}/{L.maxSpawnsPerTeam} · B {body.spawns.B.length}/{L.maxSpawnsPerTeam}</small>
           </section>
