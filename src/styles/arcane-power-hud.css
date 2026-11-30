@@ -1,0 +1,7 @@
+/* Uses existing pile labels; no extra lane or overlay over the battlefield. */
+.battle .battle-pile-owner:has(.arcane-power-segments){display:flex!important;align-items:center;gap:6px;white-space:nowrap}
+.arcane-power-segments{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;pointer-events:none}
+.arcane-power-segments i{display:block;width:6px;height:6px;border:1px solid #6c8a9b99;border-radius:1px;background:#172839}
+.arcane-power-segments i[data-lit]{background:#7fd7ed;border-color:#b6efff;box-shadow:0 0 3px #7fd7ed55}
+.arcane-power-segments[data-full] i[data-lit]{background:#c6efff;border-color:#edfaff}
+body .battle.premium-battle .slot-piles .battle-pile-bank:has(.arcane-power-segments){grid-template-columns:minmax(78px,1fr) auto auto}

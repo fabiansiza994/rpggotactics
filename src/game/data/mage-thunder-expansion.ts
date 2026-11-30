@@ -12,6 +12,7 @@ const self: TargetingDef = {type: 'SELF'};
 const make = (id: string, name: string, cost: number, rarity: CardDefinition['rarity'], category: CardDefinition['category'], targeting: TargetingDef, rulesText: string, effects: EffectDef[]): CardDefinition => ({
   id, name, heroId: 'mage', cost, rarity, category, targeting, rulesText, effects,
   tags: ['thunder', 'mage-elements', 'thunder-expansion'],
+  ...(['fulminating_spear','storm_orb'].includes(id)?{maxCopies:2}:{}),
   presentation: {visualKey: id, element: 'THUNDER', castAnimation: 'cast'},
 });
 export const MAGE_THUNDER_EXPANSION: CardDefinition[] = [

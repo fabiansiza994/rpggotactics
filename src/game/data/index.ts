@@ -9,6 +9,7 @@ import { PRIMORDIAL_RITUALS } from './primordial-dragon';
 import { TEMPLE_OBSTACLES } from './temple';
 
 export const DEFAULT_CONTENT: GameContent = {
+  arcanePowerRules: 1,
   defaultHeroId: 'mage',
   releasedExpansions: [UNLEASHED_HUNT_EXPANSION, DARK_LIGHT_EXPANSIONS.dark, DARK_LIGHT_EXPANSIONS.light],
   cards: CARDS,

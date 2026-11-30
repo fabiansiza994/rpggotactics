@@ -1,3 +1,4 @@
+import {cappedAttackBuffs} from './arcane-power';
 import {scoutSiegeEnabled} from './scout-siege';
 import { areHostile, unitById } from '../board/occupancy';
 import type { RuleContext } from '../context';
@@ -14,11 +15,12 @@ import { manhattan } from '../core/position';
  *   target SMOKE_SCREEN  → −incomingDamageReduction from a hostile attacker (may reach 0)
  *   ally aura next to it → the same reduction, never added to a status one (biggest wins)
  */
-export function attackDamage(ctx: RuleContext, attacker: Unit | undefined, target: Unit, amount: number): number {
+export function attackDamage(ctx: RuleContext, attacker: Unit | undefined, target: Unit, amount: number, includedBuffs = 0): number {
   if (amount <= 0) return amount;
   let out = amount;
   if (attacker && areHostile(attacker, target)) {
-    out += attacker.statuses.reduce((n, s) => n + (ctx.content.statuses[s.id]?.outgoingDamageBonus ?? 0), 0);
+    const outgoing = attacker.statuses.reduce((n, s) => n + (ctx.content.statuses[s.id]?.outgoingDamageBonus ?? 0), 0);
+    out += cappedAttackBuffs(ctx.state,includedBuffs + outgoing) - includedBuffs;
     out += target.statuses.reduce((n, s) => n + (ctx.content.statuses[s.id]?.incomingDamageBonus ?? 0), 0);
   }
   if (attacker) {

@@ -1,3 +1,4 @@
+import {ArcanePowerHud} from '../react/components/ArcanePowerHud';
 import {BattleRail} from './BattleRails';
 import {OpponentHand} from './OpponentHand';
 import { useEffect, useRef, useState } from "react";
@@ -64,7 +65,7 @@ export function BattlePileBank({
       className={`battle-pile-bank ${opponent ? "is-rival" : "is-own"}`}
       aria-label={`Zonas de ${who}`}
     >
-      <span className="battle-pile-owner" aria-hidden="true">{who}</span>
+      <span className="battle-pile-owner"><span>{who}</span><ArcanePowerHud state={state} content={content} heroId={publicZone?.heroId??(opponent?state.units.find(u=>u.kind==='HERO'&&u.id!==state.player.heroId)?.id??'':state.player.heroId)}/></span>
       {!zone&&<button
         disabled={blocked}
         className="battle-pile battle-pile-deck"

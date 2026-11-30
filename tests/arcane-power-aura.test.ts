@@ -1,0 +1,8 @@
+import {it,expect,vi,beforeEach,afterEach} from 'vitest';
+import {Texture,TextureSource} from 'pixi.js';
+import {ArcanePowerAura} from '../src/presentation/pixi/ArcanePowerAura';
+import {loadSharedTexture} from '../src/presentation/pixi/paintedTextures';
+vi.mock('../src/presentation/pixi/paintedTextures',()=>({loadSharedTexture:vi.fn()}));
+beforeEach(()=>{vi.stubGlobal('matchMedia',()=>({matches:false}));vi.mocked(loadSharedTexture).mockResolvedValue(new Texture({source:new TextureSource({width:1024,height:1024})}));});afterEach(()=>vi.unstubAllGlobals());
+it('uses a bounded pair only at maximum, clears when disabled, and frees all sprites at disposal',async()=>{const aura=new ArcanePowerAura();aura.advance(16,false);expect(aura.snapshot.allocated).toBe(0);aura.sync(true,0x85dcff);await aura.prepare();aura.advance(16,false);expect(aura.snapshot.active).toBe(2);for(let i=0;i<40;i++)aura.advance(16,false);expect(aura.snapshot.allocated).toBe(2);aura.sync(false,0x85dcff);expect(aura.snapshot.active).toBe(0);aura.sync(true,0x85dcff);aura.advance(16,true);expect(aura.snapshot.allocated).toBe(2);aura.destroy();expect(aura.back.destroyed).toBe(true);expect(aura.front.destroyed).toBe(true);});
+it('does not resurrect a late atlas load after the unit leaves combat',async()=>{let resolve!:(v:Texture)=>void;vi.mocked(loadSharedTexture).mockReturnValue(new Promise(r=>resolve=r));const aura=new ArcanePowerAura();aura.sync(true,0x85dcff);const prepared=aura.prepare();aura.destroy();resolve(new Texture({source:new TextureSource({width:1024,height:1024})}));await prepared;expect(aura.snapshot.active).toBe(0);expect(aura.snapshot.allocated).toBe(0);});

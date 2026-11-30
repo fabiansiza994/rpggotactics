@@ -1,3 +1,4 @@
+import {arcanePower,powerEnabled} from '../../game/domain/combat/arcane-power';
 import { pixelBanks } from '../vfx/premium2Recipes';
 import {battleRasterOptions} from './battleRasterOptions';
 import {winterOnsetActive} from '../../game/domain/combat/winter-onset';
@@ -1425,7 +1426,7 @@ export class BattleCanvas {
         view.setReaperMood(loyal ? 'LOYAL' : unit.summon?.reaperDisposition === 'REBEL' && !!owner && owner.hp * 10 <= owner.maxHp ? 'REBEL' : 'ALLY');
       }
       view.setFrozenWorld(frozenWorld&&breathing.has(unit.id));
-      view.update(unit, intent, vm.focusedEnemyId === unit.id, phaseName);
+      view.update(unit, intent, vm.focusedEnemyId === unit.id, phaseName,powerEnabled(vm.state)?arcanePower(vm.state,vm.content,unit):undefined);
       if(unit.defId === 'forge_king' && [3,5,6].includes(vm.state.round) && this.forgePhaseRound !== vm.state.round && unit.hp > 0) {
         this.forgePhaseRound = vm.state.round;
         view.pulseLight(0xff9e51,450);

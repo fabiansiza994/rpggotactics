@@ -1,3 +1,4 @@
+import {ArcanePowerAura} from './ArcanePowerAura';
 import { MISSING_UNIT_ART } from '../assets/missingUnitArt';
 import {FrozenBreathView,breathesInCold} from './FrozenBreathView';
 import {ShieldBarrierView}from './ShieldBarrierView';
@@ -89,6 +90,8 @@ export class UnitView {
   private readonly worldLight = new Graphics();
   private readonly crystalDamage = new Graphics();
   private readonly legendaryFx = new LegendaryStatusView();
+  private readonly powerAura = new ArcanePowerAura();
+  private readonly powerSeed:number;
   private readonly shieldBarrier:ShieldBarrierView;
   private reaperMood = '';
   setReaperMood(mood: 'ALLY' | 'LOYAL' | 'REBEL'): void {
@@ -171,6 +174,7 @@ export class UnitView {
     private readonly tint = 0xffffff,
   ) {
     this.idleTiming = idleTiming(unitId);
+    this.powerSeed=Array.from(unitId).reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,7);
     const spec = characterSpec(defId);
     this.height = visualHeight(spec, TILE);
     this.coldBreath=new FrozenBreathView(this.height,Array.from(unitId).reduce((n,c)=>n+c.charCodeAt(0),0));
@@ -241,8 +245,9 @@ export class UnitView {
           .circle(-34 + i * 17, -this.height * (0.35 + (i % 3) * 0.17), 1.4)
           .fill({ color: accent, alpha: 0.55 });
     }
-    this.figure.addChild(this.worldLight, this.body, this.crystalDamage, this.aura);
-    this.scaler.addChild(this.contact, this.base, this.selection, this.conditionFx, this.shieldBarrier.back, this.glacierClaw.back, this.figure, this.legendaryFx, this.glacierClaw.front, this.shieldBarrier.front);
+    if(defId==='mage')this.figure.addChild(this.powerAura.back,this.worldLight,this.body,this.crystalDamage,this.aura,this.powerAura.front);
+    else this.figure.addChild(this.worldLight, this.body, this.crystalDamage, this.aura);
+    this.scaler.addChild(this.contact, this.base, this.selection, this.conditionFx, this.shieldBarrier.back, this.glacierClaw.back, ...(defId==='mage'?[]:[this.powerAura.back]), this.figure, this.legendaryFx, ...(defId==='mage'?[]:[this.powerAura.front]), this.glacierClaw.front, this.shieldBarrier.front);
     const roots = paintedCharacter('root_snare');
     this.rootSnare = roots ? new RootSnareView(roots) : null;
     if (this.rootSnare) this.scaler.addChild(this.rootSnare);
@@ -569,6 +574,7 @@ export class UnitView {
     this.drawHealth();
     this.conditionFx.advance(this.clock, reduced);
     this.legendaryFx.advance(ms,this.clock,reduced);
+    this.powerAura.advance(ms,reduced);
     this.glacierClaw.advance(ms,reduced);
     this.shieldBarrier.advance(ms,reduced);
     this.clock += ms;
@@ -660,7 +666,7 @@ export class UnitView {
 
   private redemptionLuminosity = 1;
 
-  update(unit: Unit, intent: EnemyIntent | undefined, focused: boolean, phaseName?: string): void {
+  update(unit: Unit, intent: EnemyIntent | undefined, focused: boolean, phaseName?: string, power?: number): void {
     if(unit.defId==='light_redemption_spirit')this.redemptionLuminosity=.4+.6*Math.max(0,unit.hp)/unit.maxHp;
     this.healthAnimation.set(unit.hp, unit.maxHp, this.animateNextHealth && premiumVfxEnabled());
     this.animateNextHealth = false;
@@ -669,6 +675,8 @@ export class UnitView {
     this.coldBreath.sync(this.coldWorld&&breathesInCold(this.defId)&&unit.hp>0,unit.statuses.some(s=>s.id==='PERMAFROST'));
     this.conditionFx.update(unit, phaseName);
     this.legendaryFx.update(unit);
+    const thunder=unit.statuses.some(s=>['STORM_AVATAR','OVERCHARGED','ELECTRIC_FRENZY','THUNDER_INCARNATION'].includes(s.id));
+    this.powerAura.sync(unit.hp>0&&power===5,thunder?0x85dcff:0xc0a5ff,unit.defId==='mage',this.height,this.powerSeed);
     this.shieldBarrier.sync(unit.shield,unit.shieldMaterial);
     const claw=unit.statuses.find(s=>s.id==='GLACIER_CLAW');this.glacierClaw.sync(!!claw,!!claw?.power);
     if(this.defId==='pact_golem')this.aura.visible=unit.hp>0;
@@ -679,6 +687,7 @@ export class UnitView {
       );
     const signature = JSON.stringify([
       unit.hp,
+      power,
       unit.maxHp,
       unit.shield,
       unit.statuses,
@@ -906,6 +915,7 @@ export class UnitView {
   }
 
   destroy(): void {
+    this.powerAura.destroy();
     this.glacierClaw.destroy();
     this.shieldBarrier.destroy();
     this.body.filters = null;

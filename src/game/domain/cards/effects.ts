@@ -153,7 +153,7 @@ function consumeElectricalTargetBonus(e: EffectContext, target: Unit, electrical
   const mark = target.statuses.find(s => e.ctx.content.statuses[s.id].receivedElectricalBonus);
   const marked = mark ? e.ctx.content.statuses[mark.id].receivedElectricalBonus ?? 0 : 0;
   if (mark) removeStatus(e.ctx, target, mark.id, 'CONSUMED');
-  return marked + e.caster.statuses.reduce((n,s) => n + (e.ctx.content.statuses[s.id].electricalDamageBonus ?? 0), 0);
+  return marked;
 }
 
 const HANDLERS: { [K in EffectType]: Handler<K> } = {
@@ -191,7 +191,7 @@ const HANDLERS: { [K in EffectType]: Handler<K> } = {
     const charge = nextAttackPush(e);
     let focus = 0;
     const electrical = fx.electrical ? e.caster.statuses.find(s => e.ctx.content.statuses[s.id].nextElectricalDamage) : undefined;
-    const electricalBonus = electrical ? e.ctx.content.statuses[electrical.id].nextElectricalDamage ?? 0 : 0;
+    const electricalBonus = (electrical ? e.ctx.content.statuses[electrical.id].nextElectricalDamage ?? 0 : 0) + (fx.electrical ? e.caster.statuses.reduce((n,s)=>n+(e.ctx.content.statuses[s.id]?.electricalDamageBonus??0),0) : 0);
     if (electrical) removeStatus(e.ctx, e.caster, electrical.id, 'CONSUMED');
     const targets = fx.impactOnly ? selectUnits(e, fx.to).filter((u) => samePos(u.pos, e.resolved.impact)) : selectUnits(e, fx.to);
     // Decided from the board before any damage (a first target that dies still passes it on).
@@ -211,7 +211,7 @@ const HANDLERS: { [K in EffectType]: Handler<K> } = {
       if (fx.shieldBreak) breakShield(e.ctx, u, fx.shieldBreak, e.caster.id);
       if (guard > 0) breakShield(e.ctx, e.caster, fx.fromCasterShield!.consumeAll ? e.caster.shield : guard, e.caster.id);
       const hpBefore = u.hp;
-      dealDamage(e.ctx, u, attackDamage(e.ctx, e.caster, u, amount), e.caster.id, fx.damageType, fx.attackKind, fx.attackKind === 'RANGED' && e.directAttack ? 'DIRECT_RANGED' : e.directAttack, e.cardId&&e.ctx.content.cards[e.cardId]?.tags.some(t=>t.toLowerCase()==='fire')?'FIRE':undefined);
+      dealDamage(e.ctx, u, attackDamage(e.ctx, e.caster, u, amount, electricalBonus), e.caster.id, fx.damageType, fx.attackKind, fx.attackKind === 'RANGED' && e.directAttack ? 'DIRECT_RANGED' : e.directAttack, e.cardId&&e.ctx.content.cards[e.cardId]?.tags.some(t=>t.toLowerCase()==='fire')?'FIRE':undefined);
       if (fx.drainHeal && u.hp < hpBefore && e.ctx.state.units.includes(e.caster)) healUnit(e.ctx,e.caster,fx.drainHeal+(e.caster.statuses.some(s=>s.id==='LIGHT_WORLD' && s.turnsLeft>0)?1:0),e.caster.id);
     }
     let from = first?.pos;
@@ -219,7 +219,7 @@ const HANDLERS: { [K in EffectType]: Handler<K> } = {
       if (!fx.rebound || !from || !e.ctx.state.units.includes(u) || !e.ctx.state.units.includes(e.caster)) return;
       e.ctx.emit({ type: 'ARROW_REBOUNDED', casterId: e.caster.id, fromPos: { ...from }, unitId: u.id, pos: { ...u.pos }, bounce: i + 1, ...(fx.electrical ? { element: 'THUNDER' as const } : {}) });
       from = u.pos;
-      dealDamage(e.ctx, u, attackDamage(e.ctx, e.caster, u, fx.rebound.amount + electricalBonus + consumeElectricalTargetBonus(e, u, fx.electrical)), e.caster.id, fx.damageType, fx.attackKind);
+      dealDamage(e.ctx, u, attackDamage(e.ctx, e.caster, u, fx.rebound.amount + electricalBonus + consumeElectricalTargetBonus(e, u, fx.electrical), electricalBonus), e.caster.id, fx.damageType, fx.attackKind);
     });
     if (guardReward && targets.length && e.ctx.state.units.includes(e.caster)) {
       // Exact original targets only; dead units are not pushed. No extra collision damage.

@@ -460,7 +460,7 @@ export function actSummons(ctx: RuleContext, ownerId?: string, onlyUnitId?: stri
       const bite = dealDamage(
         ctx,
         adjacent,
-        attackDamage(ctx, unit, adjacent, (scavenging ? 3 : def.damage) + bonus + (unit.defId === 'dark_serpent_king' && adjacent.statuses.some(status => status.id === 'POISONED') ? 1 : 0)),
+        attackDamage(ctx, unit, adjacent, (scavenging ? 3 : def.damage) + bonus + (unit.defId === 'dark_serpent_king' && adjacent.statuses.some(status => status.id === 'POISONED') ? 1 : 0), bonus),
         unit.id,
         def.damageType ?? (range > 1 ? 'ARCANE' : 'PHYSICAL'),
         snowball?'DIRECT_RANGED':range > 1 ? (depthEnabled(ctx) ? 'DIRECT_RANGED' : 'RANGED') : 'DIRECT_MELEE',
