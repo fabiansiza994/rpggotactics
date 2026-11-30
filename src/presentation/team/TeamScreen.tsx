@@ -1,3 +1,5 @@
+import {drawRitual,classifyDraws} from '../cards/drawRitual';
+import {BattlePileBank} from '../battle/BattlePileZones';
 import { useEffect, useRef, useState } from 'react';
 import { GameEngine, deckSummaries, COMPETITIVE_DECK_RULES as DECK_RULES, type Command } from '../../game';
 import { READINESS_PROTOCOL } from '../../protocol/battleReadiness';
@@ -87,6 +89,7 @@ export function TeamScreen({ onExit }: { onExit(): void }) {
     const last = localStorage.getItem(LAST_TEAM_ROOM);
     void teamApi<{ code: string | null; available?: boolean }>('active').then((r) => { setAvailable(r.available !== false); if (r.code && alive.current) void open(r.code); else if (last) localStorage.removeItem(LAST_TEAM_ROOM); }).catch(() => {});
     return () => {
+      drawRitual.reset();
       alive.current = false;
       if (retry.current) clearTimeout(retry.current);
       socket.current?.close();
@@ -118,8 +121,10 @@ export function TeamScreen({ onExit }: { onExit(): void }) {
       log: next.events.filter((e) => e.type === 'CARD_PLAYED' || e.type === 'UNIT_DAMAGED').map((e, i) => ({ id: next.version * 100 + i, text: describeEvent(e, state)?.text ?? e.type, tone: 'info' })),
     });
     if (fresh && next.events.length) presentationBus.publish(next.events, state, { key: `team:${next.matchId}:${next.version}`, live, before: previous ?? undefined });
+    if(fresh&&next.events.some(e=>e.type==='CARD_PLAYED'&&e.cardId==='winter_call'&&e.casterId===state.player.heroId))drawRitual.enqueue(classifyDraws({events:next.events,state,previous,content:TEAM_CONTENT,online:true,live,revision:`team:${next.matchId}:${next.version}`}));
   }
   function send(command: Command) {
+    drawRitual.complete();
     const s = latest.current, ws = socket.current;
     if (!s?.game || pending.current || ws?.readyState !== WebSocket.OPEN) return;
     const responding = command.type === 'SILENCE_RESPONSE' && !!s.game.responseWindow;
@@ -264,6 +269,7 @@ export function TeamScreen({ onExit }: { onExit(): void }) {
               <BoardView finished={finished} focusedEnemyId={null} cameraOrigin={arena.spawns[snapshot.seat]} />
             </div>
           </main>
+          <div className="team-discard-zones" aria-label="Descartes de los cuatro participantes">{game.publicDiscardZones?.map(zone=><BattlePileBank key={zone.heroId} state={game} content={engine.content} zone={zone}/>)}</div>
           <TeamMobileBar game={game} />
           <ChainPanel game={game} engine={engine} clock={clock} lastResolution={lastChain} />
           <AllyHand game={game} engine={engine} />

@@ -35,6 +35,7 @@ export function DrawRitual({
   const geometry = useRef({ x: 0, y: 0, dx: 0, dy: 0, scale: 1 }),
     overlay = useRef<HTMLDivElement>(null),
     idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const responding=!!state.responseWindow||!!(state as GameState & {team?:{chain?:unknown}}).team?.chain;
   const active =
     !!ticket && visual.phase !== "waiting" && visual.phase !== "idle";
   const setOffset = (n: number) =>
@@ -75,8 +76,11 @@ export function DrawRitual({
       const arrival = hand && target && matchMedia('(min-width: 601px) and (min-height: 501px)').matches
         ? handArrivalCenter(targetCenter, target.width, hand.left + 28, hand.right - 28)
         : targetCenter;
-      const x = Math.max(12, Math.min(innerWidth - 128, innerWidth / 2 - 58)),
-        y = Math.max(72, (hand?.top ?? innerHeight - 150) - 224);
+      const deck=footer.current?.closest('.battle')?.querySelector('.battle-pile-bank.is-own .battle-pile-deck')?.getBoundingClientRect();
+      const deckX=deck&&deck.width?deck.left+deck.width/2-58:24;
+      const deckY=deck&&deck.height?deck.top+deck.height/2-82:(hand?.top??innerHeight-150)-224;
+      const x = Math.max(12, Math.min(innerWidth - 128, ticket.shuffleAfter?deckX:innerWidth / 2 - 58)),
+        y = Math.max(72, ticket.shuffleAfter?Math.min(innerHeight-210,deckY):(hand?.top ?? innerHeight - 150) - 224);
       geometry.current = {
         x,
         y,
@@ -103,7 +107,7 @@ export function DrawRitual({
   }, [ticket, active, footer]);
   useEffect(() => {
     if (!ticket) return;
-    if (document.visibilityState === "hidden" || state.outcome) {
+    if (document.visibilityState === "hidden" || state.outcome || responding) {
       drawRitual.complete();
       return;
     }
@@ -116,7 +120,7 @@ export function DrawRitual({
         if (!busy) drawRitual.phase("presenting");
         break;
       case "presenting":
-        later(reduced ? 40 : 180, () =>
+        later(reduced ? 40 : ticket.shuffleAfter ? 450 : 180, () =>
           drawRitual.phase(automatic ? "committing" : "ready"),
         );
         break;
@@ -131,13 +135,16 @@ export function DrawRitual({
         drawRitual.phase("reveal");
         break;
       case "reveal":
-        later(reduced ? 60 : 220, () => drawRitual.phase("flight"));
+        later(reduced ? 60 : ticket.shuffleAfter ? 1100 : 220, () => drawRitual.phase("flight"));
         break;
       case "flight":
-        later(reduced ? 80 : 280, () => drawRitual.phase("settled"));
+        later(reduced ? 80 : ticket.shuffleAfter ? 850 : 280, () => drawRitual.phase("settled"));
         break;
       case "settled":
-        drawRitual.settle(ticket.key);
+        if(ticket.shuffleAfter)drawRitual.phase('shuffling');else drawRitual.settle(ticket.key);
+        break;
+      case "shuffling":
+        later(reduced?100:1350,()=>drawRitual.settle(ticket.key));
         break;
     }
     return () => {
@@ -151,6 +158,7 @@ export function DrawRitual({
     automatic,
     reduced,
     state.outcome,
+    responding,
     state.player.hand,
   ]);
   useEffect(() => {
@@ -183,11 +191,13 @@ export function DrawRitual({
       ref={overlay}
       className="draw-ritual"
       data-phase={visual.phase}
+      data-search={ticket.shuffleAfter||undefined}
       data-reduced={reduced || undefined}
     >
       <div className="draw-ritual-pile" aria-hidden="true">
         <EquippedCardBack />
         <EquippedCardBack />
+        {ticket.shuffleAfter&&<EquippedCardBack/>}
       </div>
       <div
         ref={button}
@@ -281,9 +291,8 @@ export function DrawRitual({
       {interactive && (
         <span className="draw-ritual-hint">Toca o desliza para robar</span>
       )}
-      <span className="draw-ritual-sr" role="status">
-        Carta recibida en tu mano
-      </span>
+      {ticket.shuffleAfter&&<span className="draw-search-label" role="status">{visual.phase==='shuffling'?'Barajando el mazo':`${def.name} · del mazo a tu mano`}</span>}
+      {!ticket.shuffleAfter&&<span className="draw-ritual-sr" role="status">Carta recibida en tu mano</span>}
     </div>,
     document.body,
   );

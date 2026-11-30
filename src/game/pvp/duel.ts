@@ -198,6 +198,7 @@ export function duelView(
   };
   if (meta.active !== seat)
     for (const u of view.units) u.faction = u.faction === 'PLAYER' ? 'ENEMY' : 'PLAYER';
+  view.publicDiscardZones = [own,rival].map((bank,i)=>({heroId:bank.heroId,label:i===0?'Tú':'Rival',cards:bank.discard.map(({uid,cardId})=>({uid,cardId}))}));
   view.player = own;
   view.responseWindow = view.pendingCast ? { id: view.pendingCast.id, cardId: view.pendingCast.cardId, casterId: view.pendingCast.casterId, respondingHeroId: view.pendingCast.respondingHeroId, deadline: view.pendingCast.deadline, ...(view.pendingCast.announcement ? {announcement: structuredClone(view.pendingCast.announcement), durationMs:view.pendingCast.durationMs} : {}) } : undefined;
   delete view.pendingCast;

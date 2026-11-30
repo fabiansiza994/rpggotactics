@@ -9,13 +9,16 @@ export type DrawPhase =
   | "committing"
   | "reveal"
   | "flight"
-  | "settled";
+  | "settled"
+  | "shuffling";
 export type DrawMode = "interactive" | "automatic";
 export interface DrawTicket {
   key: string;
   uid: string;
   cardId: string;
   interactive: boolean;
+  /** Cosmetic deck-search sequence; never mutates or randomizes the real deck. */
+  shuffleAfter?: boolean;
 }
 export interface DrawObservation {
   events: readonly GameEvent[];
@@ -45,6 +48,7 @@ export function classifyDraws(o: DrawObservation): DrawTicket[] {
           ? previous.phase !== "PLAYER" || state.round !== previous.round
           : e.faction === "PLAYER"),
     );
+  const winterSearch=events.some(e=>e.type==='CARD_PLAYED'&&e.cardId==='winter_call'&&e.casterId===state.player.heroId);
   const drawSpell = events.some(
     (e) =>
       e.type === "CARD_PLAYED" &&
@@ -52,7 +56,7 @@ export function classifyDraws(o: DrawObservation): DrawTicket[] {
         (effect) => effect.type === "DRAW",
       ),
   );
-  if (!ownTurn && !drawSpell) return [];
+  if (!ownTurn && !drawSpell && !winterSearch) return [];
   const old = new Set(previous.player.hand.map((c) => c.uid));
   const drawn = new Set(
     events.filter((e) => e.type === "CARD_DRAWN").map((e) => e.cardUid),
@@ -60,7 +64,8 @@ export function classifyDraws(o: DrawObservation): DrawTicket[] {
   const candidates = state.player.hand.filter(
     (c) =>
       (!o.online || !old.has(c.uid)) &&
-      !c.unavailableThisTurn &&
+      (!winterSearch || drawn.has(c.uid)) &&
+      (!c.unavailableThisTurn || winterSearch && drawn.has(c.uid)) &&
       o.content.cards[c.cardId] &&
       (o.online || drawn.has(c.uid)),
   );
@@ -68,7 +73,8 @@ export function classifyDraws(o: DrawObservation): DrawTicket[] {
     key: `${o.revision}:${c.uid}`,
     uid: c.uid,
     cardId: c.cardId,
-    interactive: ownTurn && i === 0 && candidates.length === 1,
+    interactive: !winterSearch && ownTurn && i === 0 && candidates.length === 1,
+    ...(winterSearch ? {shuffleAfter:true} : {}),
   }));
 }
 export interface DrawVisual {
@@ -119,12 +125,13 @@ export class DrawRitualMachine {
       committing: ["reveal"],
       reveal: ["flight"],
       flight: ["settled"],
+      settled: ["shuffling"],
     };
     if (this.value.current && allowed[this.value.phase]?.includes(phase))
       this.update({ ...this.value, phase });
   }
   settle(key: string) {
-    if (this.value.current?.key !== key || this.value.phase !== "settled")
+    if (this.value.current?.key !== key || (this.value.phase !== "settled" && this.value.phase !== "shuffling"))
       return;
     const queue = this.value.queue.slice(1);
     this.update(

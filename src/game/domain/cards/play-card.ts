@@ -142,7 +142,9 @@ export function playCard(ctx: RuleContext, cardUid: string, target: Pos | null, 
   const { card, def, caster } = check;
   const scorpion=def.effects.some(fx=>fx.type==='SUMMON_SCORPION_SACRIFICE');
   if(scorpion?!validScorpionSacrifice(caster.hp,sacrificeHp):sacrificeHp!==undefined)return fail('INVALID_TARGET','Elige una cantidad entera válida de HP para sacrificar.');
-  const found = searchUid && def.deckSearch ? ctx.state.player.deck.find(c => c.uid === searchUid) : undefined;
+  // Keep explicit historical SEARCH_SUMMON commands replayable; new PLAY_CARD chooses in engine order.
+  const found = searchUid && def.deckSearch ? ctx.state.player.deck.find(c => c.uid === searchUid)
+    : def.id === 'winter_call' ? ctx.state.player.deck.find(copy => eligibleSearch(copy, ctx.content, caster.defId, def)) : undefined;
   // Eco del Altar: the chosen uid must be a ritual piece in THIS player's real discard pile now.
   const tradeCard = searchUid && def.handTrade ? ctx.state.player.hand.find(copy=>copy.uid===searchUid && copy.uid!==cardUid) : undefined;
   if (def.handTrade && (!tradeCard || !ctx.state.duel?.other.hand.length)) return fail('INVALID_TARGET','Elige otra carta de tu mano; el rival necesita una mano real.');

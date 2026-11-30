@@ -1,3 +1,4 @@
+import { GLACIAL_TILE_MS, glacialDuration } from './glacialStormRecipe';
 import { SECTION_SPIN_MS } from '../motion/sectionTiming';
 import { isThunderAddition } from './thunderExpansionRecipe';
 import type { GameEvent } from '../../game';
@@ -55,7 +56,7 @@ export function compileTimeline(
       add(start + (reduced ? 140 : 800), 'event', event, reduced ? 80 : 350, 'curse-beam');
       cursor = effectAt = start + total;
     } else if(event.type==='WINTER_PULSE'){
-      const start=Math.max(cursor,recoveryUntil);add(start,'event',event,reduced?60:240,'winter-gust');cursor=effectAt=start+(reduced?60:240);
+      const start=Math.max(cursor,recoveryUntil);add(start,'event',event,reduced?60:240,'winter-gust');cursor=effectAt=start+(reduced?60:240);recoveryUntil=Math.max(recoveryUntil,start+(reduced?160:1500));
     } else if(event.type==='SNOWBALL_FIRED'){
       const start=Math.max(cursor,recoveryUntil,effectAt),prepare=reduced?40:180,travel=reduced?100:420;
       add(start,'event',event,prepare,'snowball');add(start+prepare,'projectile',event,travel,'snowball');
@@ -80,7 +81,7 @@ export function compileTimeline(
       recoveryUntil=Math.max(recoveryUntil,at+duration);
     } else if (event.type === 'UNIT_DEFEATED') {
       const stormIndex=spell?.key==='glacial_storm'&&spell.path?spell.path.findIndex(p=>p.x===event.pos.x&&p.y===event.pos.y):-1;
-      const tileImpact=stormIndex>=0?spell!.impact+(reduced?0:stormIndex*180):(spell?effectAt:cursor);
+      const tileImpact=stormIndex>=0?spell!.impact+(reduced?0:stormIndex*GLACIAL_TILE_MS):(spell?effectAt:cursor);
       const at = Math.max(tileImpact,lastDamageAt) + (reduced ? 40 : 120);
       const duration = reduced ? 160 : event.reason==='MELT'?900:event.reason==='FIRE'?450:600;
       add(at, 'event', event, duration);
@@ -95,8 +96,8 @@ export function compileTimeline(
       const nextResolution = events.slice(resolvedIndex + 1).findIndex(e => e.type === 'CARD_RESOLVED');
       const ownEvents = events.slice(resolvedIndex + 1, nextResolution < 0 ? undefined : resolvedIndex + 1 + nextResolution);
       const timing = resolutionTiming(key, reduced, ownEvents.some(e => e.type === 'UNIT_SPAWNED' && e.kind === 'SUMMON'));
-      const cast = Math.max(isArrowVisual(key) && !reduced ? 300 : timing.cast, _readable && !reduced ? 420 : 0);
-      const travel = isArrowVisual(key) && !reduced ? 220 : timing.travel;
+      const cast = Math.max(isArrowVisual(key) && !reduced ? Math.max(300,timing.cast) : timing.cast, _readable && !reduced ? 420 : 0);
+      const travel = isArrowVisual(key) && !reduced ? Math.max(220,timing.travel) : timing.travel;
       spell = {
         start: cursor,
         impact: cursor + cast + travel,
@@ -107,7 +108,7 @@ export function compileTimeline(
         ...(key==='glacial_storm'?{path:event.affectedTiles}:{}),
       };
       if(event.cardId==='dark_abyss_gaze')spell.end=Math.max(spell.end,spell.impact+(reduced?180:850));
-      if(key==='glacial_storm')spell.end=Math.max(spell.end,spell.impact+(reduced?120:event.affectedTiles.length*180));
+      if(key==='glacial_storm')spell.end=Math.max(spell.end,spell.impact+glacialDuration(event.affectedTiles.length,reduced));
       effectAt = spell.impact;
       add(cursor, 'cast', event, cast);
       // LINE cards emit PROJECTILE_LAUNCHED themselves; UNIT shots need the cue here.
@@ -220,7 +221,7 @@ export function compileTimeline(
       effectAt = cursor;
     } else {
       let at = spell ? effectAt : cursor;
-      if(spell?.key==='glacial_storm'&&spell.path&&'pos' in event&&event.pos){const index=spell.path.findIndex(p=>p.x===event.pos.x&&p.y===event.pos.y);if(index>=0)at=spell.impact+(reduced?0:index*180);}
+      if(spell?.key==='glacial_storm'&&spell.path&&'pos' in event&&event.pos){const index=spell.path.findIndex(p=>p.x===event.pos.x&&p.y===event.pos.y);if(index>=0)at=spell.impact+(reduced?0:index*GLACIAL_TILE_MS);}
       if (event.type === 'UNIT_DAMAGED') lastDamageAt = at;
       add(at, 'event', event);
     }

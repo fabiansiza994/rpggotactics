@@ -236,3 +236,16 @@ it("blocked local storage never prevents combat or default interaction", () => {
   expect(() => writeDrawMode("automatic")).not.toThrow();
   vi.unstubAllGlobals();
 });
+
+it('Winter Call reveals its actual locked hand copy automatically, then permits cosmetic shuffle',()=>{
+ const o=observation(false);o.state.player.hand=[{uid:'new',cardId:'absolute_zero',unavailableThisTurn:true}];
+ o.events=[{type:'CARD_PLAYED',cardUid:'w',cardId:'winter_call',casterId:o.state.player.heroId,target:null,impact:{x:0,y:0},affectedTiles:[],direction:null},{type:'CARD_DRAWN',cardUid:'new',cardId:'absolute_zero'}];
+ const before=JSON.stringify(o.state),tickets=classifyDraws(o);expect(tickets).toHaveLength(1);expect(tickets[0]).toMatchObject({uid:'new',cardId:'absolute_zero',interactive:false,shuffleAfter:true});
+ const m=new DrawRitualMachine();m.enqueue(tickets);for(const phase of ['presenting','committing','reveal','flight','settled','shuffling'] as const)m.phase(phase);expect(m.getSnapshot().phase).toBe('shuffling');m.settle(tickets[0]!.key);expect(m.getSnapshot().phase).toBe('idle');expect(JSON.stringify(o.state)).toBe(before);
+ o.events[0]={...o.events[0]!,casterId:'enemy'} as GameEvent;expect(classifyDraws(o)).toEqual([]);
+});
+it('Winter Call does not animate negated, missing, or replayed acquisitions',()=>{
+ const o=observation(false);o.state.player.hand=[{uid:'new',cardId:'absolute_zero',unavailableThisTurn:true}];
+ o.events=[{type:'CARD_PLAYED',cardUid:'w',cardId:'winter_call',casterId:o.state.player.heroId,target:null,impact:{x:0,y:0},affectedTiles:[],direction:null}];expect(classifyDraws(o)).toEqual([]);
+ o.events.push({type:'CARD_DRAWN',cardUid:'new',cardId:'absolute_zero'});expect(classifyDraws({...o,live:false})).toEqual([]);o.state.player.hand=[];expect(classifyDraws(o)).toEqual([]);
+});

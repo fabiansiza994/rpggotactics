@@ -402,6 +402,7 @@ export function teamView(state: GameState, seat: number, content: GameContent = 
     const owner = seatOfHero(meta, unit.summon?.ownerId ?? unit.id);
     if (owner >= 0) unit.faction = teamOf(owner) === viewerTeam ? 'PLAYER' : 'ENEMY';
   }
+  view.publicDiscardZones = meta.seats.map((_,index)=>{const bank=bankOfSeat(state,index);return {heroId:bank.heroId,label:`${SEAT_LABELS[index]} · ${index===seat?'Tú':index===allySeatOf(seat)?'Aliado':'Rival'}`,cards:bank.discard.map(({uid,cardId})=>({uid,cardId}))};});
   const enemies = enemySeatsOf(meta, seat).map((s) => bankOfSeat(state, s));
   delete view.pendingCast;
   view.responseWindow = undefined;

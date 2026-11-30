@@ -1,0 +1,1 @@
+PixelFX-derived custom recipes, pinned source 5294518ce7c72e48b6100a744596e0acf57f2826. MIT Patch / Hugo Duprez. Generated offline by tools/generate-premium-vfx.mjs; native frame sizes retained. No gallery fonts or character assets. https://github.com/patch-gg/pixelfx

@@ -13,7 +13,7 @@ export function SummonSearchDialog({state,engine}:{state:Readonly<GameState>;eng
  const ref=useRef<HTMLDialogElement>(null);
  const [choice,setChoice]=useState<string|null>(null);
  const instance=state.player.hand.find(c=>c.uid===uid);
- const active=!!instance&&!!engine.content.cards[instance.cardId]?.deckSearch;
+ const active=!!instance&&instance.cardId!=='winter_call'&&!!engine.content.cards[instance.cardId]?.deckSearch;
  const choices=summonSearchChoices(state,engine.content,instance?engine.content.cards[instance.cardId]:undefined);
  const allowed=!!uid&&engine.getCardPlayability(uid).playable&&!busy;
  useEffect(()=>{const d=ref.current;if(active){if(!d?.open)d?.showModal();}else d?.close();},[active,uid]);

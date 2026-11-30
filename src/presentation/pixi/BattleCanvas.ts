@@ -1,3 +1,4 @@
+import { pixelBanks } from '../vfx/premium2Recipes';
 import {battleRasterOptions} from './battleRasterOptions';
 import {winterOnsetActive} from '../../game/domain/combat/winter-onset';
 import {fitBattlefield} from '../responsive/battleFit';
@@ -1040,9 +1041,11 @@ export class BattleCanvas {
     const catalog=this.effects.catalog.requested?catalogEventRecipes(events,id=>vm.content.cards[id]):[];
     const cursedCards = events.flatMap(event => event.type === 'CARD_CURSE_TRIGGERED' && vm.content.cards[event.cardId] ? [vm.content.cards[event.cardId]!] : []);
     const themedCards=events.flatMap(e=>e.type==='CARD_PLAYED'&&(e.cardId.startsWith('light_')||e.cardId.startsWith('dark_'))?[e.cardId]:[]);
+    const pixels=pixelBanks(events);
+    const glacial=events.some(e=>e.type==='CARD_PLAYED'&&e.cardId==='glacial_storm');
     const forms=events.filter((e):e is Extract<GameEvent,{type:'FORM_CHANGED'}>=>e.type==='FORM_CHANGED');
-    if (this.assetGate.busy || !this.preparedScenes.has(sceneAssetKey(state)) || recipes.length || catalog.length || forms.length || shields.length || ultras.length || cursedCards.length || themedCards.length)
-      this.assetGate.enqueue(() => Promise.all([this.prepareSceneAssets(vm), ...recipes.map(r => r.effect.prepare()), prepareShieldMaterials(shields),
+    if (pixels.length || glacial || this.assetGate.busy || !this.preparedScenes.has(sceneAssetKey(state)) || recipes.length || catalog.length || forms.length || shields.length || ultras.length || cursedCards.length || themedCards.length)
+      this.assetGate.enqueue(() => Promise.all([this.prepareSceneAssets(vm), this.effects.premium2.prepare(events), ...(glacial?[this.effects.glacial.prepared]:[]), ...recipes.map(r => r.effect.prepare()), prepareShieldMaterials(shields),
         this.effects.darkLight.prepareCards(cursedCards), this.effects.darkLight.prepareThemes(themedCards), this.effects.catalog.prepare(catalog), this.arcaneView?.prepare(ultras).catch(()=>{selectRevealRenderer('css');console.warn('Ultra texture preparation unavailable; retaining CSS presentation.');}), forms.length?loadPaintedCharacters(forms.map(e=>formUnitVisualId(e.to))):Promise.resolve(),
       ]), () => { if (!this.destroyed) this.playLoadedEvents(events, state, batch); });
     else this.playLoadedEvents(events,state,batch);

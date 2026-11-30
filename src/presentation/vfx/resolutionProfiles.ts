@@ -1,3 +1,4 @@
+import {premium2Timing} from './premium2Timing';
 import {DARK_LIGHT_CARD_ART} from '../assets/darkLightArt';
 import {HAMMER_TIMING} from './thunderHammerRecipe';
 import { isThunderAddition } from './thunderExpansionRecipe';
@@ -31,6 +32,7 @@ const FAMILIES: Record<string, ResolutionFamily> = {
 export function resolutionProfile(key: string, summon = false): ResolutionProfile {
   const family = summon || key.startsWith('summon_') ? 'summon' : FAMILIES[key] ?? 'arcane';
   const base = RESOLUTION_PROFILES[family];
+  const premium=premium2Timing(key);if(premium)return {...base,...premium};
   // Flat-art/projectile cards share the same phases without adding gameplay metadata.
   if (key === 'forbidden_bond') return { family: 'ritual', cast: 420, travel: 0, aftermath: 900, read: 340 }; // ~1.7 s total
   if(key==='eternal_winter_heart')return {family:'ice',cast:620,travel:220,aftermath:900,read:200};

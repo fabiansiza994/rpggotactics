@@ -64,7 +64,11 @@ export interface BattleOutcome {
  * The single source of truth for a battle. Plain serialisable data: no class instances,
  * no functions, no references to renderer objects.
  */
+export interface PublicDiscardZone { heroId:string; label:string; cards:Pick<CardInstance,'uid'|'cardId'>[] }
+
 export interface GameState {
+  /** Public current discard identities only; no instance secrets or private zone contents. */
+  publicDiscardZones?: PublicDiscardZone[];
   pendingCast?: import('./cards/silence').PendingCast;
   responseWindow?: Pick<import('./cards/silence').PendingCast, 'id' | 'cardId' | 'casterId' | 'respondingHeroId' | 'deadline' | 'announcement' | 'durationMs'>;
   deadSummonSources?: { ownerId: string; cardUid: string; summonId: string }[];

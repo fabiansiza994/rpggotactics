@@ -1619,7 +1619,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       // Clicking an already-selected SELF card (or ritual) casts it.
       const searchCard = engine.content.cards[engine.state.player.hand.find(c=>c.uid===cardUid)?.cardId ?? ''];
       // Search cards (Rastreo: deck, Eco del Altar: discard) resolve only through their choice dialog.
-      if (engine.selectionTargeting(cardUid)?.type === 'SELF' && !searchCard?.deckSearch && !searchCard?.discardSearch && !searchCard?.discardHandCost && !searchCard?.handTrade && selectedCardUid === cardUid) {
+      if (engine.selectionTargeting(cardUid)?.type === 'SELF' && (!searchCard?.deckSearch || searchCard.id==='winter_call') && !searchCard?.discardSearch && !searchCard?.discardHandCost && !searchCard?.handTrade && selectedCardUid === cardUid) {
         if (run(engine.selectionCommand(cardUid, null))) set({ selectedCardUid: null, pairSelection: null, aim });
         return;
       }

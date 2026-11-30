@@ -1,3 +1,4 @@
+import { PREMIUM2_RECIPES, pixelBatch, type PixelRecipe } from './premium2Recipes';
 import {negationLedger,NegationLane,type NegationResolution} from '../cards/negationResolution';
 import{audioExperimentEnabled,confirmedAudio,audioCue}from'../audio/audio';
 import {revealLedger,readRevealMode,presentReveal,worldRevealPending,type RevealPlan} from '../cards/arcaneReveal';
@@ -78,6 +79,7 @@ export class VfxDirector {
   private accepted: Readonly<GameState> | null = null;
   private reportedBusy = false;
   private catalogActions = new WeakMap<GameEvent, CatalogRecipe>();
+  private pixelActions = new WeakMap<GameEvent, PixelRecipe>();
   private attackFamilies = new WeakMap<GameEvent, PremiumFamily>();
   private activeReveal: {plan:RevealPlan;event:EventOfType<'CARD_PLAYED'>;start:number} | null = null;
   private readonly moving = new Set<string>();
@@ -140,6 +142,7 @@ export class VfxDirector {
       this.sync(initial);
       this.host.redraw(initial);
     }
+    for(const [event,recipe] of pixelBatch(events))this.pixelActions.set(event,recipe);
     this.effects.catalog?.beginBatch?.();
     this.effects.darkLight.beginBatch();
     for (const [event, recipe] of catalogBatch(events, id => this.host.card(id))) this.catalogActions.set(event, recipe);
@@ -172,6 +175,7 @@ export class VfxDirector {
       duration: plan.duration,
       begin: () => {
         this.effects.reduced = reduced;
+        if(this.effects.premium2)this.effects.premium2.reduced=reduced;
         if(this.effects.catalog)this.effects.catalog.reduced=reduced;
         this.visual = structuredClone(revealPrevious);
         this.host.busy(true);
@@ -280,6 +284,7 @@ export class VfxDirector {
     presentPublicRitual(null);
     this.host.enemyAction?.(null);
     this.catalogActions = new WeakMap();
+    this.pixelActions = new WeakMap();
     this.attackFamilies = new WeakMap();
     this.queue.clear();
     this.negation.clear();
@@ -393,6 +398,9 @@ export class VfxDirector {
       if(cue.key==='magma_fissure')fx.magmaFissure(e.affectedTiles,'windup');
       if(cue.key==='forbidden_bond')fx.forbiddenBond(from,'gather',cue.duration);
       this.host.unit(e.casterId)?.pulseLight(lightColor(f), reduced ? 140 : 220);
+      const improved=PREMIUM2_RECIPES[e.cardId];
+      if(e.cardId==='forbidden_bond'&&fx.premium2?.has('blood'))return;
+      if(improved&&e.cardId!=='eternal_winter_heart'&&fx.premium2?.charge(improved,from,e.impact,cue.duration))return;
       if(e.cardId==='eternal_winter_heart')return;
       if(e.cardId==='avalanche'){fx.icePremium?.avalanche(this.position(e.casterId)??e.impact,e.affectedTiles,850,true);this.host.impulse('MEDIUM',reduced);return;}
       if(e.cardId==='frost_nova'||e.cardId==='frost_comet')return;
@@ -520,6 +528,9 @@ export class VfxDirector {
       if(e.cardId==='avalanche'){fx.icePremium?.avalanche(this.position(e.casterId)??e.impact,e.affectedTiles,850,true);this.host.impulse('MEDIUM',reduced);return;}
       if(e.cardId==='frost_nova'||e.cardId==='frost_comet'){fx.icePremium?.impact(e.impact,e.affectedTiles,e.cardId==='frost_comet');this.host.impulse(e.cardId==='frost_comet'?'MEDIUM':'LIGHT',reduced);return;}
       if(e.cardId==='glacial_storm'){fx.glacialStorm(e.affectedTiles,!!e.worldFrozen);return;}
+      const improved=PREMIUM2_RECIPES[e.cardId];
+      const improvedOrigin=e.cardId==='binder_strike'?(bondCompanion(this.visual?.units??[],e.casterId,e.impact)?.pos??this.position(e.casterId)):this.position(e.casterId);
+      if(improved&&fx.premium2?.impact(improved,improvedOrigin??e.impact,e.impact,e.affectedTiles))return;
       if(this.host.card(e.cardId)?.tags.includes('antarctic')){
         const origin=this.position(e.casterId)??e.impact;
         fx.area(e.affectedTiles,'ICE',reduced?100:e.cardId==='absolute_zero'?650:320);
@@ -682,7 +693,7 @@ export class VfxDirector {
         if(e.kind==='STEP')fx.catalog?.impact({...familyRecipe('arcane'),mageElement:'thunder',bank:'mage-elements',tint:0x73dcff},pos,pos,[pos]);
         break;
       }
-      case 'WINTER_PULSE': fx.icePremium?.winterPulse(e.targets.map(t=>t.pos));for(const target of e.targets)this.host.unit(target.unitId)?.pulseLight(0xb8eaff,reduced?90:200);break;
+      case 'WINTER_PULSE': if(!fx.premium2?.area('snow',e.targets.map(t=>t.pos)))fx.icePremium?.winterPulse(e.targets.map(t=>t.pos));for(const target of e.targets)this.host.unit(target.unitId)?.pulseLight(0xb8eaff,reduced?90:200);break;
       case 'GLYPH_ACTIVATED': {
         if(e.kind==='eternal_winter_heart'){fx.icePremium?.heartFall(e.origin,[e.origin,...e.targets.map(t=>t.pos)],e.glyphId);break;}
         const recipe=this.catalogActions.get(e);
@@ -746,6 +757,8 @@ export class VfxDirector {
         }
         if (e.hpLost) {
           this.host.unit(e.unitId)?.animateHealthChange?.();
+          const improved=this.pixelActions.get(e);if(improved)fx.premium2?.hit(improved,e.pos);
+          if(cue.key==='glacial_storm'&&e.damageType==='ICE')fx.glacial?.impact(e.pos,reduced);
           fx.number(e.unitId, e.pos, e.hpLost, 'damage');
           if (!universal && cue.key === 'fireball' && e.damageType === 'FIRE' && fx.fireball?.ready)
             fx.fireball.reaction?.(e.unitId, () => this.position(e.unitId));

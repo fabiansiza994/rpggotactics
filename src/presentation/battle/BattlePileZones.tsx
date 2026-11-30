@@ -11,7 +11,8 @@ import {
   rangeText,
   targetingNotes,
 } from "../react/format";
-import { CompactCardGrid } from "../react/deckbuilder/CompactCardGrid";
+import {SpellArt} from "../react/components/SpellArt";
+import type {PublicDiscardZone} from "../../game/domain/state";
 import "../../styles/compact-deck-editor.css";
 import "../../styles/battle-piles.css";
 export function graveEntries(cards: readonly CardInstance[]) {
@@ -24,25 +25,30 @@ export function BattlePileBank({
   state,
   content,
   opponent = false,
+  zone,
 }: {
   state: Readonly<GameState>;
   content: GameContent;
   opponent?: boolean;
+  zone?:PublicDiscardZone;
 }) {
   const [opened, setOpened] = useState<"deck" | "grave" | null>(null),
     [inspect, setInspect] = useState<string | null>(null),
     dialog = useRef<HTMLDialogElement>(null);
-  const cards = opponent ? (state.opponentDiscard ?? []) : state.player.discard;
-  const count = opponent
+  const publicZone=zone??state.publicDiscardZones?.find(z=>opponent?z.heroId!==state.player.heroId:z.heroId===state.player.heroId);
+  const cards = publicZone?.cards ?? (opponent ? (state.opponentDiscard ?? []) : state.player.discard);
+  const count = publicZone ? cards.length : opponent
     ? (state.pileCounts?.opponentDiscard ?? 0)
     : state.player.discard.length;
   const deck = opponent
     ? (state.pileCounts?.opponentDeck ?? 0)
     : (state.pileCounts?.deck ?? state.player.deck.length);
-  const who = opponent ? "Rival" : "Tu",
-    card = inspect ? content.cards[inspect] : undefined;
+  const who = publicZone?.label ?? (opponent ? "Rival" : "Tu"),
+    card = inspect ? content.cards[cards.find(c=>c.uid===inspect)?.cardId??''] : undefined;
+  const blocked=!!state.responseWindow||!!(state as GameState & {team?:{chain?:unknown}}).team?.chain;
   useEffect(() => {
     if (!opened) return;
+    if(blocked){dialog.current?.close();return;}
     const previous = document.activeElement as HTMLElement | null;
     const node = dialog.current;
     node?.showModal();
@@ -50,15 +56,17 @@ export function BattlePileBank({
       node?.close();
       if (previous?.isConnected) previous.focus();
     };
-  }, [opened]);
-  if (opponent && !state.pileCounts) return <div aria-hidden="true" />;
+  }, [opened,blocked]);
+  const currentCard=card;
+  if (opponent && !state.pileCounts && !zone) return <div aria-hidden="true" />;
   return (
     <aside
       className={`battle-pile-bank ${opponent ? "is-rival" : "is-own"}`}
-      aria-label={opponent ? "Zonas del rival" : "Tus zonas"}
+      aria-label={`Zonas de ${who}`}
     >
-      <span className="battle-pile-owner" aria-hidden="true">{opponent?'Rival':'Tú'}</span>
-      <button
+      <span className="battle-pile-owner" aria-hidden="true">{who}</span>
+      {!zone&&<button
+        disabled={blocked}
         className="battle-pile battle-pile-deck"
         title={`${who} mazo`}
         aria-label={`${who} mazo: ${deck} cartas`}
@@ -75,8 +83,9 @@ export function BattlePileBank({
           )}
         </span>
         <b>{deck}</b>
-      </button>
+      </button>}
       <button
+        disabled={blocked}
         className="battle-pile battle-pile-grave"
         title={`${who} cementerio`}
         aria-label={`${who} cementerio: ${count} cartas`}
@@ -88,14 +97,15 @@ export function BattlePileBank({
         <GameIcon name="discard" />
         <b>{count}</b>
       </button>
-      {opponent && state.pileCounts && <BattleRail slot="opponent"><OpponentHand count={state.pileCounts.opponentHand} opponentId={state.units.find(u=>u.kind==='HERO'&&u.id!==state.player.heroId)?.id??''}/></BattleRail> }
+      {!zone && opponent && state.pileCounts && <BattleRail slot="opponent"><OpponentHand count={state.pileCounts.opponentHand} opponentId={state.units.find(u=>u.kind==='HERO'&&u.id!==state.player.heroId)?.id??''}/></BattleRail> }
       {opened && (
         <dialog
           ref={dialog}
           className="battle-grave-dialog"
-          aria-label={opponent ? "Zonas del rival" : "Tus zonas"}
+          aria-label={`Zonas de ${who}`}
           onCancel={() => setOpened(null)}
           onClose={() => setOpened(null)}
+          onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)setOpened(null);}}}
         >
           <header>
             <h2>
@@ -126,23 +136,23 @@ export function BattlePileBank({
                   permanecen privadas.
                 </p>
               )}
-              {card ? (
+              {currentCard ? (
                 <section className="grave-card-detail">
                   <FeatureCard
-                    def={card}
+                    def={currentCard}
                     className="grave-detail-face"
                     extras={{ playable: true }}
                   />
                   <div>
-                    <h3>{card.name}</h3>
+                    <h3>{currentCard.name}</h3>
                     <p>
-                      {card.cost} energía ·{" "}
-                      {RARITY_LABEL[card.rarity ?? "COMMON"]} ·{" "}
-                      {CATEGORY_LABEL[card.category]}
+                      {currentCard.cost} energía ·{" "}
+                      {RARITY_LABEL[currentCard.rarity ?? "COMMON"]} ·{" "}
+                      {CATEGORY_LABEL[currentCard.category]}
                     </p>
-                    <p>{card.rulesText}</p>
-                    <p>{rangeText(card)}</p>
-                    {targetingNotes(card).map((note) => (
+                    <p>{currentCard.rulesText}</p>
+                    <p>{rangeText(currentCard)}</p>
+                    {targetingNotes(currentCard).map((note) => (
                       <p key={note}>{note}</p>
                     ))}
                     <button onClick={() => setInspect(null)}>
@@ -151,23 +161,13 @@ export function BattlePileBank({
                   </div>
                 </section>
               ) : cards.length ? (
-                <>
-                  {cards.some(card => !card.recoveredThisBattle) && <CompactCardGrid
-                    entries={graveEntries(cards.filter(card => !card.recoveredThisBattle))}
-                    cards={content.cards} context="collection" collectionLabel="en esta zona" draggable={false}
-                    selected={inspect} onInspect={setInspect} onDragStart={() => {}} onDragEnd={() => {}}
-                  />}
-                  {cards.some(card => card.recoveredThisBattle) && <section className="grave-recovered" aria-label="Recuperación agotada">
-                    <h3>Recuperación agotada</h3>
-                    <p>Estas instancias ya fueron recuperadas durante esta partida. Puedes inspeccionarlas, pero no recuperarlas otra vez.</p>
-                    <CompactCardGrid entries={graveEntries(cards.filter(card => card.recoveredThisBattle))}
-                      cards={content.cards} context="collection" collectionLabel="ya recuperadas" draggable={false}
-                      selected={inspect} onInspect={setInspect} onDragStart={() => {}} onDragEnd={() => {}}
-                    />
-                  </section>}
-                </>
+                <div className="grave-instance-grid" aria-label="Cartas descartadas, más recientes primero">
+                 {[...cards].reverse().map((copy,index)=>{const def=content.cards[copy.cardId];return def?<button key={copy.uid} className="grave-instance" onClick={()=>setInspect(copy.uid)} aria-label={`Inspeccionar ${def.name}, copia ${index+1}`}>
+                  <SpellArt cardId={def.id} spell={def.presentation.visualKey}/><strong>{def.name}</strong><small>{def.cost} EN · {RARITY_LABEL[def.rarity??'COMMON']}</small>
+                 </button>:null;})}
+                </div>
               ) : (
-                <p>No hay cartas reveladas en esta zona.</p>
+                <p>No hay cartas en esta zona.</p>
               )}
             </>
           )}

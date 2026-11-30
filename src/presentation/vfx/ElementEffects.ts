@@ -1,3 +1,5 @@
+import { PixelFxEffects } from './PixelFxEffects';
+import { GlacialStormEffects } from './GlacialStormEffects';
 import { DarkLightEffects } from './DarkLightEffects';
 import {AvalancheEffects} from './AvalancheEffects';
 import {IceSpellEffects}from './IceSpellEffects';
@@ -95,6 +97,8 @@ export class ElementEffects {
   readonly mage: MageEffects;
   readonly icePremium:IceSpellEffects;
   readonly avalanche:AvalancheEffects;
+  readonly glacial: GlacialStormEffects;
+  readonly premium2: PixelFxEffects;
   private readonly reactionCancels = new Map<string, () => void>();
   readonly bastion: BastionEffects;
   readonly pactSummon: PactSummonEffects;
@@ -143,6 +147,8 @@ export class ElementEffects {
     this.catalog = new CatalogEffects(projectiles, this.ground, this.geometry);
     this.fireball = new FireballEffects(projectiles, this.ground, this.geometry);
     this.mage = new MageEffects(projectiles, this.ground, this.geometry);
+    this.premium2=new PixelFxEffects(projectiles,this.ground,this.geometry);
+    this.glacial=new GlacialStormEffects(projectiles,this.geometry);
     this.avalanche=new AvalancheEffects(projectiles,this.ground,this.geometry);
     this.icePremium=new IceSpellEffects(projectiles,this.ground,this.geometry,this.mage,this.avalanche);
     this.bastion = new BastionEffects(projectiles, this.ground, this.geometry);
@@ -209,6 +215,7 @@ export class ElementEffects {
 
   /** Small snow projectile; one pooled graphic, authored trajectory, no per-frame textures. */
   snowball(from:Pos,to:Pos,duration:number,origin?:Point):void {
+    if(this.premium2.snowball(from,to,duration,origin))return;
     const g=this.graphic();if(!g)return;
     const a=origin??this.lift(from,.55),b=this.lift(to,.35);let arrived=false;
     g.circle(0,0,5).fill(0xf5fdff).stroke({color:0xa6d7ed,width:1});
@@ -216,24 +223,12 @@ export class ElementEffects {
     this.animate(Math.max(1,duration),t=>{arrived=t>=1;g.position.set(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t-(this.reduced?0:Math.sin(t*Math.PI)*16));g.zIndex=this.geometry.depth(g.position);},()=>{this.release(g);if(arrived)this.burst(to,'ICE',false,this.reduced?80:180);});
   }
 
-  /** Travelling volume: geometry is built once; only transforms/opacity change per frame. */
+  /** PixelFX snow volume follows the authoritative affected path on the shared scene clock. */
   glacialStorm(path:readonly Pos[],enhanced:boolean):void {
-    if(!path.length)return;
-    const points=path.map(p=>this.geometry.center(p));
-    const sheets:Graphics[]=[];
-    for(let ring=0;ring<7;ring++){
-      const g=this.graphic();if(!g)break;
-      const w=(12+ring*4)*(enhanced?1.2:1);
-      g.ellipse(0,0,w,5+ring).stroke({color:ring%2?0xc9f8ff:0x69b9df,width:2,alpha:.65});
-      for(let shard=0;shard<3;shard++){const a=shard*Math.PI*2/3+ring;g.poly([Math.cos(a)*w,Math.sin(a)*6,Math.cos(a)*w+4,Math.sin(a)*6-9,Math.cos(a)*w+7,Math.sin(a)*6]).fill({color:0xe6fbff,alpha:.8});}
-      sheets.push(g);
-    }
-    const duration=this.reduced?120:Math.max(1,path.length-1)*180+180;let arrived=-1;
-    this.animate(duration,t=>{
-      const travel=Math.min(points.length-1,t*points.length),i=Math.floor(travel),a=points[i]!,b=points[Math.min(i+1,points.length-1)]!;
-      if(i>arrived){for(let tile=arrived+1;tile<=i;tile++)this.burst(path[tile]!,'ICE',false,this.reduced?60:150);arrived=i;}
-      sheets.forEach((g,n)=>{g.position.set(a.x+(b.x-a.x)*(travel-i),a.y+(b.y-a.y)*(travel-i)-n*11);g.rotation=this.reduced?0:Math.sin(t*18+n)*.18;g.alpha=Math.min(1,t*8,(1-t)*8);g.zIndex=this.geometry.depth({x:g.x,y:g.y+n*11});});
-    },()=>sheets.forEach(g=>this.release(g)));
+    // Asset gate has completed before impact. An unavailable atlas retains a short
+    // existing ice burst rather than losing the tactical hit cue or delaying damage.
+    if(!this.glacial.snapshot.frames){for(const tile of path)this.burst(tile,'ICE',false,this.reduced?60:150);return;}
+    this.glacial.play(path,enhanced,this.reduced);
   }
 
   /** Short pooled bond: no persistent link, blur, particle loop or new renderer. */
@@ -284,6 +279,7 @@ export class ElementEffects {
    * seal    — a ground circle with three sockets locks in, the third one crimson (the new point).
    */
   forbiddenBond(pos: Pos, stage: 'gather' | 'sacrifice' | 'seal', duration?: number): void {
+    if(this.premium2.forbidden(pos,stage,duration))return;
     const g = stage === 'seal' ? this.graphic(this.ground) : this.graphic();
     if (!g) return;
     const scale = this.surface(pos), reduced = this.reduced;
@@ -501,6 +497,7 @@ export class ElementEffects {
 
   /** Physical shaft/fletching: uses the shared actor layer, pool and animation clock. */
   physicalArrow(from: Pos, to: Pos, duration: number, origin?: Point): void {
+    if(this.premium2.arrow(from,to,duration,'normal',origin))return;
     const g = this.graphic(this.projectiles);
     if (!g) return;
     const a = origin ?? this.lift(from, .55), b = this.lift(to, .5);
@@ -516,6 +513,7 @@ export class ElementEffects {
   }
 
   physicalArrowImpact(pos: Pos): void {
+    if(this.premium2.arrowHit(pos))return;
     const g=this.graphic(this.projectiles);
     if(!g)return;
     const p=this.lift(pos,.5);
@@ -530,6 +528,7 @@ export class ElementEffects {
 
   /** Physical shaft plus a bounded, angle-correct elemental wake; shared graphics clock/pool. */
   specialArrow(from: Pos, to: Pos, key: string, duration: number, origin?: Point): void {
+    if(this.premium2.arrow(from,to,duration,key==='rebound_arrow'?'gold':key.replace('_arrow',''),origin))return;
     this.physicalArrow(from, to, duration, origin);
     const visual = arrowVisual(key), g = this.graphic(this.projectiles);
     if (!visual || !g) return;
@@ -545,6 +544,7 @@ export class ElementEffects {
   }
 
   specialArrowImpact(pos: Pos, key: string, tiles: readonly Pos[] = [pos]): void {
+    if(this.premium2.arrowHit(pos,key,tiles))return;
     const visual=arrowVisual(key);
     if(!visual)return;
     this.physicalArrowImpact(pos);
@@ -632,6 +632,7 @@ export class ElementEffects {
    * a first impact flashes there mid-flight and the shaft continues to `to`.
    */
   trailedArrow(from: Pos, to: Pos, duration: number, origin?: Point, passAt?: Pos, strong = false): void {
+    if(this.premium2.arrow(from,to,duration,strong?'gold':'normal',origin,passAt,strong))return;
     const trail = this.graphic(this.projectiles);
     if (!trail) return;
     const a = origin ?? this.lift(from, .55), b = this.lift(to, .5);
@@ -668,6 +669,7 @@ export class ElementEffects {
   }
   /** Tiro al Corazón impact: perfect = violet heart-rune burst + gold reticle; normal = clean hard hit. */
   heartImpact(pos: Pos, perfect: boolean): void {
+    if(this.premium2.arrowHit(pos,'heart_shot',[pos],perfect))return;
     this.physicalArrowImpact(pos);
     const g = this.graphic(); if (!g) return;
     const c = this.lift(pos, .5), { sx } = this.surface(pos);
@@ -684,6 +686,7 @@ export class ElementEffects {
   }
   /** Trampa de Zarzas placed: thorns sprout in a ring on the tile (the marker itself is a board overlay). */
   trapSet(pos: Pos): void {
+    if(this.premium2.effect('roots',pos,1400,1.3))return;
     const g = this.graphic(this.ground); if (!g) return;
     const c = this.center(pos), { sx, sy } = this.surface(pos);
     g.position.set(c.x, c.y);
@@ -698,6 +701,7 @@ export class ElementEffects {
   }
   /** Trap sprung: roots burst up around the victim; the persistent snare is the ROOTED view. */
   trapSprung(pos: Pos): void {
+    if(this.premium2.effect('roots',pos,1500,1.6))return;
     const g = this.graphic(); if (!g) return;
     const c = this.center(pos), { sx, sy } = this.surface(pos);
     g.position.set(c.x, c.y);
@@ -1269,6 +1273,8 @@ export class ElementEffects {
     this.fireTiles = tiles;
   }
   tick(ms: number): void {
+    this.premium2.reduced=this.reduced;this.premium2.tick(ms);
+    this.glacial.tick(ms);
     this.avalanche.reduced=this.reduced;this.avalanche.tick(ms);
     this.icePremium.reduced=this.reduced;this.icePremium.tick(ms);
     this.darkLight.reduced = this.reduced; this.darkLight.tick(ms);
@@ -1325,6 +1331,8 @@ export class ElementEffects {
     }
   }
   clear(): void {
+    this.premium2.clear();
+    this.glacial.clear();
     for (const cancel of [...this.reactionCancels.values()]) cancel();
     this.reactionCancels.clear();
     this.darkLight.clear();
@@ -1342,6 +1350,8 @@ export class ElementEffects {
   }
   destroy(): void {
     this.clear();
+    this.premium2.destroy();
+    this.glacial.destroy();
     this.darkLight.destroy();
     this.catalog.destroy();
     this.icePremium.destroy();this.avalanche.destroy();
