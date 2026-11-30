@@ -1,3 +1,4 @@
+import { CookiePreferencesButton } from '../privacy/PrivacyConsent';
 import { useEffect, useRef, useState } from 'react';
 import { championPortrait } from '../assets/champions';
 import { COSMETICS, STORE_CATALOG } from '../../game/data/store-catalog';
@@ -323,12 +324,12 @@ export default function OfficialSite() {
         )}
         {legal && (
           <article className="official-legal">
-            <span className="official-eyebrow">DOCUMENTO PARA REVISIÓN</span>
+            <span className="official-eyebrow">{path === '/cookies' ? 'PRIVACIDAD DEL JUEGO' : 'DOCUMENTO PARA REVISIÓN'}</span>
             <h1>{legal.title}</h1>
-            <p className="official-draft" role="note">
+            {path !== '/cookies' && <p className="official-draft" role="note">
               BORRADOR · Pendiente de aprobación. No constituye una política comercial definitiva
               lista para publicación.
-            </p>
+            </p>}
             <nav aria-label="Índice del documento"><ol>{legal.sections.map(([t], i) => <li key={t}><a href={`#legal-${i}`}>{t}</a></li>)}</ol></nav>
             {legal.sections.map(([t, d], i) => (
               <section key={t} id={`legal-${i}`}>
@@ -370,12 +371,14 @@ export default function OfficialSite() {
             ['/contact', 'Soporte'],
             ['/terms', 'Términos'],
             ['/privacy', 'Privacidad'],
+            ['/cookies', 'Cookies'],
           ].map(([href, label]) => (
             <a href={href} key={href}>
               {label}
             </a>
           ))}
         </nav>
+        <CookiePreferencesButton/>
         <small>RPG GO Tactics · Estrategia, campeones y cartas.</small>
       </footer>
       <dialog

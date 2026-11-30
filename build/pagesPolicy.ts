@@ -1,10 +1,10 @@
 /** Static Pages policy. Never serve the SPA as a successful missing-module response. */
-export const SPA_PATHS = ['/', '/play', '/store', '/terms', '/privacy', '/delivery', '/refunds', '/contact'] as const;
+export const SPA_PATHS = ['/', '/play', '/store', '/terms', '/privacy', '/cookies', '/delivery', '/refunds', '/contact'] as const;
 export const generationOf = (file: string) => /^assets\/builds\/([a-f0-9]{32})\/.+/.exec(file)?.[1] ?? null;
 export const isSharedAsset = (file: string) => /^assets\/shared\/[^/]+-[\w-]{8}\.[a-z0-9]+$/i.test(file);
 export const isVersionedAsset = (file: string) => generationOf(file) !== null || isSharedAsset(file) || /^assets\/[^/]+-[\w-]{8}\.(js|css|woff2?|png|webp|svg|jpg)$/.test(file);
 export function cacheHeaders(files: readonly string[]): string {
-  const html=['/','/index.html','/play','/play/*','/store','/terms','/privacy','/delivery','/refunds','/contact','/404.html'];
+  const html=['/','/index.html','/play','/play/*','/store','/terms','/privacy','/cookies','/delivery','/refunds','/contact','/404.html'];
   const current=[...new Set(files.filter(isVersionedAsset))].sort();
   const groups=[...new Set(current.map(generationOf).filter((id): id is string => id !== null))];
   if(groups.length>1) throw new Error('Only one current build may receive immutable caching.');

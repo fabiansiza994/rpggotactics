@@ -1,3 +1,4 @@
+import { usePrivacyBattle } from '../privacy/PrivacyConsent';
 import {RankedSearchIndicator} from '../ranked/GlobalRanked';
 import {rankedOccupied,useRankedPresence} from '../ranked/rankedPresence';
 import { PremiumMaintenance } from '../maintenance/PremiumMaintenance';
@@ -68,6 +69,7 @@ export function App() {
   const rankedActive=useRankedPresence(s=>s.busy||s.queue.state!=='IDLE');
   const inMatch = useBattleStore((s) => s.onlineCommand !== null);
   const battle=screen==='BATTLE'||inMatch;
+  usePrivacyBattle(battle);
   const interfaceMode=useInterfaceMode(battle);
   const mobile=interfaceMode.applied==='mobile';
   const rankedEntryBlocked=rankedAccessRequired(mobile,pvp&&new URLSearchParams(location.search).get('queue')==='ranked',battle,account.status);

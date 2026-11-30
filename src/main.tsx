@@ -1,3 +1,4 @@
+import { PrivacyConsent } from './presentation/privacy/PrivacyConsent';
 import { StartupBoundary } from './presentation/startup/StartupBoundary';
 import { createRoot } from 'react-dom/client';
 import { lazy, Suspense } from 'react';
@@ -30,7 +31,7 @@ const SummonInspectionQa = import.meta.env.DEV && ['localhost','127.0.0.1','[::1
   ? lazy(() => import('./presentation/qa/locomotion/SummonInspectionQa')) : null;
 const UnleashedHuntQa = import.meta.env.DEV && import.meta.env.MODE==='unleashedqa' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname) && location.pathname === '/unleashed-hunt-qa'
   ? lazy(() => import('./presentation/qa/locomotion/UnleashedHuntQa')) : null;
-const publicPaths = new Set(['/', '/store', '/terms', '/privacy', '/refunds', '/delivery', '/contact']);
+const publicPaths = new Set(['/', '/store', '/terms', '/privacy', '/cookies', '/refunds', '/delivery', '/contact']);
 const publicSite = !import.meta.env.MODE.endsWith('qa') && !Capacitor.isNativePlatform() && publicPaths.has(location.pathname.replace(/\/+$/, '') || '/') && !Array.from(new URLSearchParams(location.search).keys()).some(key => /qa|test|payment|store|commercial-support/i.test(key));
 import { applyMotionTokens } from './presentation/motion/tokens';
 import './styles/tokens.css';
@@ -47,4 +48,4 @@ const root = document.getElementById('root');
 if (!root) throw new Error('#root not found');
 applyMotionTokens(document.documentElement);
 // No StrictMode double-mount: the Pixi canvas lifecycle is managed explicitly in BoardView.
-createRoot(root).render(<StartupBoundary><Suspense fallback={<p role="status">Cargando RPG GO Tactics…</p>}>{ArtFoilQa ? <ArtFoilQa/> : MissionRewardQa ? <MissionRewardQa/> : ForbiddenBondQa ? <ForbiddenBondQa/> : PremiumIntegrationQa ? <PremiumIntegrationQa/> : FinalCleanupQa ? <FinalCleanupQa/> : FreeCatalogQa ? <FreeCatalogQa/> : ResolutionQa ? <ResolutionQa/> : Act3Qa ? <Act3Qa/> : Act3RotationLab ? <Act3RotationLab/> : RankedRewardVisualQa ? <RankedRewardVisualQa/> : UnleashedHuntQa ? <UnleashedHuntQa /> : SummonInspectionQa ? <SummonInspectionQa /> : MasteryVisualQa ? <MasteryVisualQa /> : RankedVisualQa ? <RankedVisualQa /> : LocomotionLab ? <LocomotionLab /> : ShapeshifterLab ? <ShapeshifterLab /> : publicSite ? <OfficialSite /> : <App />}</Suspense></StartupBoundary>);
+createRoot(root).render(<StartupBoundary><Suspense fallback={<p role="status">Cargando RPG GO Tactics…</p>}>{ArtFoilQa ? <ArtFoilQa/> : MissionRewardQa ? <MissionRewardQa/> : ForbiddenBondQa ? <ForbiddenBondQa/> : PremiumIntegrationQa ? <PremiumIntegrationQa/> : FinalCleanupQa ? <FinalCleanupQa/> : FreeCatalogQa ? <FreeCatalogQa/> : ResolutionQa ? <ResolutionQa/> : Act3Qa ? <Act3Qa/> : Act3RotationLab ? <Act3RotationLab/> : RankedRewardVisualQa ? <RankedRewardVisualQa/> : UnleashedHuntQa ? <UnleashedHuntQa /> : SummonInspectionQa ? <SummonInspectionQa /> : MasteryVisualQa ? <MasteryVisualQa /> : RankedVisualQa ? <RankedVisualQa /> : LocomotionLab ? <LocomotionLab /> : ShapeshifterLab ? <ShapeshifterLab /> : publicSite ? <OfficialSite /> : <App />}</Suspense><PrivacyConsent game={!publicSite}/></StartupBoundary>);

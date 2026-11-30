@@ -1,5 +1,6 @@
 /** Canonical landing routes. These documents remain editorial drafts pending approval. */
 export const LEGAL_DRAFT_URLS = {
+  cookies: 'https://rpg-go-tactics.com/cookies',
   terms: 'https://rpg-go-tactics.com/terms',
   privacy: 'https://rpg-go-tactics.com/privacy',
   refunds: 'https://rpg-go-tactics.com/refunds',
@@ -8,6 +9,17 @@ export const LEGAL_DRAFT_URLS = {
 
 /** Editorial documents: approval and effective date are deliberately pending. */
 export const legalPages: Record<string, { title: string; sections: [string, string][] }> = {
+  cookies: {
+    title: 'Política de cookies y almacenamiento local',
+    sections: [
+      ['Qué tecnologías utiliza el juego', 'El navegador guarda datos necesarios para la sesión, el progreso local, la recuperación de partidas, los borradores de mapas y las preferencias de audio e interfaz. Se utilizan localStorage y sessionStorage, además de las tecnologías que requieran los servicios esenciales. No son todas cookies ni se eliminan al rechazar analítica.'],
+      ['Servicios esenciales', 'Cloudflare aloja el sitio y los servicios del juego y proporciona Turnstile para la seguridad del registro. La autenticación permite acceder a la cuenta. PayPal interviene en las operaciones de pago cuando eliges realizarlas. Rechazar tecnologías analíticas no desactiva la autenticación, Turnstile, los pagos ni sus mecanismos de seguridad. Las tecnologías propias de estos servicios dependen de su uso. Este panel controla únicamente las analíticas opcionales integradas por RPG-GO Tactics.'],
+      ['Analíticas opcionales', 'En esta entrega no se integra Microsoft Clarity ni otro proveedor analítico opcional. El control de consentimiento está preparado para mantener desactivada cualquier integración opcional hasta contar con autorización. Una futura incorporación o cambio material de finalidad debe revisar esta información y la versión del consentimiento antes de solicitarlo de nuevo. No se han añadido categorías publicitarias.'],
+      ['Tu decisión', 'Puedes aceptar, rechazar las tecnologías opcionales o guardar una selección desde el aviso, el pie del sitio o la configuración del juego. Las necesarias permanecen activas. La clave local rpggo:privacy-consent registra la versión, la fecha de decisión y las categorías autorizadas; no exige cuenta y se aplica a este navegador y origen. El registro permanece en este navegador hasta que lo sustituyas o borres. Un cambio material de finalidades invalida la versión anterior y solicita una nueva decisión. Si el navegador impide guardarla, la decisión solo se conserva en la página actual.'],
+      ['Retirar el consentimiento', 'Abre Preferencias de cookies y selecciona Rechazar opcionales, o desmarca Analíticas y guarda. El mecanismo detiene las integraciones opcionales registradas y llama a su limpieza específica, sin borrar globalmente cookies o almacenamiento del juego. Al no haber proveedores analíticos instalados, actualmente no hay cookies analíticas de esta integración que eliminar. El aviso y sus controles se ocultan durante los combates y vuelven a estar disponibles al salir.'],
+      ['Alcance de esta información', 'Esta página describe el almacenamiento y el control de consentimiento identificados en el cliente del juego. No es un inventario exhaustivo de la infraestructura de terceros ni una certificación de cumplimiento legal. La información general de privacidad y los canales de atención se mantienen en la política de privacidad y en el soporte existentes.'],
+    ],
+  },
   "terms": {
     "title": "Términos de uso y condiciones de compra",
     "sections": [

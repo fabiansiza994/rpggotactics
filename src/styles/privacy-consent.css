@@ -1,0 +1,36 @@
+body { padding-bottom: var(--privacy-footer-space, 0px); }
+.privacy-shell { position:fixed; z-index:210; bottom:max(16px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(1100px, calc(100% - 32px)); box-sizing:border-box; display:flex; flex-wrap:wrap; gap:16px 28px; align-items:center; padding:20px 24px; max-height:calc(100svh - 48px); overflow:auto; color:#ede8dd; background:linear-gradient(120deg,#172029,#10151e); border:1px solid #9c8050; border-radius:14px; box-shadow:0 12px 45px #0008; font-family:inherit; }
+.privacy-copy { flex:1 1 420px; }
+.privacy-eyebrow { color:#c7ae7b; font-size:10px; letter-spacing:.15em; font-weight:700; }
+.privacy-shell h2 { font-family:Georgia,serif; font-size:23px; margin:7px 0 8px; color:#f2dfb7; }
+.privacy-shell p { font-size:13px; line-height:1.6; margin:0; color:#d1d4d8; }
+.privacy-copy nav { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; }
+.privacy-copy a,.privacy-link { color:#e2c88f; text-decoration:underline; text-underline-offset:3px; font-size:12px; }
+.privacy-link { border:0; background:transparent; padding:9px; cursor:pointer; font-family:inherit; }
+.privacy-actions { display:flex; flex:1 1 340px; gap:8px; flex-wrap:wrap; align-items:stretch; }
+.privacy-actions button { flex:1 1 145px; min-height:42px; padding:10px 12px; border:1px solid #9d8357; border-radius:7px; color:#f5ead6; background:#25303b; cursor:pointer; font-family:inherit; font-size:12px; font-weight:600; line-height:1.35; }
+.privacy-actions .privacy-choice { background:#3c3528; border-color:#c7aa73; color:#fff1d4; }
+.privacy-actions button:hover { background:#4a4233; }
+.privacy-shell :focus-visible,.privacy-link:focus-visible { outline:3px solid #f1d595; outline-offset:3px; }
+.privacy-categories { flex-basis:100%; display:grid; gap:14px; border-top:1px solid #655538; padding-top:16px; }
+.privacy-categories label { display:flex; align-items:start; gap:12px; font-size:14px; cursor:pointer; }
+.privacy-categories input { width:19px; height:19px; accent-color:#c7aa73; flex-shrink:0; margin-top:2px; }
+.privacy-categories strong,.privacy-categories small { display:block; }
+.privacy-categories small { color:#cbd0d5; font-size:13px; line-height:1.5; margin-top:4px; }
+.privacy-actions .privacy-close { flex-basis:100%; background:transparent; border-color:#626974; }
+.privacy-reopen { position:fixed; left:12px; bottom:max(6px,env(safe-area-inset-bottom)); z-index:80; background:#10151eed; border-radius:6px; }
+.privacy-reopen span { display:block; color:#ddd; padding:8px; font-size:12px; max-width:300px; }
+/* Immediate protection, including first paint and state transitions, across all BattleFrame modes. */
+body:has(.battle) .privacy-shell,body:has(.battle) .privacy-reopen { display:none; }
+@media(max-width:700px) {
+ .privacy-shell { width:calc(100% - 20px); bottom:max(10px,env(safe-area-inset-bottom)); padding:16px; gap:12px; border-radius:11px; }
+ .privacy-shell.is-game { bottom:calc(74px + env(safe-area-inset-bottom)); max-height:calc(100svh - 100px); }
+ .privacy-copy { flex-basis:100%; }.privacy-shell h2 { font-size:21px; }.privacy-shell p { font-size:12px; }
+ .privacy-actions { flex-basis:100%; }.privacy-actions button:first-child:not(.privacy-choice) { flex-basis:100%; }
+ .privacy-actions button { flex-basis:calc(50% - 8px); min-width:0; }
+ .privacy-reopen.is-game { bottom:calc(70px + env(safe-area-inset-bottom)); }
+}
+
+/* Leave the existing modal's scroll and confirmation controls above the non-modal notice. */
+html:has(.privacy-shell) dialog[open] { inset-block-start:12px; inset-block-end:auto; margin-block:0; max-height:calc(100dvh - var(--privacy-footer-space, 0px) - 24px); }
+@media(max-width:700px) { html:has(.privacy-shell.is-game) dialog[open] { max-height:calc(100dvh - var(--privacy-footer-space, 0px) - 94px); } }

@@ -30,10 +30,10 @@ async function grouped(root: string, name: string, id: string) {
  return dir;
 }
 describe('build-scoped scalable Pages delivery',()=>{
- it('uses 13 rules for 2 or 2000 chunks, while keeping the legacy overflow guard',()=>{
+ it('uses 14 rules for 2 or 2000 chunks, while keeping the legacy overflow guard',()=>{
   for(const n of [2,2000]) {
    const h=cacheHeaders(Array.from({length:n},(_,i)=>`assets/builds/${buildA}/chunk-${i}.js`));
-   expect(h.split('\n').filter(l=>l.startsWith('/'))).toHaveLength(13);
+   expect(h.split('\n').filter(l=>l.startsWith('/'))).toHaveLength(14);
    expect(h).toContain(`/assets/builds/${buildA}/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable`);
   }
   expect(()=>cacheHeaders([`assets/builds/${buildA}/a.js`,`assets/builds/${buildB}/b.js`])).toThrow('one current');
@@ -83,7 +83,7 @@ it('shares content-addressed media and CSS across generations without duplicate 
  for(const dir of [a,b]){await mkdir(join(dir,'assets/shared'),{recursive:true});await writeFile(join(dir,'assets/shared/theme-ABCDEFGH.css'),'body{color:white}');}
  const m=await preparePagesArtifact(b,[a],join(r,'out'));
  expect(m.assets.filter(a=>a.file==='assets/shared/theme-ABCDEFGH.css')).toHaveLength(1);
- const h=await readFile(join(r,'out/_headers'),'utf8');expect(h.split('\n').filter(x=>x.startsWith('/'))).toHaveLength(14);
+ const h=await readFile(join(r,'out/_headers'),'utf8');expect(h.split('\n').filter(x=>x.startsWith('/'))).toHaveLength(15);
  expect(h).toContain('/assets/shared/*\n  ! Cache-Control');
  await writeFile(join(a,'assets/shared/theme-ABCDEFGH.css'),'different bytes');
  await expect(preparePagesArtifact(b,[a],join(r,'collision'))).rejects.toThrow('collision');
