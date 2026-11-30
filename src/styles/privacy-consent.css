@@ -18,17 +18,15 @@ body { padding-bottom: var(--privacy-footer-space, 0px); }
 .privacy-categories strong,.privacy-categories small { display:block; }
 .privacy-categories small { color:#cbd0d5; font-size:13px; line-height:1.5; margin-top:4px; }
 .privacy-actions .privacy-close { flex-basis:100%; background:transparent; border-color:#626974; }
-.privacy-reopen { position:fixed; left:12px; bottom:max(6px,env(safe-area-inset-bottom)); z-index:80; background:#10151eed; border-radius:6px; }
-.privacy-reopen span { display:block; color:#ddd; padding:8px; font-size:12px; max-width:300px; }
+.privacy-storage-status { color:#cbd0d5; padding:8px; font-size:12px; line-height:1.5; }
 /* Immediate protection, including first paint and state transitions, across all BattleFrame modes. */
-body:has(.battle) .privacy-shell,body:has(.battle) .privacy-reopen { display:none; }
+body:has(.battle) .privacy-shell { display:none; }
 @media(max-width:700px) {
  .privacy-shell { width:calc(100% - 20px); bottom:max(10px,env(safe-area-inset-bottom)); padding:16px; gap:12px; border-radius:11px; }
  .privacy-shell.is-game { bottom:calc(74px + env(safe-area-inset-bottom)); max-height:calc(100svh - 100px); }
  .privacy-copy { flex-basis:100%; }.privacy-shell h2 { font-size:21px; }.privacy-shell p { font-size:12px; }
  .privacy-actions { flex-basis:100%; }.privacy-actions button:first-child:not(.privacy-choice) { flex-basis:100%; }
  .privacy-actions button { flex-basis:calc(50% - 8px); min-width:0; }
- .privacy-reopen.is-game { bottom:calc(70px + env(safe-area-inset-bottom)); }
 }
 
 /* Leave the existing modal's scroll and confirmation controls above the non-modal notice. */

@@ -1,4 +1,3 @@
-import { CookiePreferencesButton } from '../../privacy/PrivacyConsent';
 import {ArcaneRevealSettings} from './ArcaneReveal';
 import { useSyncExternalStore } from "react";
 import {
@@ -17,7 +16,6 @@ export function CombatImmersionSettings() {
     <fieldset className="immersion-settings">
       <legend>Juego · Inmersión de combate</legend>
       <ArcaneRevealSettings/>
-      <CookiePreferencesButton/>
       <label>
         <input
           type="checkbox"

@@ -41,10 +41,7 @@ export function PrivacyConsent({ game = false }: { game?: boolean }) {
   const decide = (allowed: boolean) => { setSessionOnly(!saveConsent(allowed)); setPreferences(false); };
   if (battle || (game && !ready)) return null;
   return <>
-    {consent && !preferences && <div className={`privacy-reopen ${game ? 'is-game' : ''}`}>
-      {game && <CookiePreferencesButton />}
-      {sessionOnly && <span role="status">Preferencia aplicada en esta página. El navegador no permite guardarla.</span>}
-    </div>}
+    {consent && !preferences && sessionOnly && <p className="privacy-storage-status" role="status">Preferencia aplicada en esta página. El navegador no permite guardarla.</p>}
     {visible && createPortal(<aside ref={panel} className={`privacy-shell ${game ? 'is-game' : ''}`} aria-label="Privacidad y consentimiento" onKeyDown={e => { if (e.key === 'Escape' && preferences) setPreferences(false); }}>
       <div className="privacy-copy">
         <span className="privacy-eyebrow">RPG GO TACTICS · PRIVACIDAD</span>
