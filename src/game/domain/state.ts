@@ -69,6 +69,7 @@ export interface PublicDiscardZone { heroId:string; label:string; cards:Pick<Car
 export interface GameState {
   /** Only new admissions opt in; never infer from current content on rehydrate. */
   arcanePowerRules?: 1;
+  thunderIncarnationRules?: 2;
   /** Public current discard identities only; no instance secrets or private zone contents. */
   publicDiscardZones?: PublicDiscardZone[];
   pendingCast?: import('./cards/silence').PendingCast;

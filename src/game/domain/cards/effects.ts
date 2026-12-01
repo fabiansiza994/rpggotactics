@@ -1,3 +1,4 @@
+import {incarnationBlessing} from '../combat/incarnation-state';
 import { isTeammateUnit } from '../team/team-state';
 import { beginResurrection } from './resurrection';
 import { loseHpTogether } from './hp-loss';
@@ -191,7 +192,7 @@ const HANDLERS: { [K in EffectType]: Handler<K> } = {
     const charge = nextAttackPush(e);
     let focus = 0;
     const electrical = fx.electrical ? e.caster.statuses.find(s => e.ctx.content.statuses[s.id].nextElectricalDamage) : undefined;
-    const electricalBonus = (electrical ? e.ctx.content.statuses[electrical.id].nextElectricalDamage ?? 0 : 0) + (fx.electrical ? e.caster.statuses.reduce((n,s)=>n+(e.ctx.content.statuses[s.id]?.electricalDamageBonus??0),0) : 0);
+    const electricalBonus = (fx.electrical ? incarnationBlessing(e.ctx.state,e.caster):0) + (electrical ? e.ctx.content.statuses[electrical.id].nextElectricalDamage ?? 0 : 0) + (fx.electrical ? e.caster.statuses.reduce((n,s)=>n+(e.ctx.content.statuses[s.id]?.electricalDamageBonus??0),0) : 0);
     if (electrical) removeStatus(e.ctx, e.caster, electrical.id, 'CONSUMED');
     const targets = fx.impactOnly ? selectUnits(e, fx.to).filter((u) => samePos(u.pos, e.resolved.impact)) : selectUnits(e, fx.to);
     // Decided from the board before any damage (a first target that dies still passes it on).
@@ -397,6 +398,7 @@ const HANDLERS: { [K in EffectType]: Handler<K> } = {
       const [card] = zone.splice(fx.from === 'HAND' ? randomInt(e.ctx.state, zone.length) : 0, 1);
       delete card!.publicDiscard;
       rival.discard.push(card!);
+      if(fx.from==='DECK')e.ctx.emit({type:'CARD_TRANSFERRED',ownerId:rival.heroId,from:'DECK',to:'DISCARD',cardUid:card!.uid,cardId:card!.cardId});
       e.ctx.emit({ type: 'CARD_DISCARDED', cardUid: card!.uid, cardId: card!.cardId, reason: 'EFFECT' });
     }
   },
@@ -413,8 +415,9 @@ const HANDLERS: { [K in EffectType]: Handler<K> } = {
   },
   REDRAW_HAND: (e) => {
     const hand = e.ctx.state.player.hand.splice(0);
-    for (const card of hand) { delete card.publicDiscard; e.ctx.state.player.deck.push(card); }
+    for (const card of hand) { delete card.publicDiscard; e.ctx.state.player.deck.push(card); e.ctx.emit({type:'CARD_TRANSFERRED',ownerId:e.ctx.state.player.heroId,from:'HAND',to:'DECK',cardUid:card.uid,cardId:card.cardId}); }
     shuffleInPlace(e.ctx.state, e.ctx.state.player.deck);
+    e.ctx.emit({type:'DECK_SHUFFLED',ownerId:e.ctx.state.player.heroId});
     drawCards(e.ctx, hand.length);
   },
   CURSE_RANDOM_OPPONENT_DECK: (e) => {

@@ -1,0 +1,175 @@
+.deck-motion {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  pointer-events: none !important;
+  perspective: 900px;
+  contain: layout style;
+}
+.deck-motion * {
+  pointer-events: none !important;
+}
+.deck-shuffle,
+.deck-transfer {
+  position: absolute;
+  left: var(--deck-x);
+  top: var(--deck-y);
+  width: 62px;
+  height: 88px;
+  margin: -44px 0 0 -31px;
+  transform-style: preserve-3d;
+}
+.deck-packet,
+.deck-leaf {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.deck-packet {
+  --side: -1;
+  animation: deck-cut 1000ms cubic-bezier(0.35, 0, 0.22, 1) both;
+}
+.deck-packet[data-side="1"] {
+  --side: 1;
+  animation-delay: 40ms;
+}
+.deck-leaf {
+  border-radius: 5px;
+  box-shadow:
+    1px 2px 1px #0009,
+    0 0 0 1px #c6b18c99;
+  animation: deck-weave 1000ms ease-in-out both;
+}
+.deck-leaf:nth-child(2) {
+  --leaf: 1;
+  animation-delay: 25ms;
+}
+.deck-leaf:nth-child(3) {
+  --leaf: 2;
+  animation-delay: 50ms;
+}
+.deck-leaf:nth-child(4) {
+  --leaf: 3;
+  animation-delay: 75ms;
+}
+.deck-leaf > .card-back-face,
+.deck-leaf > img,
+.deck-transfer > .card-back-face,
+.deck-transfer > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 5px;
+}
+.deck-seal {
+  position: absolute;
+  inset: -7px;
+  border: 1px solid #b9e7ed;
+  border-radius: 9px;
+  animation: deck-glint 1100ms ease-out both;
+  box-shadow: 0 0 12px #86d9eb66;
+}
+.deck-transfer {
+  width: 86px;
+  height: 122px;
+  margin: -61px 0 0 -43px;
+  animation: deck-extract 650ms cubic-bezier(0.22, 0.6, 0.23, 1) both;
+  filter: drop-shadow(0 5px 5px #0009);
+}
+.deck-transfer > .card {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+.deck-transfer .card-rules,
+.deck-transfer .card-hotkey {
+  display: none;
+}
+@keyframes deck-cut {
+  0% {
+    transform: translate3d(0, 0, 0) rotateX(0);
+  }
+  18% {
+    transform: translate3d(0, -20px, 12px) rotateX(12deg);
+  }
+  36% {
+    transform: translate3d(calc(var(--side) * 30px), -24px, 18px)
+      rotateZ(calc(var(--side) * -9deg));
+  }
+  62% {
+    transform: translate3d(calc(var(--side) * 9px), -12px, 8px)
+      rotateZ(calc(var(--side) * 3deg));
+  }
+  82% {
+    transform: translate3d(0, -8px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes deck-weave {
+  0%,
+  28% {
+    transform: translate(
+      calc(var(--leaf, 0) * 1px),
+      calc(var(--leaf, 0) * -2px)
+    );
+  }
+  48% {
+    transform: translate(
+        calc(var(--side) * -12px),
+        calc(var(--leaf, 0) * -4px - 4px)
+      )
+      rotateZ(calc(var(--side) * 3deg));
+  }
+  68% {
+    transform: translate(calc(var(--side) * 5px), calc(var(--leaf, 0) * -2px));
+  }
+  88%,
+  100% {
+    transform: translate(0, calc(var(--leaf, 0) * -1px));
+  }
+}
+@keyframes deck-glint {
+  0%,
+  78% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  88% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+@keyframes deck-extract {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.55) rotate(-5deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(0, -24px, 16px) scale(0.9) rotate(0);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(var(--deck-dx), calc(var(--deck-dy) - 8px), 0)
+      scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--deck-dx), var(--deck-dy), 0) scale(0.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck-motion * {
+    animation-duration: 80ms !important;
+    animation-delay: 0ms !important;
+  }
+  .deck-motion .deck-packet {
+    transform: none;
+  }
+}

@@ -23,3 +23,9 @@ Reuse the writer fence and authoritative admission records. Do not simply change
 ## Recovery
 
 After0035, retain the fence, cohort and current Winter server. Use the compatible recovery candidate or a reviewed compatible roll-forward. Never restore the pre-Winter Worker or destructively rewind D1 over new inventory, boxes, admissions or verified victories. See the release procedure for preparation/seal/activation order.
+
+## Arcane Power1 → Thunder Incarnation2 (local candidate)
+
+`power-273ee27c.js` freezes the productive Power engine at273ee27c889fffb8b8bff260eaa25a6807195baf. Rebuild with `node tools/build-power-campaign-legacy.mjs` (existing server dependencies required). The entry file contains only campaign construction, verification, deck selection, settlement and canonical proof parsing; no authentication/database adapters. Existing pre-Winter/Winter/Universal archives are untouched.
+
+The new snapshot marker `thunderIncarnationRules:2` gates Blessing and proximity damage. Absent markers retain old combat behavior; Story admissions for `arcane-power-1` use the frozen Power engine.0044 is a local preparation only and must use the existing maintenance/fence procedure if a later publication is authorized. Never reinterpret admitted encounters or remove historical registry rows.

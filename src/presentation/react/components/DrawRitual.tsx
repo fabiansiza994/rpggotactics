@@ -1,3 +1,4 @@
+import {DeckMotion} from './DeckMotion';
 import { handArrivalCenter } from '../handScroll';
 import { createPortal } from "react-dom";
 import {
@@ -19,7 +20,7 @@ export const useDrawVisual = () =>
     drawRitual.getSnapshot,
     drawRitual.getSnapshot,
   );
-export function DrawRitual({
+function HandDrawRitual({
   state,
   engine,
   busy,
@@ -79,8 +80,8 @@ export function DrawRitual({
       const deck=footer.current?.closest('.battle')?.querySelector('.battle-pile-bank.is-own .battle-pile-deck')?.getBoundingClientRect();
       const deckX=deck&&deck.width?deck.left+deck.width/2-58:24;
       const deckY=deck&&deck.height?deck.top+deck.height/2-82:(hand?.top??innerHeight-150)-224;
-      const x = Math.max(12, Math.min(innerWidth - 128, ticket.shuffleAfter?deckX:innerWidth / 2 - 58)),
-        y = Math.max(72, ticket.shuffleAfter?Math.min(innerHeight-210,deckY):(hand?.top ?? innerHeight - 150) - 224);
+      const x = Math.max(12, Math.min(innerWidth - 128, ticket.sourceZone==='DECK'?deckX:innerWidth / 2 - 58)),
+        y = Math.max(72, ticket.sourceZone==='DECK'?Math.min(innerHeight-210,deckY):(hand?.top ?? innerHeight - 150) - 224);
       geometry.current = {
         x,
         y,
@@ -120,7 +121,7 @@ export function DrawRitual({
         if (!busy) drawRitual.phase("presenting");
         break;
       case "presenting":
-        later(reduced ? 40 : ticket.shuffleAfter ? 450 : 180, () =>
+        later(reduced ? 40 : ticket.sourceZone==='DECK' ? 400 : 180, () =>
           drawRitual.phase(automatic ? "committing" : "ready"),
         );
         break;
@@ -135,16 +136,13 @@ export function DrawRitual({
         drawRitual.phase("reveal");
         break;
       case "reveal":
-        later(reduced ? 60 : ticket.shuffleAfter ? 1100 : 220, () => drawRitual.phase("flight"));
+        later(reduced ? 60 : ticket.sourceZone==='DECK' ? 450 : 220, () => drawRitual.phase("flight"));
         break;
       case "flight":
-        later(reduced ? 80 : ticket.shuffleAfter ? 850 : 280, () => drawRitual.phase("settled"));
+        later(reduced ? 80 : ticket.sourceZone==='DECK' ? 650 : 280, () => drawRitual.phase("settled"));
         break;
       case "settled":
-        if(ticket.shuffleAfter)drawRitual.phase('shuffling');else drawRitual.settle(ticket.key);
-        break;
-      case "shuffling":
-        later(reduced?100:1350,()=>drawRitual.settle(ticket.key));
+        drawRitual.settle(ticket.key);
         break;
     }
     return () => {
@@ -178,7 +176,6 @@ export function DrawRitual({
       document.removeEventListener("keydown", action, true);
       document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("blur", finish);
-      finish();
     };
   }, []);
   if (!active) return null;
@@ -191,13 +188,13 @@ export function DrawRitual({
       ref={overlay}
       className="draw-ritual"
       data-phase={visual.phase}
-      data-search={ticket.shuffleAfter||undefined}
+      data-search={ticket.sourceZone==='DECK'||undefined}
       data-reduced={reduced || undefined}
     >
       <div className="draw-ritual-pile" aria-hidden="true">
         <EquippedCardBack />
         <EquippedCardBack />
-        {ticket.shuffleAfter&&<EquippedCardBack/>}
+        {ticket.sourceZone==='DECK'&&<EquippedCardBack/>}
       </div>
       <div
         ref={button}
@@ -291,9 +288,15 @@ export function DrawRitual({
       {interactive && (
         <span className="draw-ritual-hint">Toca o desliza para robar</span>
       )}
-      {ticket.shuffleAfter&&<span className="draw-search-label" role="status">{visual.phase==='shuffling'?'Barajando el mazo':`${def.name} · del mazo a tu mano`}</span>}
-      {!ticket.shuffleAfter&&<span className="draw-ritual-sr" role="status">Carta recibida en tu mano</span>}
+      {ticket.sourceZone==='DECK'&&<span className="draw-search-label" role="status">{`${def.name} · del mazo a tu mano`}</span>}
+      {ticket.sourceZone!=='DECK'&&<span className="draw-ritual-sr" role="status">Carta recibida en tu mano</span>}
     </div>,
     document.body,
   );
+}
+
+export function DrawRitual(props:Parameters<typeof HandDrawRitual>[0]){
+ useEffect(()=>()=>drawRitual.complete(),[]);
+ const {current}=useDrawVisual();
+ return current?.kind?<DeckMotion state={props.state} engine={props.engine} busy={props.busy} ticket={current}/>:<HandDrawRitual {...props}/>;
 }

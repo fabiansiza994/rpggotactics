@@ -1,3 +1,4 @@
+import {bindDeckFieldProjection} from '../../cards/deckMotionGeometry';
 import {CardNegationResolution} from './CardNegationResolution';
 import {useScenePreparation} from '../../loading/scenePreparation';
 import {BattleRail} from '../../battle/BattleRails';
@@ -87,6 +88,7 @@ export function BoardView({ focusedEnemyId, finished = false, menuPaused = false
       onTurnBanner: useBattleStore.getState().showTurnBanner,
     });
     canvasRef.current = canvas;
+    const offDeckProjection=bindDeckFieldProjection(p=>canvas.tileToClient(p));
     let disposed=false;setRevealAccount(useBattleStore.getState().account);const offAccount=useBattleStore.subscribe((s,previous)=>{if(s.account!==previous.account)setRevealAccount(s.account);});
     void refreshRevealControl().then(()=>{if(!disposed)return canvas.mount(host, initialVm.current ?? undefined).then(()=>{if(!disposed&&pvpEntry)canvas.presentPvpEntry();});});
     if (import.meta.env.DEV) {
@@ -115,7 +117,7 @@ export function BoardView({ focusedEnemyId, finished = false, menuPaused = false
       archerBattlePreviewEnabled && useBattleStore.getState().onlineCommand===null ? archerPresentationState(state) : state, batch));
     return () => {
       useScenePreparation.setState({boardReady:false,presentedId:null});
-      disposed=true;offAccount();offSupport();off();if(holdState.timer)clearTimeout(holdState.timer);
+      disposed=true;offDeckProjection();offAccount();offSupport();off();if(holdState.timer)clearTimeout(holdState.timer);
       canvas.destroy();
       canvasRef.current = null;
     };
@@ -166,7 +168,7 @@ export function BoardView({ focusedEnemyId, finished = false, menuPaused = false
     {Act3AnimationTools && location.pathname==='/act3-qa' && publicState && <Suspense fallback={null}><Act3AnimationTools units={publicState.units} canvas={()=>canvasRef.current}/></Suspense> }
     {engine && vm && <LinkedMechanismAction engine={engine} project={p=>canvasRef.current?.tileToClient(p)??null} polygon={p=>canvasRef.current?.tilePolygonToClient(p)??null}/> }
     {engine && <RedemptionControls selection={finished||menuPaused?null:supportSelection} content={engine.content} project={projectSupport} onClose={()=>setSupportSelection(null)}/> }
-    {inspected && engine && <UnitInspection key={inspected.id} unit={inspected} powerRules={publicState?.arcanePowerRules} content={engine.content} units={publicState?.units} round={publicState?.round} onClose={()=>setInspectedId(null)}/> }
+    {inspected && engine && <UnitInspection key={inspected.id} unit={inspected} powerRules={publicState?.arcanePowerRules} thunderRules={publicState?.thunderIncarnationRules} content={engine.content} units={publicState?.units} round={publicState?.round} onClose={()=>setInspectedId(null)}/> }
     {ArcherBoardControls && archerPreview && <Suspense fallback={null}><ArcherBoardControls
       onShot={target=>{const hero=useBattleStore.getState().state?.player.heroId;if(hero)canvasRef.current?.qaArcherShot(hero,target);}}
       onPose={motion=>{const hero=useBattleStore.getState().state?.player.heroId;if(hero)canvasRef.current?.qaPlayCharacterAnimation(hero,motion);}}

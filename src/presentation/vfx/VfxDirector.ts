@@ -4,7 +4,7 @@ import{audioExperimentEnabled,confirmedAudio,audioCue}from'../audio/audio';
 import {revealLedger,readRevealMode,presentReveal,worldRevealPending,type RevealPlan} from '../cards/arcaneReveal';
 import type {PresentationBatch} from '../events/presentationBus';
 import {resolutionTiming} from './resolutionProfiles';
-import { catalogBatch, confirmedAttackFamily, familyRecipe, usesPhysicalArrow, type CatalogRecipe, type PremiumFamily } from './catalogRecipes';
+import { INCARNATION_PULSE_RECIPE, catalogBatch, confirmedAttackFamily, familyRecipe, usesPhysicalArrow, type CatalogRecipe, type PremiumFamily } from './catalogRecipes';
 import { mageRecipeEnabled } from './mageRecipes';
 import { damageReaction, REACTION_COLOR, universalReactionsEnabled, hitReactionPilot, springOffset } from './hitReactions';
 import { presentPublicRitual } from '../cards/publicCast';
@@ -78,6 +78,7 @@ export class VfxDirector {
   private visual: Readonly<GameState> | null = null;
   private accepted: Readonly<GameState> | null = null;
   private reportedBusy = false;
+  private proximityHits=new WeakSet<GameEvent>();
   private catalogActions = new WeakMap<GameEvent, CatalogRecipe>();
   private pixelActions = new WeakMap<GameEvent, PixelRecipe>();
   private attackFamilies = new WeakMap<GameEvent, PremiumFamily>();
@@ -146,6 +147,8 @@ export class VfxDirector {
     this.effects.catalog?.beginBatch?.();
     this.effects.darkLight.beginBatch();
     for (const [event, recipe] of catalogBatch(events, id => this.host.card(id))) this.catalogActions.set(event, recipe);
+    let proximity:{source:string;targets:Set<string>}|null=null;
+    for(const event of events){if(event.type==='THUNDER_PROXIMITY')proximity={source:event.unitId,targets:new Set(event.targets.map(t=>t.unitId))};else if(event.type==='CARD_PLAYED')proximity=null;else if(event.type==='UNIT_DAMAGED'&&proximity?.source===event.sourceId&&proximity.targets.has(event.unitId))this.proximityHits.add(event);}
     for (const event of events) {
       if (['ENEMY_ATTACKED','SUMMON_ATTACKED','SUMMON_BREATH','COUNTER_ATTACK'].includes(event.type))
         this.attackFamilies.set(event, confirmedAttackFamily(events, event));
@@ -283,6 +286,7 @@ export class VfxDirector {
     this.host.castCard?.(null);
     presentPublicRitual(null);
     this.host.enemyAction?.(null);
+    this.proximityHits=new WeakSet();
     this.catalogActions = new WeakMap();
     this.pixelActions = new WeakMap();
     this.attackFamilies = new WeakMap();
@@ -672,6 +676,7 @@ export class VfxDirector {
         this.move(e, cue.duration, reduced);
       return;
     }
+    if(cue.kind==='incarnationCharge'&&e.type==='THUNDER_PROXIMITY'){this.host.unit(e.unitId)?.pulseLight(0x85dcff,reduced?80:180);this.host.unit(e.unitId)?.playAnimation('cast',reduced?80:180);return;}
     if (cue.kind !== 'event') return;
     if (e.type === 'CARD_RESOLVED') this.host.castCard?.(null);
     const oldPosition = 'unitId' in e && typeof e.unitId === 'string' ? this.position(e.unitId) : undefined;
@@ -742,8 +747,9 @@ export class VfxDirector {
         if(e.sourceId==='status:PERMAFROST'){this.host.unit(e.unitId)?.pulseLight(0x9beaff,reduced?80:240);fx.glyph(e.pos,'ICE',reduced?80:300,18);}
         const catalog=this.catalogActions.get(e);
         if(catalog?.contactOnDamage)fx.catalog?.contact?.(catalog.family,this.position(e.sourceId)??e.pos,e.pos);
-        const thunder = (catalog?.bank === 'thunder-premium' || catalog?.variant === 'paralyzing_pulse') && !!fx.catalog?.handles?.(catalog);
-        if (thunder && (e.hpLost > 0 || e.shieldAbsorbed > 0 || e.armorMitigated > 0)) fx.catalog?.thunderTarget(catalog!, e.pos);
+        const thunder = this.proximityHits.has(e) || ((catalog?.bank === 'thunder-premium' || catalog?.variant === 'paralyzing_pulse') && !!fx.catalog?.handles?.(catalog));
+        if(this.proximityHits.has(e))fx.catalog?.impact(INCARNATION_PULSE_RECIPE,e.pos,e.pos,[e.pos]);
+        if (thunder && catalog && (e.hpLost > 0 || e.shieldAbsorbed > 0 || e.armorMitigated > 0)) fx.catalog?.thunderTarget(catalog!, e.pos);
         const reaction = damageReaction(e), universal = universalReactionsEnabled();
         if(e.damageType==='PHYSICAL' && (e.hpLost || e.shieldAbsorbed))this.host.groundImpact?.(e.unitId,e.pos,e.hpLost>=3);
         const source = this.host.unit(e.sourceId),
@@ -1046,6 +1052,11 @@ export class VfxDirector {
         const target = this.position(e.targetUnitIds[0] ?? '') ?? e.tiles[0];
         if (attacker && from && target) attacker.faceTarget(from, target, true);
         if (e.intentKind === 'MELEE_ATTACK') attacker?.playAnimation('attack', cue.duration);
+        break;
+      }
+      case 'THUNDER_PROXIMITY': {
+        const recipe=INCARNATION_PULSE_RECIPE;
+        for(const target of e.targets)fx.catalog?.projectile(recipe,e.from,target.pos,cue.duration);
         break;
       }
       case 'CARD_DRAWN':

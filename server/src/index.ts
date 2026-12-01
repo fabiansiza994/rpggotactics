@@ -678,7 +678,7 @@ async function route(request: Request, env: Env, deps: Deps): Promise<Response> 
     const history = record.worldHistory[heroId] ?? {};
     if (route === 'POST /api/tactics/campaign/start') {
       const existing=runs[campaign.id];
-      if(existing&&(legacySnapshot(record,existing)||versionedSnapshot(record,existing)?.rules!==undefined&&!['universal-cards-1','arcane-power-1'].includes(versionedSnapshot(record,existing)!.rules)))return error(409,'LEGACY_ENCOUNTER_PENDING','Completa el encuentro anterior pendiente antes de iniciar otra campaña.');
+      if(existing&&(legacySnapshot(record,existing)||versionedSnapshot(record,existing)?.rules!==undefined&&!['universal-cards-1','arcane-power-1','thunder-incarnation-2'].includes(versionedSnapshot(record,existing)!.rules)))return error(409,'LEGACY_ENCOUNTER_PENDING','Completa el encuentro anterior pendiente antes de iniciar otra campaña.');
       if (battleDeck(record.profile, heroId, content, DECK_RULES).source === 'INVALID')
         return error(422, 'INVALID_DECK', 'El mazo necesita exactamente 40 cartas legales y poseídas.');
       // Unlocks are durable: replaying World 1 never closes World 2 again.

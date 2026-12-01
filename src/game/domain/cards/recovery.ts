@@ -52,7 +52,8 @@ export function recoverRandomToDeck(ctx: RuleContext, count: number): number {
     card.recoveredThisBattle = true;
     delete card.publicDiscard;
     ctx.state.player.deck.push(card);
+    ctx.emit({type:'CARD_TRANSFERRED',ownerId:ctx.state.player.heroId,from:'DISCARD',to:'DECK',cardUid:card.uid,cardId:card.cardId});
   }
-  if (picked.length) shuffleInPlace(ctx.state, ctx.state.player.deck);
+  if (picked.length) {shuffleInPlace(ctx.state, ctx.state.player.deck);ctx.emit({type:'DECK_SHUFFLED',ownerId:ctx.state.player.heroId});}
   return picked.length;
 }

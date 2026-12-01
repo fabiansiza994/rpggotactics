@@ -57,6 +57,7 @@ export function drawCards(ctx: RuleContext, count: number): number {
       player.deck = shuffleInPlace(ctx.state, recyclable);
       player.discard = player.discard.filter(card => reserved.has(card.uid));
       ctx.emit({ type: 'DECK_RESHUFFLED', cardCount: player.deck.length });
+      ctx.emit({type:'DECK_SHUFFLED',ownerId:player.heroId});
       player.deckRecycles += 1;
       // Existing legacy PvP rooms keep their pinned fatigue semantics; Story never does.
       if (ctx.state.duel && !ctx.state.duel.competitiveRules && player.deckRecycles > 1) {

@@ -63,6 +63,7 @@ export function BattlePileBank({
   return (
     <aside
       className={`battle-pile-bank ${opponent ? "is-rival" : "is-own"}`}
+      data-pile-owner={publicZone?.heroId??(opponent?state.units.find(u=>u.kind==='HERO'&&u.id!==state.player.heroId)?.id:state.player.heroId)}
       aria-label={`Zonas de ${who}`}
     >
       <span className="battle-pile-owner"><span>{who}</span><ArcanePowerHud state={state} content={content} heroId={publicZone?.heroId??(opponent?state.units.find(u=>u.kind==='HERO'&&u.id!==state.player.heroId)?.id??'':state.player.heroId)}/></span>
@@ -96,6 +97,7 @@ export function BattlePileBank({
         }}
       >
         <GameIcon name="discard" />
+        <span className="pile-zone-caption">Cementerio</span>
         <b>{count}</b>
       </button>
       {!zone && opponent && state.pileCounts && <BattleRail slot="opponent"><OpponentHand count={state.pileCounts.opponentHand} opponentId={state.units.find(u=>u.kind==='HERO'&&u.id!==state.player.heroId)?.id??''}/></BattleRail> }
@@ -103,7 +105,8 @@ export function BattlePileBank({
         <dialog
           ref={dialog}
           className="battle-grave-dialog"
-          aria-label={`Zonas de ${who}`}
+          data-pile-owner={publicZone?.heroId??(opponent?state.units.find(u=>u.kind==='HERO'&&u.id!==state.player.heroId)?.id:state.player.heroId)}
+      aria-label={`Zonas de ${who}`}
           onCancel={() => setOpened(null)}
           onClose={() => setOpened(null)}
           onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)setOpened(null);}}}

@@ -65,7 +65,8 @@ export function resolveCardChoice(ctx: RuleContext, choiceUid: string | null): R
     const [card] = zone.splice(index, 1);
     delete card!.publicDiscard;
     ctx.state.player.deck.push(card!);
-    if (pending.kind === 'RETURN_HAND_CARD') shuffleInPlace(ctx.state, ctx.state.player.deck);
+    ctx.emit({type:'CARD_TRANSFERRED',ownerId:ctx.state.player.heroId,from:pending.kind==='RETURN_HAND_CARD'?'HAND':'DECK',to:'DECK',cardUid:card!.uid,cardId:card!.cardId});
+    if (pending.kind === 'RETURN_HAND_CARD') {shuffleInPlace(ctx.state, ctx.state.player.deck);ctx.emit({type:'DECK_SHUFFLED',ownerId:ctx.state.player.heroId});}
   }
   finishChoice(ctx);
   return OK;

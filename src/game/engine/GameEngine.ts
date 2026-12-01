@@ -1,3 +1,4 @@
+import {incarnationContent} from '../domain/combat/incarnation-state';
 import { redemptionOptions, type RedemptionAction } from '../domain/summons/redemption';
 const supportKey = (key: string) => { const m = /^redemption:(HEAL|PROTECT):(.+)$/.exec(key); return m ? {action:m[1] as RedemptionAction,unitId:m[2]!}:null; };
 import {worldFrozenCard} from '../domain/cards/world-frozen';
@@ -100,7 +101,7 @@ export class GameEngine {
 
   /** Presentation query adapter for server snapshots; it never executes online actions. */
   static fromSnapshot(state: GameState, content: GameContent, scenario: ScenarioDef): GameEngine {
-    const engine = new GameEngine(scenario, content);
+    const engine = new GameEngine(scenario, incarnationContent(state,content));
     engine.current = state;
     engine.initialEvents = [];
     return engine;

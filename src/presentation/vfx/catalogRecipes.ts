@@ -296,6 +296,7 @@ export function confirmedAttackFamily(
   return 'tactic'; // No confirmed elemental outcome: neutral magic-free contact signature.
 }
 
+export const INCARNATION_PULSE_RECIPE:CatalogRecipe={...familyRecipe('arcane','projectile'),bank:'mage-elements',mageElement:'thunder',tint:0xa5eaff};
 /** On-demand atlas list for this batch, including non-card enemy/creature reactions. */
 export function catalogEventRecipes(
   events: readonly GameEvent[],
@@ -304,6 +305,7 @@ export function catalogEventRecipes(
   const batch = catalogBatch(events, lookup);
   const recipes = [...batch.values()];
   for (const e of events) {
+    if(e.type==='THUNDER_PROXIMITY')recipes.push(INCARNATION_PULSE_RECIPE);
     if (['ENEMY_ATTACKED', 'SUMMON_ATTACKED', 'SUMMON_BREATH', 'COUNTER_ATTACK'].includes(e.type))
       recipes.push(familyRecipe(confirmedAttackFamily(events, e)));
     if (e.type === 'UNIT_SPAWNED' && e.kind === 'SUMMON') recipes.push(familyRecipe('summon'));

@@ -153,7 +153,7 @@ it("scene cleanup, subscriptions and queue cap do not retain cards", () => {
   let notifications = 0;
   const off = m.subscribe(() => notifications++);
   m.enqueue(Array.from({ length: 100 }, (_, i) => ticket(i)));
-  expect(m.getSnapshot().queue).toHaveLength(8);
+  expect(m.getSnapshot().queue).toHaveLength(64);
   m.reset();
   expect(m.getSnapshot().current).toBeNull();
   off();
@@ -237,11 +237,11 @@ it("blocked local storage never prevents combat or default interaction", () => {
   vi.unstubAllGlobals();
 });
 
-it('Winter Call reveals its actual locked hand copy automatically, then permits cosmetic shuffle',()=>{
+it('Winter Call reveals its actual locked hand copy automatically, without inventing a shuffle',()=>{
  const o=observation(false);o.state.player.hand=[{uid:'new',cardId:'absolute_zero',unavailableThisTurn:true}];
  o.events=[{type:'CARD_PLAYED',cardUid:'w',cardId:'winter_call',casterId:o.state.player.heroId,target:null,impact:{x:0,y:0},affectedTiles:[],direction:null},{type:'CARD_DRAWN',cardUid:'new',cardId:'absolute_zero'}];
- const before=JSON.stringify(o.state),tickets=classifyDraws(o);expect(tickets).toHaveLength(1);expect(tickets[0]).toMatchObject({uid:'new',cardId:'absolute_zero',interactive:false,shuffleAfter:true});
- const m=new DrawRitualMachine();m.enqueue(tickets);for(const phase of ['presenting','committing','reveal','flight','settled','shuffling'] as const)m.phase(phase);expect(m.getSnapshot().phase).toBe('shuffling');m.settle(tickets[0]!.key);expect(m.getSnapshot().phase).toBe('idle');expect(JSON.stringify(o.state)).toBe(before);
+ const before=JSON.stringify(o.state),tickets=classifyDraws(o);expect(tickets).toHaveLength(1);expect(tickets[0]).toMatchObject({uid:'new',cardId:'absolute_zero',interactive:false,sourceZone:'DECK'});
+ const m=new DrawRitualMachine();m.enqueue(tickets);for(const phase of ['presenting','committing','reveal','flight','settled'] as const)m.phase(phase);expect(m.getSnapshot().phase).toBe('settled');m.settle(tickets[0]!.key);expect(m.getSnapshot().phase).toBe('idle');expect(JSON.stringify(o.state)).toBe(before);
  o.events[0]={...o.events[0]!,casterId:'enemy'} as GameEvent;expect(classifyDraws(o)).toEqual([]);
 });
 it('Winter Call does not animate negated, missing, or replayed acquisitions',()=>{

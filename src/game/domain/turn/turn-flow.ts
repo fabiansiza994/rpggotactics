@@ -1,3 +1,4 @@
+import {pulseThunderIncarnation} from '../combat/thunder-incarnation';
 import { inTurnScope } from '../team/team-state';
 import {pulseWinterOnset} from '../combat/winter-onset';
 import { loseHpTogether } from '../cards/hp-loss';
@@ -47,6 +48,7 @@ export function startFactionTurn(ctx: RuleContext, faction: Faction): void {
     if (!ctx.state.units.includes(unit)) continue;
     tickStatuses(ctx, unit, 'TURN_START');
   }
+  pulseThunderIncarnation(ctx,faction);
   pulseWinterOnset(ctx,faction);
   resolveGlyphs(ctx, faction);
 }

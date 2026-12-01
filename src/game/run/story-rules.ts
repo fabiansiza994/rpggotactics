@@ -1,3 +1,4 @@
+import {powerBattle,powerDeck,powerVerify,powerSettle,powerCanonicalProof} from '../compat/power-273ee27c.js';
 import {GameEngine as CurrentEngine} from '../engine/GameEngine';
 import {campaignForRun} from '../data';
 import {campaignBattleContent,verifyVictory} from './verify';
@@ -17,16 +18,16 @@ import type{GameEngine}from'../engine/GameEngine';
 import type{RunState}from'./run';
 import type{GameContent}from'../domain/content';
 import type{PlayerProfile}from'../collection/profile';
-export const STORY_RULES_CURRENT='arcane-power-1';
-export type StoryRules='pre-winter-b0e18cc8'|'winter-dominion-1'|'universal-cards-1'|typeof STORY_RULES_CURRENT;
-export function isStoryRules(id:unknown):id is StoryRules{return id==='pre-winter-b0e18cc8'||id==='winter-dominion-1'||id==='universal-cards-1'||id===STORY_RULES_CURRENT;}
+export const STORY_RULES_CURRENT='thunder-incarnation-2';
+export type StoryRules='pre-winter-b0e18cc8'|'winter-dominion-1'|'universal-cards-1'|'arcane-power-1'|typeof STORY_RULES_CURRENT;
+export function isStoryRules(id:unknown):id is StoryRules{return id==='arcane-power-1'||id==='pre-winter-b0e18cc8'||id==='winter-dominion-1'||id==='universal-cards-1'||id===STORY_RULES_CURRENT;}
 export function storyBattle(id:StoryRules,profile:PlayerProfile,run:RunState,seed:number):GameEngine{
- switch(id){case'pre-winter-b0e18cc8':return legacyBattle(profile,run,seed);case'winter-dominion-1':return winterBattle(profile,run,seed);case'universal-cards-1':return universalBattle(profile,run,seed);case STORY_RULES_CURRENT:return new CurrentEngine(currentEncounter(campaignForRun(run),run),campaignBattleContent(STORY_CONTENT,profile,run,DECK_RULES),seed);default:throw Error('Unknown Story rules');}
+ switch(id){case'pre-winter-b0e18cc8':return legacyBattle(profile,run,seed);case'winter-dominion-1':return winterBattle(profile,run,seed);case'universal-cards-1':return universalBattle(profile,run,seed);case'arcane-power-1':return powerBattle(profile,run,seed);case STORY_RULES_CURRENT:return new CurrentEngine(currentEncounter(campaignForRun(run),run),campaignBattleContent(STORY_CONTENT,profile,run,DECK_RULES),seed);default:throw Error('Unknown Story rules');}
 }
-export function storyDeck(id:StoryRules,profile:PlayerProfile,run:RunState){switch(id){case'pre-winter-b0e18cc8':return legacyDeck(profile,run);case'winter-dominion-1':return winterDeck(profile,run);case'universal-cards-1':return universalDeck(profile,run);case STORY_RULES_CURRENT:return loadoutDeck(profile,loadoutFor(profile,run.heroId,STORY_CONTENT),STORY_CONTENT,DECK_RULES).cards;default:throw Error('Unknown Story rules');}}
-export function storyVerify(id:StoryRules,profile:PlayerProfile,run:RunState,proof:unknown){switch(id){case'pre-winter-b0e18cc8':return legacyVerify(profile,run,proof);case'winter-dominion-1':return winterVerify(profile,run,proof);case'universal-cards-1':return universalVerify(profile,run,proof);case STORY_RULES_CURRENT:return verifyVictory(campaignForRun(run),STORY_CONTENT,profile,run,proof,DECK_RULES);default:throw Error('Unknown Story rules');}}
-export function storySettle(id:StoryRules,profile:PlayerProfile,run:RunState,currentRewardContent:GameContent=STORY_CONTENT){switch(id){case'pre-winter-b0e18cc8':return legacySettle(profile,run,run.currentEncounterId);case'winter-dominion-1':return winterSettle(profile,run,run.currentEncounterId);case'universal-cards-1':return universalSettle(profile,run,run.currentEncounterId,currentRewardContent);case STORY_RULES_CURRENT:return settleVictory(campaignForRun(run),currentRewardContent,profile,run,run.currentEncounterId,DECK_RULES);default:throw Error('Unknown Story rules');}}
+export function storyDeck(id:StoryRules,profile:PlayerProfile,run:RunState){switch(id){case'pre-winter-b0e18cc8':return legacyDeck(profile,run);case'winter-dominion-1':return winterDeck(profile,run);case'universal-cards-1':return universalDeck(profile,run);case'arcane-power-1':return powerDeck(profile,run);case STORY_RULES_CURRENT:return loadoutDeck(profile,loadoutFor(profile,run.heroId,STORY_CONTENT),STORY_CONTENT,DECK_RULES).cards;default:throw Error('Unknown Story rules');}}
+export function storyVerify(id:StoryRules,profile:PlayerProfile,run:RunState,proof:unknown){switch(id){case'pre-winter-b0e18cc8':return legacyVerify(profile,run,proof);case'winter-dominion-1':return winterVerify(profile,run,proof);case'universal-cards-1':return universalVerify(profile,run,proof);case'arcane-power-1':return powerVerify(profile,run,proof);case STORY_RULES_CURRENT:return verifyVictory(campaignForRun(run),STORY_CONTENT,profile,run,proof,DECK_RULES);default:throw Error('Unknown Story rules');}}
+export function storySettle(id:StoryRules,profile:PlayerProfile,run:RunState,currentRewardContent:GameContent=STORY_CONTENT){switch(id){case'pre-winter-b0e18cc8':return legacySettle(profile,run,run.currentEncounterId);case'winter-dominion-1':return winterSettle(profile,run,run.currentEncounterId);case'universal-cards-1':return universalSettle(profile,run,run.currentEncounterId,currentRewardContent);case'arcane-power-1':return powerSettle(profile,run,run.currentEncounterId,currentRewardContent);case STORY_RULES_CURRENT:return settleVictory(campaignForRun(run),currentRewardContent,profile,run,run.currentEncounterId,DECK_RULES);default:throw Error('Unknown Story rules');}}
 export function storyCanonicalProof(id:StoryRules,value:unknown):string|null{
- if(id==='pre-winter-b0e18cc8')return legacyCanonicalProof(value);if(id==='winter-dominion-1')return winterCanonicalProof(value);if(id!=='universal-cards-1'&&id!==STORY_RULES_CURRENT)throw Error('Unknown Story rules');
+ if(id==='arcane-power-1')return powerCanonicalProof(value);if(id==='pre-winter-b0e18cc8')return legacyCanonicalProof(value);if(id==='winter-dominion-1')return winterCanonicalProof(value);if(id!=='universal-cards-1'&&id!==STORY_RULES_CURRENT)throw Error('Unknown Story rules');
  return universalCanonicalProof(value);
 }

@@ -454,7 +454,7 @@ export function HandBar({ state, engine, audioBattleId, battleReady=true }: { st
             return (
               <CardView
                 key={card.uid}
-                presentationHidden={!silence.active && drawVisual.queue.some(t=>t.uid===card.uid && !(t.key===drawVisual.current?.key && (drawVisual.phase==='settled'||drawVisual.phase==='shuffling')))}
+                presentationHidden={!silence.active && drawVisual.queue.some(t=>t.uid===card.uid && !(t.key===drawVisual.current?.key && drawVisual.phase==='settled'))}
                 uid={card.uid}
                 suppressTooltip={!!rails.preview}
                 def={def}

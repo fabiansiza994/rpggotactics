@@ -1,3 +1,4 @@
+import {IncarnationTrail} from './IncarnationTrail';
 import {ArcanePowerAura} from './ArcanePowerAura';
 import { MISSING_UNIT_ART } from '../assets/missingUnitArt';
 import {FrozenBreathView,breathesInCold} from './FrozenBreathView';
@@ -107,6 +108,7 @@ export class UnitView {
   private coldBreath:FrozenBreathView;
   private coldWorld=false;
   setFrozenWorld(active:boolean):void {this.coldWorld=active;}
+  private incarnationTrail?:IncarnationTrail;
   private readonly glacierClaw=new GlacierClawView();
   beginGlacierClaw():void {this.glacierClaw.enter();}
   releaseGlacierClaw(fire:boolean):void {this.glacierClaw.release(fire);}
@@ -574,7 +576,8 @@ export class UnitView {
     this.drawHealth();
     this.conditionFx.advance(this.clock, reduced);
     this.legendaryFx.advance(ms,this.clock,reduced);
-    this.powerAura.advance(ms,reduced);
+    this.powerAura.advance(ms,reduced,moving);
+    this.incarnationTrail?.tick(ms,reduced,moving,this.root.x,this.root.y,this.root.scale.x,this.root.scale.y);
     this.glacierClaw.advance(ms,reduced);
     this.shieldBarrier.advance(ms,reduced);
     this.clock += ms;
@@ -674,9 +677,12 @@ export class UnitView {
     this.veilPhase=phaseName;
     this.coldBreath.sync(this.coldWorld&&breathesInCold(this.defId)&&unit.hp>0,unit.statuses.some(s=>s.id==='PERMAFROST'));
     this.conditionFx.update(unit, phaseName);
-    this.legendaryFx.update(unit);
+    const incarnation=unit.hp>0&&unit.defId==='mage'&&unit.statuses.some(s=>s.id==='THUNDER_INCARNATION'&&s.turnsLeft>0);
+    this.legendaryFx.update(unit,incarnation);
+    if(incarnation&&!this.incarnationTrail){this.incarnationTrail=new IncarnationTrail();this.root.addChildAt(this.incarnationTrail,0);}
+    this.incarnationTrail?.sync(incarnation);
     const thunder=unit.statuses.some(s=>['STORM_AVATAR','OVERCHARGED','ELECTRIC_FRENZY','THUNDER_INCARNATION'].includes(s.id));
-    this.powerAura.sync(unit.hp>0&&power===5,thunder?0x85dcff:0xc0a5ff,unit.defId==='mage',this.height,this.powerSeed);
+    this.powerAura.sync(unit.hp>0&&(power===5||incarnation),thunder?0x85dcff:0xc0a5ff,unit.defId==='mage',this.height,this.powerSeed,incarnation?2.2:1);
     this.shieldBarrier.sync(unit.shield,unit.shieldMaterial);
     const claw=unit.statuses.find(s=>s.id==='GLACIER_CLAW');this.glacierClaw.sync(!!claw,!!claw?.power);
     if(this.defId==='pact_golem')this.aura.visible=unit.hp>0;
@@ -915,6 +921,7 @@ export class UnitView {
   }
 
   destroy(): void {
+    this.incarnationTrail?.destroy();
     this.powerAura.destroy();
     this.glacierClaw.destroy();
     this.shieldBarrier.destroy();

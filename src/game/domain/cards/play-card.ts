@@ -232,6 +232,7 @@ export function playCard(ctx: RuleContext, cardUid: string, target: Pos | null, 
       player.searchBlockedCardIds=[...new Set([...(player.searchBlockedCardIds??[]),def.deckSearch.targetCardId])];
     }
     player.hand.push(found);
+    ctx.emit({type:'CARD_TRANSFERRED',ownerId:player.heroId,from:'DECK',to:'HAND',cardUid:found.uid,cardId:found.cardId});
     ctx.emit({type:'CARD_DRAWN',cardUid:found.uid,cardId:found.cardId});
   }
   if (fromDiscard) {

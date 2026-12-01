@@ -31,7 +31,7 @@ export function OpponentHand({count,opponentId}:{count:number;opponentId:string}
         card.className='card card-activation';image.src=STANDARD_CARD_BACK;image.alt='';image.draggable=false;card.appendChild(image);layer.appendChild(card);
         const remove=()=>{clearTimeout(timer);layer.remove();cleanups.delete(remove)};const timer=setTimeout(remove,reduced?240:460);layer.addEventListener('animationend',e=>{if(e.target===layer)remove()});cleanups.add(remove);battle.appendChild(layer);
       }
-      if(after>before){clearTimeout(arrivalTimer);setArrival({from:before,to:after});arrivalTimer=setTimeout(()=>setArrival(null),260)}
+      if(after>before&&motions.some(m=>m==='draw'||m==='trade-in')){clearTimeout(arrivalTimer);setArrival({from:before,to:after});arrivalTimer=setTimeout(()=>setArrival(null),260)}
     });
     return()=>{off();clearTimeout(arrivalTimer);for(const stop of [...cleanups])stop();seen.clear()};
   },[opponentId]);

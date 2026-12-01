@@ -1,3 +1,4 @@
+import {publicDeckActivity} from '../domain/cards/deck-activity';
 import type { GameState, PlayerState } from '../domain/state';
 import type { GameContent } from '../domain/content';
 import type { GameEvent } from '../domain/events';
@@ -497,6 +498,6 @@ export function teamEvents(state: GameState, seat: number, events: readonly Game
         ? { type: e.type, casterId: e.casterId, altarSize: e.altarSize, energyCost: e.energyCost }
         : e.type === 'RITUAL_PIECE_RELEASED' && !friendly.has(e.casterId)
           ? { type: e.type, casterId: e.casterId, altarSize: e.altarSize }
-          : e,
+          : publicDeckActivity(e,friendly),
     );
 }

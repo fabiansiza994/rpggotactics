@@ -1,3 +1,5 @@
+import {incarnationContent} from '../domain/combat/incarnation-state';
+import {publicDeckActivity} from '../domain/cards/deck-activity';
 import {clearTurtleHobble} from '../domain/statuses/turtle-bite';
 import {pruneLifeFeathers} from '../domain/combat/raven';
 import {pruneBloodTrails} from '../domain/combat/blood-trail';
@@ -158,6 +160,7 @@ export function applyDuel(
   command: Command,
   content: GameContent = DEFAULT_CONTENT,
 ): { state: GameState; events: GameEvent[] } {
+  content=incarnationContent(state,content);
   const draft = structuredClone(state),
     events: GameEvent[] = [];
   const result = executeCommand(
@@ -253,6 +256,6 @@ export function duelEvents(state: GameState, seat: 0 | 1, events: readonly GameE
           { type: e.type, casterId: e.casterId, altarSize: e.altarSize, energyCost: e.energyCost }
         : e.type === 'RITUAL_PIECE_RELEASED' && e.casterId !== own
           ? { type: e.type, casterId: e.casterId, altarSize: e.altarSize }
-          : e,
+          : publicDeckActivity(e,new Set(own?[own]:[])),
     );
 }

@@ -27,10 +27,10 @@ export class LegendaryStatusView extends Container {
  }
  private readonly layers:ReturnType<LegendaryStatusView['createLayer']>[]=[];
  constructor(){super();this.eventMode='none';for(const id of ['ARCANE_INVERSION','THUNDER_INCARNATION'] as StatusId[])this.layers.push(this.createLayer(id));}
- update(unit:Unit):void {
+ update(unit:Unit,replaceThunder=false):void {
   for(const status of unit.statuses)if(LEGENDARY_VISUALS[status.id]&&!this.layers.some(l=>l.id===status.id))this.layers.push(this.createLayer(status.id));
   for(const l of this.layers){
-   const s=unit.hp>0?unit.statuses.find(s=>s.id===l.id):undefined;
+   const s=unit.hp>0&&!(replaceThunder&&l.id==='THUNDER_INCARNATION')?unit.statuses.find(s=>s.id===l.id):undefined;
    const signature=s?JSON.stringify([s.lastTriggerTurn,s.triggerCount,s.stepUsed]):'';
    if(l.seen && s && signature!==l.signature)l.pulse=350;
    if(l.turns && !s)l.fade=350;

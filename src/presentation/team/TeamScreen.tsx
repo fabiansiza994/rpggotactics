@@ -121,7 +121,7 @@ export function TeamScreen({ onExit }: { onExit(): void }) {
       log: next.events.filter((e) => e.type === 'CARD_PLAYED' || e.type === 'UNIT_DAMAGED').map((e, i) => ({ id: next.version * 100 + i, text: describeEvent(e, state)?.text ?? e.type, tone: 'info' })),
     });
     if (fresh && next.events.length) presentationBus.publish(next.events, state, { key: `team:${next.matchId}:${next.version}`, live, before: previous ?? undefined });
-    if(fresh&&next.events.some(e=>e.type==='CARD_PLAYED'&&e.cardId==='winter_call'&&e.casterId===state.player.heroId))drawRitual.enqueue(classifyDraws({events:next.events,state,previous,content:TEAM_CONTENT,online:true,live,revision:`team:${next.matchId}:${next.version}`}));
+    if(fresh)drawRitual.enqueue(classifyDraws({events:next.events,state,previous,content:TEAM_CONTENT,online:true,live,revision:`team:${next.matchId}:${next.version}`}));
   }
   function send(command: Command) {
     drawRitual.complete();

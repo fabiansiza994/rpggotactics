@@ -120,6 +120,7 @@ export function createBattle(
   const waveEnemies = scenario.waves.reduce((n, w) => n + w.enemies.length, 0);
   const state: GameState = {
     ...(content.arcanePowerRules===1?{arcanePowerRules:1 as const}:{}),
+    ...(content.thunderIncarnationRules===2?{thunderIncarnationRules:2 as const}:{}),
     scenarioId: scenario.id,
     round: 1,
     phase: 'PLAYER',

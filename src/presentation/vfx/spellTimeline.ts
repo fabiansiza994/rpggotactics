@@ -6,7 +6,7 @@ import { resolutionTiming } from './resolutionProfiles';
 import { TURN } from '../motion/tokens.ts';
 import { isArrowVisual, specialArrow } from '../assets/archerHuntVisuals';
 
-export type CueKind = 'arcaneReveal' | 'ritualCircle' | 'cast' | 'projectile' | 'spellImpact' | 'move' | 'event' | 'reactionPrepare' | 'attackImpact' | 'commit';
+export type CueKind = 'incarnationCharge' | 'arcaneReveal' | 'ritualCircle' | 'cast' | 'projectile' | 'spellImpact' | 'move' | 'event' | 'reactionPrepare' | 'attackImpact' | 'commit';
 export interface VisualCue {
   at: number;
   kind: CueKind;
@@ -199,6 +199,8 @@ export function compileTimeline(
       add(cursor, 'event', event, duration);
       cursor += duration;
       effectAt = cursor;
+    } else if(event.type==='THUNDER_PROXIMITY'){
+      add(cursor,'incarnationCharge',event,reduced?0:180);cursor+=reduced?0:180;add(cursor,'event',event,reduced?80:250);cursor+=reduced?80:250;effectAt=cursor;
     } else if (event.type === 'TURN_STARTED') {
       // Turn banner: nothing acts (and the player gets no input) until it has been read.
       cursor = Math.max(cursor, effectAt, recoveryUntil);
