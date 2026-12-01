@@ -114,6 +114,7 @@ export type GameEvent =
   /** A Única card (Ultra) resolved and left the battle for good. Public: the card was played face up. */
   | { type: 'CARD_BANISHED'; cardUid: string; cardId: string }
   | { type: 'DECK_RESHUFFLED'; cardCount: number }
+  | {type:'RESONANCE_BUILT';ownerId:string;corner:number;pos:Pos;active:boolean}
   | { type: 'THUNDER_PROXIMITY'; unitId: string; from: Pos; targets: {unitId:string;pos:Pos}[] }
   | { type: 'CARD_TRANSFERRED'; ownerId: string; from: 'DECK' | 'HAND' | 'DISCARD'; to: 'DECK' | 'HAND' | 'DISCARD' | 'FIELD'; cardUid?: string; cardId?: string; target?: Pos }
   | { type: 'DECK_SHUFFLED'; ownerId: string }

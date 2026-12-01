@@ -1,8 +1,9 @@
+import {resonanceFraming} from './resonanceFraming';
+import {ResonanceNetworkView} from './ResonanceNetworkView';
 import {arcanePower,powerEnabled} from '../../game/domain/combat/arcane-power';
 import { pixelBanks } from '../vfx/premium2Recipes';
 import {battleRasterOptions} from './battleRasterOptions';
 import {winterOnsetActive} from '../../game/domain/combat/winter-onset';
-import {fitBattlefield} from '../responsive/battleFit';
 import {ManualCamera} from './ManualCamera';
 import {StormOrbView} from './StormOrbView';
 import {drawStormOrbs} from './glyphOverlay';
@@ -169,6 +170,10 @@ export class BattleCanvas {
   private cameraGesture=false;
   private cameraGestureUntil=0;
   private cameraInputCleanup: (()=>void)|null=null;
+  setCameraZoom(value:number):void {
+    if(!this.ready)return;
+    this.manualCamera.setZoom(value);this.layout();
+  }
   cameraControl(action:'left'|'right'|'reset'|'out'|'in'):void {
     if(!this.ready || !window.matchMedia('(min-width:900px) and (min-height:600px)').matches)return;
     if(this.director.busy || this.sections.busy || this.mechanisms.busy)return;
@@ -178,7 +183,7 @@ export class BattleCanvas {
   private installCameraInput():void {
     const canvas=this.app.canvas,points=new Map<number,{x:number;y:number}>();
     let previousDistance=0,last:{x:number;y:number}|null=null;
-    const enabled=()=>window.matchMedia('(min-width:900px) and (min-height:600px)').matches;
+    const enabled=()=>true; // Shared camera gestures on touch and desktop; HUD never enters this canvas pipeline.
     const wheel=(e:WheelEvent)=>{if(!enabled())return;e.preventDefault();this.manualCamera.magnify(Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.0025));this.layout();};
     const down=(e:PointerEvent)=>{
       if(!enabled())return;
@@ -290,6 +295,7 @@ export class BattleCanvas {
     depth: (point) => this.proj.depthAtPoint(point),
     boardTop: () => this.proj.surfaceBounds.top,
   };
+  private readonly resonance = new ResonanceNetworkView(this.geometry);
   private readonly targetingPreview = new ElementalTargetingPreview(this.geometry);
   private readonly environment = new EnvironmentEffects(this.actorLayer, this.groundFxLayer, this.geometry);
   private readonly ambience = new EncounterAmbience(this.environment);
@@ -335,6 +341,7 @@ export class BattleCanvas {
     this.director.tick(Math.min(elapsed, 100));
     this.arcaneView?.tick();
     this.groundParticles.tick(elapsed,this.effects.reduced);
+    this.resonance.tick(elapsed,this.effects.reduced);
     if (this.projectionPending && !this.director.busy) {
       this.projectionPending = false;
       this.layout();
@@ -625,12 +632,14 @@ export class BattleCanvas {
       this.overlayLayer,
       this.stormOrbs,
       this.groundFxLayer,
+      this.resonance.root,
       this.actorLayer,
       this.ambience.foreground,
       this.templeEnvironment.foreground,
       this.chromeLayer,
       this.annotationLayer,
       this.vfxLayer,
+      this.resonance.overlay,
     );
     for (const layer of [
       this.platformLayer,
@@ -724,6 +733,8 @@ export class BattleCanvas {
       this.obstacles.clear();
       this.app.destroy(true, { children: true });
     }
+    this.host?.parentElement?.classList.remove('has-resonance-network');
+    this.resonance.destroy();
     this.arcaneView?.destroy();this.arcaneView=null;
     this.surfaceTexture?.destroy(true);
     this.surfaceTexture = null;
@@ -842,14 +853,15 @@ export class BattleCanvas {
 
   /** World bounds that must stay on screen: rim, front props and back-row headroom. */
   private stableDesktopHeadroom: number | null = null;
+  private resonanceFramed=0;
   private framingBounds() {
     const p = this.proj;
     const half = p.frontWidth / 2 + Math.abs(p.oblique)*p.height/2 + TILE * (this.portraitQuery.matches ? .25 : window.matchMedia('(min-width:900px) and (min-height:600px)').matches ? 0 : 1.05);
     const frame = this.host
       ? parseFloat(getComputedStyle(this.host).getPropertyValue('--battle-front-frame'))
       : NaN;
-    // Mobile spends its height on playable tiles; the decorative platform may extend below them.
-    return {
+    // Preserve legacy framing when no network is present.
+    const base = {
       left: -half,
       right: half,
       top: !this.portraitQuery.matches && window.matchMedia('(min-width:900px) and (min-height:600px)').matches
@@ -865,6 +877,8 @@ export class BattleCanvas {
       }) : [])),
       bottom: p.height + (Number.isFinite(frame) ? frame : 64),
     };
+    const network=resonanceFraming(this.vm?.state,this.geometry);
+    return network?{left:Math.min(base.left,network.left),right:Math.max(base.right,network.right),top:Math.min(base.top,network.top),bottom:Math.max(base.bottom,network.bottom)}:base;
   }
 
   private layout(): void {
@@ -878,9 +892,10 @@ export class BattleCanvas {
     // Notices use the existing compact zone row; never shrink the arena for an empty overlay.
     const topInset=this.host?parseFloat(getComputedStyle(this.host).getPropertyValue('--battle-top-inset'))||0:0;
     const framedHeight = Math.max(1, height - this.bleed()-topInset);
-    const fit = window.matchMedia('(min-width:900px) and (min-height:600px)').matches ? this.manualCamera.frame(width, framedHeight, bounds, PADDING) : fitBattlefield(width,framedHeight,bounds,PADDING);
+    const fit = this.manualCamera.frame(width, framedHeight, bounds, PADDING);
     // DOM controls retain their own sizes. Only the shared projected world fits this viewport.
     this.world.scale.set(fit.scale);
+    this.resonance.setWorldScale(fit.scale);
     for (const view of this.units.values()) view.setStatusScale(1 / fit.scale);
     this.mechanisms.setLabelScale(1 / fit.scale);
     fit.y+=topInset;
@@ -953,6 +968,9 @@ export class BattleCanvas {
   }
 
   private draw(vm: BoardViewModel): void {
+    this.resonance.sync(vm.state);
+    const hasResonance=Object.values(vm.state.resonanceNetworks??{}).filter(n=>n.towers.length>0).length;
+    if(hasResonance!==this.resonanceFramed){this.resonanceFramed=hasResonance;this.host?.parentElement?.classList.toggle('has-resonance-network',hasResonance>0);this.layout();}
     const hero=vm.state.units.find(u=>u.id===vm.heroId);
     const settings=readImmersion(),finished=this.immersionFinished||!!vm.state.outcome||!hero;
     const immersion=finished?EMPTY_ATMOSPHERE:atmosphereView(vm.state,vm.heroId);

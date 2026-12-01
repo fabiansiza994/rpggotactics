@@ -1,3 +1,4 @@
+import {RESONANCE_TOWER} from './resonance-tower';
 import { DARK_LIGHT_CARDS } from './dark-light';
 import {MARKET_BOX_ULTRAS,MARKET_SEARCHERS} from './market-box-cards';
 import {withWorldUpgrade} from './antarctic-upgrades';
@@ -506,7 +507,7 @@ list.push({
   targeting: {type:'SELF'}, effects: [], presentation: {visualKey:'pack_call',element:'ARCANE'},
 });
 
-list.push(...MARKET_BOX_ULTRAS,...MARKET_SEARCHERS, ...DARK_LIGHT_CARDS);
+list.push(RESONANCE_TOWER,...MARKET_BOX_ULTRAS,...MARKET_SEARCHERS, ...DARK_LIGHT_CARDS);
 export const CARDS: Readonly<Record<string, CardDefinition>> = Object.fromEntries(
   list.map((c) => [c.id, withWorldUpgrade(c.id==='absolute_zero'?{...c,rarity:'ULTRA',maxCopies:3,commercialUltra:true}:c)]),
 );

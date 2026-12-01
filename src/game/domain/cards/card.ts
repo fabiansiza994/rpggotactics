@@ -169,6 +169,7 @@ export interface EffectBonus {
 }
 
 export type EffectDef =
+  | {type:'BUILD_RESONANCE'}
   | {type:'ICE_WALK';duration:number}
   | {type:'ICE_LINE';duration:number;slideSteps?:number}
   | {type:'SHATTER_ICE';energy?:number}

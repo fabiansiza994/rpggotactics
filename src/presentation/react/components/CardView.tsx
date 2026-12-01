@@ -78,6 +78,7 @@ export function CardView({
   uid,
   effectiveCost = def.cost,
 }: Props) {
+  const categoryLabel=def.id==='resonance_tower'?'Construcción arcana':CATEGORY_LABEL[def.category];
   const inspectRef = useRef(onLongInspect);
   useEffect(() => { inspectRef.current = onLongInspect; }, [onLongInspect]);
   const holdRef = useRef<ReturnType<typeof cardHold> | null>(null);
@@ -167,7 +168,7 @@ export function CardView({
         className="card-select-surface"
         disabled={disabled}
         aria-pressed={selected}
-        aria-label={`${def.name}; ${def.heroId ? '' : 'Neutral; '} coste ${effectiveCost}; ${CATEGORY_LABEL[def.category]} · ${rangeText(def)}; ${def.rulesText}`}
+        aria-label={`${def.name}; ${def.heroId ? '' : 'Neutral; '} coste ${def.id==='resonance_tower'?'toda la energía y movimiento restantes':effectiveCost}; ${categoryLabel} · ${rangeText(def)}; ${def.rulesText}`}
         aria-description={responseRole === 'discard' ? 'Seleccionar esta carta como descarte para Sello del Silencio' : responseRole === 'seal' || responseRole === 'chosen' ? 'Seleccionar esta copia de Sello del Silencio para responder' : block ? `No se puede jugar: ${block.detail}` : undefined}
       />
       {block && !block.quiet && (
@@ -195,7 +196,7 @@ export function CardView({
         </button>
       )}
       <span className="card-selection-aura" aria-hidden="true" />
-      <span className="card-cost" data-discounted={effectiveCost < def.cost || undefined} title={effectiveCost < def.cost ? `Coste original ${def.cost} · descuento activo` : undefined}>{effectiveCost}</span>
+      <span className="card-cost" data-discounted={effectiveCost < def.cost || undefined} title={def.id==='resonance_tower'?'Consume toda la energía y movimiento restantes':effectiveCost < def.cost ? `Coste original ${def.cost} · descuento activo` : undefined}>{def.id==='resonance_tower'?'*':effectiveCost}</span>
       <span className="card-class-icon" aria-hidden="true">
         {def.ritualPiece ? (
           <RitualGlyph
@@ -224,11 +225,11 @@ export function CardView({
       <span className="card-details">
         <span className="card-meta">
           <GameIcon name={targetIcon[def.targeting.type]} />
-          {CATEGORY_LABEL[def.category]} · {rangeText(def)}
+          {categoryLabel} · {rangeText(def)}
         </span>
-        <span className="card-category">{CATEGORY_LABEL[def.category]}</span>
-        <span className="card-quick-meta" title={`${CATEGORY_LABEL[def.category]} · ${rangeText(def)}`}>
-          <GameIcon name={CATEGORY_ICON[def.category]}/><span className="hand-role">{CATEGORY_LABEL[def.category]} · </span>{{SELF:'Tú',UNIT:'Unidad',TILE:'Casilla',LINE:'Línea',CROSS:'Cruz',AREA:'Área',CHARGE:'Carga',STEP:'Paso'}[def.targeting.type]}{'range' in def.targeting ? ` ${def.targeting.range}` : ''}
+        <span className="card-category">{categoryLabel}</span>
+        <span className="card-quick-meta" title={`${categoryLabel} · ${rangeText(def)}`}>
+          <GameIcon name={CATEGORY_ICON[def.category]}/><span className="hand-role">{categoryLabel} · </span>{{SELF:'Tú',UNIT:'Unidad',TILE:'Casilla',LINE:'Línea',CROSS:'Cruz',AREA:'Área',CHARGE:'Carga',STEP:'Paso'}[def.targeting.type]}{'range' in def.targeting ? ` ${def.targeting.range}` : ''}
         </span>
         <CardPattern targeting={def.targeting} />
       </span>

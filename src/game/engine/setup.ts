@@ -121,6 +121,7 @@ export function createBattle(
   const state: GameState = {
     ...(content.arcanePowerRules===1?{arcanePowerRules:1 as const}:{}),
     ...(content.thunderIncarnationRules===2?{thunderIncarnationRules:2 as const}:{}),
+    ...(content.resonanceRules===1?{resonanceRules:1 as const}:{}),
     scenarioId: scenario.id,
     round: 1,
     phase: 'PLAYER',

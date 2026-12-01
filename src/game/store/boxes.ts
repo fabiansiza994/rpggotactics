@@ -42,6 +42,12 @@ export function createBoxStock(
     if(stock.shatter_ice!<1||stock.frost_mantle!<1||boxTotal(stock)!==80)throw Error('Invalid Antarctic allocation');
     return stock;
   }
+  if(target===80&&cards.some(c=>c.id==='resonance_tower')){
+    const rest=cards.filter(c=>c.id!=='resonance_tower'),stock=createBoxStock(rest,target);
+    const donor=rest.filter(c=>rarityOf(c)==='COMMON'&&stock[c.id]!>1).sort((a,b)=>stock[b.id]!-stock[a.id]!||a.id.localeCompare(b.id))[0];
+    if(!donor)throw Error('Resonance box requires a common replacement slot');
+    stock[donor.id]!--;stock.resonance_tower=1;return stock;
+  }
   const sorted = [...cards].sort((a, b) => a.id.localeCompare(b.id)),
     stock: BoxStock = Object.fromEntries(sorted.map((c) => [c.id, 1]));
   const weight = { COMMON: 8, UNCOMMON: 5, RARE: 2, LEGENDARY: 1, ULTRA: 0 };

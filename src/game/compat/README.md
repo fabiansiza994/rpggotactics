@@ -29,3 +29,11 @@ After0035, retain the fence, cohort and current Winter server. Use the compatibl
 `power-273ee27c.js` freezes the productive Power engine at273ee27c889fffb8b8bff260eaa25a6807195baf. Rebuild with `node tools/build-power-campaign-legacy.mjs` (existing server dependencies required). The entry file contains only campaign construction, verification, deck selection, settlement and canonical proof parsing; no authentication/database adapters. Existing pre-Winter/Winter/Universal archives are untouched.
 
 The new snapshot marker `thunderIncarnationRules:2` gates Blessing and proximity damage. Absent markers retain old combat behavior; Story admissions for `arcane-power-1` use the frozen Power engine.0044 is a local preparation only and must use the existing maintenance/fence procedure if a later publication is authorized. Never reinterpret admitted encounters or remove historical registry rows.
+
+## Thunder Incarnation2 → Resonance Tower1 (local)
+
+`incarnation-814ad219.js` freezes the exact published 814ad21915b923848aa3ae975d162aeb1ca32adf Story engine. Rebuild using `node tools/build-incarnation-campaign-legacy.mjs`; the corresponding entry and declarations are alongside the archive. Existing archives are unchanged.
+
+`resonanceRules:1` opts new battles into exterior, non-colliding networks. An absent marker never enables construction or its bonus. Previously admitted `thunder-incarnation-2` Story encounters use the frozen engine. Local migration0045 registers only the new Story identifier through the existing phase fence; it must not be applied until a separate controlled release is authorized. Retain the compatible Worker/client and historical registry rows for recovery.
+
+Thunder box v3 has exactly one Tower in80 slots, replacing one Conductive Mark common slot. Existing persisted boxes/receipts keep their own revision and stock until the existing voluntary reset adopts a new box; no retroactive ownership grants or automatic stock rewrite.

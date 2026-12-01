@@ -1,3 +1,4 @@
+import { summonAttackRange } from '../domain/summons/attack-range';
 import { computeReachable } from "../domain/board/pathfinding";
 import { hasLineOfSight } from "../domain/board/line-of-sight";
 import { terrainDefAt } from "../domain/board/occupancy";
@@ -304,7 +305,7 @@ function evaluate(
   for (const u of s.units.filter((u) => u.faction !== ownFaction)) {
     if (isActionPrevented(ctx, u)) continue;
     const def = u.kind === "SUMMON" ? content.summons?.[u.defId] : undefined;
-    const range = def?.attackRange ?? 1;
+    const range = def ? summonAttackRange(s, u, def) : 1;
     if (
       manhattan(hero.pos, u.pos) <= range &&
       hasLineOfSight(ctx, u.pos, hero.pos)

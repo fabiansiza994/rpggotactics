@@ -15,9 +15,9 @@ import { manhattan } from '../core/position';
  *   target SMOKE_SCREEN  → −incomingDamageReduction from a hostile attacker (may reach 0)
  *   ally aura next to it → the same reduction, never added to a status one (biggest wins)
  */
-export function attackDamage(ctx: RuleContext, attacker: Unit | undefined, target: Unit, amount: number, includedBuffs = 0): number {
+export function attackDamage(ctx: RuleContext, attacker: Unit | undefined, target: Unit, amount: number, includedBuffs = 0, uncappedBonus = 0): number {
   if (amount <= 0) return amount;
-  let out = amount;
+  let out = amount + uncappedBonus;
   if (attacker && areHostile(attacker, target)) {
     const outgoing = attacker.statuses.reduce((n, s) => n + (ctx.content.statuses[s.id]?.outgoingDamageBonus ?? 0), 0);
     out += cappedAttackBuffs(ctx.state,includedBuffs + outgoing) - includedBuffs;

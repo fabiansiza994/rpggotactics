@@ -8,7 +8,8 @@ export class ManualCamera {
   pan={x:0,y:0};
   reset(){this.renderedZoom=1;this.zoom=1;this.turn=0;this.pan={x:0,y:0};}
   rotate(direction:number){this.turn=((this.turn+direction+4)%4) as 0|1|2|3;this.pan={x:0,y:0};}
-  magnify(factor:number){this.zoom=Math.max(1,Math.min(2.8,this.zoom*factor));if(this.zoom===1)this.pan={x:0,y:0};}
+  setZoom(value:number){if(!Number.isFinite(value))return;this.zoom=Math.max(1,Math.min(2.8,value));if(this.zoom===1)this.pan={x:0,y:0};}
+  magnify(factor:number){this.setZoom(this.zoom*factor);}
   tick(ms:number,reduced:boolean):boolean {
     if(Math.abs(this.zoom-this.renderedZoom)<.001){this.renderedZoom=this.zoom;return false;}
     this.renderedZoom=reduced?this.zoom:this.renderedZoom+(this.zoom-this.renderedZoom)*(1-Math.exp(-ms/65));return true;

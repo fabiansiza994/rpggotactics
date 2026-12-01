@@ -66,7 +66,7 @@ export function BattlePileBank({
       data-pile-owner={publicZone?.heroId??(opponent?state.units.find(u=>u.kind==='HERO'&&u.id!==state.player.heroId)?.id:state.player.heroId)}
       aria-label={`Zonas de ${who}`}
     >
-      <span className="battle-pile-owner"><span>{who}</span><ArcanePowerHud state={state} content={content} heroId={publicZone?.heroId??(opponent?state.units.find(u=>u.kind==='HERO'&&u.id!==state.player.heroId)?.id??'':state.player.heroId)}/></span>
+      <span className="battle-pile-owner"><span>{who}</span><ArcanePowerHud state={state} content={content} heroId={publicZone?.heroId??(opponent?state.units.find(u=>u.kind==='HERO'&&u.id!==state.player.heroId)?.id??'':state.player.heroId)}/>{state.resonanceRules===1&&<span className="resonance-progress" aria-label="Red de Resonancia">{state.resonanceNetworks?.[publicZone?.heroId??(opponent?state.units.find(u=>u.kind==='HERO'&&u.id!==state.player.heroId)?.id??'':state.player.heroId)]?.active?'Red activa +2':`Torres ${state.resonanceNetworks?.[publicZone?.heroId??(opponent?state.units.find(u=>u.kind==='HERO'&&u.id!==state.player.heroId)?.id??'':state.player.heroId)]?.towers.length??0}/4`}</span>}</span>
       {!zone&&<button
         disabled={blocked}
         className="battle-pile battle-pile-deck"

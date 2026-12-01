@@ -1,3 +1,4 @@
+import { summonAttackRange } from './attack-range';
 import {freezeSpellGround} from '../cards/ice-terrain';
 import {beastsEnabled} from '../combat/beasts-release';
 import {applyTurtleBite} from '../statuses/turtle-bite';
@@ -294,7 +295,7 @@ export function actSummons(ctx: RuleContext, ownerId?: string, onlyUnitId?: stri
       const disposition = loyalReaper ? 'LOYAL' : betraying ? 'REBEL' : 'ALLY';
       if (unit.summon.reaperDisposition !== disposition) { unit.summon.reaperDisposition = disposition; ctx.emit({ type: 'REAPER_DISPOSITION', unitId: unit.id, ownerId: unit.summon.ownerId, disposition }); }
     }
-    const def=snowball?{...baseDef,damageType:'ICE' as const}:loyalReaper?{...baseDef,attackRange:2}:baseDef;
+    const def=snowball?{...baseDef,attackRange:summonAttackRange(ctx.state,unit,baseDef),damageType:'ICE' as const}:loyalReaper?{...baseDef,attackRange:2}:baseDef;
     const statusSum = (key: 'summonDamageBonus' | 'summonMoveBonus' | 'summonPreyDamageBonus') =>
       unit.statuses.reduce((n, s) => n + (ctx.content.statuses[s.id]?.[key] ?? 0), 0);
     // Llamado de la Manada: planning sees the longer reach; the walk itself is the real unit's.

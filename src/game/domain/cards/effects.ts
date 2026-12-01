@@ -1,3 +1,4 @@
+import {buildResonance,resonanceBonus} from '../combat/resonance';
 import {incarnationBlessing} from '../combat/incarnation-state';
 import { isTeammateUnit } from '../team/team-state';
 import { beginResurrection } from './resurrection';
@@ -59,6 +60,7 @@ export interface EffectContext {
   cardId?: string;
   cardUid?: string;
   sacrificeHp?: number;
+  resonanceRecipients?:Set<string>;
 }
 
 /** Units currently standing inside the resolved area that match the selector. */
@@ -185,6 +187,7 @@ const HANDLERS: { [K in EffectType]: Handler<K> } = {
     }
   },
   TRANSFORM: (e, fx) => transform(e.ctx, e.caster, fx.formId),
+  BUILD_RESONANCE:e=>{if(e.cardUid)buildResonance(e.ctx,e.cardUid);},
   DAMAGE: (e, fx) => {
     // Snapshot before the hit spends Guardia; later effects must not test the depleted shield.
     const highGuard = fx.fromCasterShield?.highGuard;
@@ -211,8 +214,10 @@ const HANDLERS: { [K in EffectType]: Handler<K> } = {
       const amount = base + bonusFor(e, fx.bonus, u) + electricalBonus + consumeElectricalTargetBonus(e, u, fx.electrical);
       if (fx.shieldBreak) breakShield(e.ctx, u, fx.shieldBreak, e.caster.id);
       if (guard > 0) breakShield(e.ctx, e.caster, fx.fromCasterShield!.consumeAll ? e.caster.shield : guard, e.caster.id);
+      const extra=fx.electrical&&!!e.cardId&&e.ctx.content.cards[e.cardId]?.category==='ATTACK'&&areHostile(e.caster,u)&&!e.resonanceRecipients?.has(u.id)?resonanceBonus(e.ctx.state,e.caster.id):0;
+      if(extra)(e.resonanceRecipients??=new Set()).add(u.id);
       const hpBefore = u.hp;
-      dealDamage(e.ctx, u, attackDamage(e.ctx, e.caster, u, amount, electricalBonus), e.caster.id, fx.damageType, fx.attackKind, fx.attackKind === 'RANGED' && e.directAttack ? 'DIRECT_RANGED' : e.directAttack, e.cardId&&e.ctx.content.cards[e.cardId]?.tags.some(t=>t.toLowerCase()==='fire')?'FIRE':undefined);
+      dealDamage(e.ctx, u, attackDamage(e.ctx, e.caster, u, amount, electricalBonus, extra), e.caster.id, fx.damageType, fx.attackKind, fx.attackKind === 'RANGED' && e.directAttack ? 'DIRECT_RANGED' : e.directAttack, e.cardId&&e.ctx.content.cards[e.cardId]?.tags.some(t=>t.toLowerCase()==='fire')?'FIRE':undefined);
       if (fx.drainHeal && u.hp < hpBefore && e.ctx.state.units.includes(e.caster)) healUnit(e.ctx,e.caster,fx.drainHeal+(e.caster.statuses.some(s=>s.id==='LIGHT_WORLD' && s.turnsLeft>0)?1:0),e.caster.id);
     }
     let from = first?.pos;
@@ -220,7 +225,9 @@ const HANDLERS: { [K in EffectType]: Handler<K> } = {
       if (!fx.rebound || !from || !e.ctx.state.units.includes(u) || !e.ctx.state.units.includes(e.caster)) return;
       e.ctx.emit({ type: 'ARROW_REBOUNDED', casterId: e.caster.id, fromPos: { ...from }, unitId: u.id, pos: { ...u.pos }, bounce: i + 1, ...(fx.electrical ? { element: 'THUNDER' as const } : {}) });
       from = u.pos;
-      dealDamage(e.ctx, u, attackDamage(e.ctx, e.caster, u, fx.rebound.amount + electricalBonus + consumeElectricalTargetBonus(e, u, fx.electrical), electricalBonus), e.caster.id, fx.damageType, fx.attackKind);
+      const extra=fx.electrical&&!!e.cardId&&e.ctx.content.cards[e.cardId]?.category==='ATTACK'&&areHostile(e.caster,u)&&!e.resonanceRecipients?.has(u.id)?resonanceBonus(e.ctx.state,e.caster.id):0;
+      if(extra)(e.resonanceRecipients??=new Set()).add(u.id);
+      dealDamage(e.ctx, u, attackDamage(e.ctx, e.caster, u, fx.rebound.amount + electricalBonus + consumeElectricalTargetBonus(e, u, fx.electrical), electricalBonus, extra), e.caster.id, fx.damageType, fx.attackKind);
     });
     if (guardReward && targets.length && e.ctx.state.units.includes(e.caster)) {
       // Exact original targets only; dead units are not pushed. No extra collision damage.

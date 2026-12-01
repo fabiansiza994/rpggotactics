@@ -1,3 +1,4 @@
+import {RESONANCE_CARD,resonanceBlock} from '../combat/resonance';
 import {validScorpionSacrifice} from './card-choice';
 import {iceSpellGround,freezeSpellGround} from './ice-terrain';
 import {hasLegalSilenceResponse} from './silence-eligibility';
@@ -43,6 +44,7 @@ export function checkPlayability(ctx: RuleContext, cardUid: string, prepaid = fa
   if (!caster || isActionPrevented(ctx, caster)) {
     return fail('CASTER_INCAPACITATED', 'The hero cannot act.') as Playability;
   }
+  if(def.id===RESONANCE_CARD){const reason=resonanceBlock(ctx.state,cardUid,prepaid);if(reason)return fail('INVALID_TARGET',reason) as Playability;}
   if (def.responseOnly) return fail('INVALID_TARGET', 'Esta carta solo se utiliza en una ventana de respuesta.') as Playability;
   if (def.effects.some(fx=>fx.type==='INSPECT_TOP' && (ctx.state.pileCounts?.deck ?? ctx.state.player.deck.length)<fx.count)) return fail('INVALID_TARGET','Necesitas al menos dos cartas en el mazo.') as Playability;
   const missingZone = missingRivalZone(ctx.state, def);
@@ -165,12 +167,13 @@ export function playCard(ctx: RuleContext, cardUid: string, target: Pos | null, 
   // Momentum payoff is decided now, from the authoritative state (never from the client).
   const empowered = !!def.empowered && (caster.momentum?.value ?? 0) >= def.empowered.momentum;
   // Pending discount decided from the authoritative state before payment; spent with the card.
-  const price = effectiveCost(ctx.content, caster, def);
+  const price = def.id===RESONANCE_CARD?{cost:player.energy,scope:undefined}:effectiveCost(ctx.content, caster, def);
   const incarnation=caster.statuses.find(s=>ctx.content.statuses[s.id]?.thunderEconomy);
   const thunder=isThunderCard(def);
   if (!prepaid) {
     if(incarnation && thunder) incarnation.discountUsed=true;
     setEnergy(ctx, player.energy - price.cost);
+    if(def.id===RESONANCE_CARD)setMovePoints(ctx,0);
     if (price.scope) {
       caster.costDiscounts = caster.costDiscounts!.filter((discount) => discount.scope !== price.scope);
       if (!caster.costDiscounts.length) delete caster.costDiscounts;
@@ -261,6 +264,7 @@ export function playCard(ctx: RuleContext, cardUid: string, target: Pos | null, 
     if(!incarnation.stepUsed) incarnation.stepReady=true;
     ctx.emit({type:'LEGENDARY_TRIGGER',unitId:caster.id,status:incarnation.id,kind:'THUNDER',amount:1,pos:caster.pos});
   }
+  if(def.id===RESONANCE_CARD)setMovePoints(ctx,0);
   if (player.pendingCardChoice) player.pendingCardChoice.sourceCardUid = card.uid;
   else ctx.emit({ type: 'CARD_RESOLVED', cardUid: card.uid, cardId: def.id });
   return OK;

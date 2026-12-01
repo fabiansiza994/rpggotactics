@@ -205,6 +205,7 @@ function textLength(text: string): 'short' | 'medium' | 'long' {
 }
 
 function kindLabel(def: CardDefinition): string {
+  if(def.id==='resonance_tower')return 'Construcción arcana';
   if (def.ritualPiece) return 'Pieza de ritual';
   if (def.effects.some((e) => e.type === 'SUMMON')) return 'Invocación';
   return CATEGORY_LABEL[def.category];
@@ -254,8 +255,8 @@ export function FeatureCard({
       <span className="fc-glow" aria-hidden="true" />
       <div className="fc-frame">
         <header className="fc-head">
-          <span className="fc-cost" aria-label={`${cost} energía`}>
-            {cost}
+          <span className="fc-cost" aria-label={def.id==='resonance_tower'?'Consume toda la energía y movimiento restantes':`${cost} energía`}>
+            {def.id==='resonance_tower'?'*':cost}
           </span>
           <strong className="fc-name">{def.name}</strong>
           <span className="fc-gem" title={RARITY_LABEL[rarity]} aria-hidden="true" />

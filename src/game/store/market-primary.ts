@@ -212,6 +212,7 @@ export const PRIMARY_MARKET_EXPANSION: Readonly<Record<string,string>> = {
   "broken_seal": "origins_arcanos",
   "arcane_inversion": "origins_arcanos",
   "thunder_incarnation": "thunder_god",
+  "resonance_tower": "thunder_god",
   "frozen_step": "antarctic_magic",
   "sudden_frost": "antarctic_magic",
   "slippery_ground": "antarctic_magic",
