@@ -1,3 +1,4 @@
+import {mobileRenderSurface} from './mobileRenderSurface';
 import {resonanceFraming} from './resonanceFraming';
 import {ResonanceNetworkView} from './ResonanceNetworkView';
 import {arcanePower,powerEnabled} from '../../game/domain/combat/arcane-power';
@@ -443,6 +444,20 @@ export class BattleCanvas {
   private ready = false;
   private host: HTMLElement | null = null;
   private hostObserver: ResizeObserver | null = null;
+  private surfaceResizeFrame:number|null=null;
+  private readonly requestSurfaceResize=()=>{
+    if(this.surfaceResizeFrame!==null)cancelAnimationFrame(this.surfaceResizeFrame);
+    this.surfaceResizeFrame=requestAnimationFrame(()=>{this.surfaceResizeFrame=null;this.resizeSurface();});
+  };
+  private framingSize(){return {width:this.host?.clientWidth??this.app.screen.width,height:this.host?.clientHeight??this.app.screen.height};}
+  private resizeSurface():void {
+    if(this.destroyed||!this.host)return;
+    const rect=this.host.getBoundingClientRect(),battle=this.host.closest('.battle')?.getBoundingClientRect();
+    const mobile=window.matchMedia('(orientation:portrait) and (max-width:600px), (orientation:landscape) and (max-width:1100px) and (max-height:500px)').matches;
+    const size=mobileRenderSurface(this.host.clientWidth,this.host.clientHeight,rect.top,battle?.bottom??rect.bottom,mobile);
+    if(this.app.screen.width!==size.render.width||this.app.screen.height!==size.render.height)this.app.renderer.resize(size.render.width,size.render.height);
+    this.layout();
+  }
   private destroyed = false;
   private vm: BoardViewModel | null = null;
   private refreshFacing = false;
@@ -597,21 +612,22 @@ export class BattleCanvas {
   async mount(host: HTMLElement, initialVm?: BoardViewModel): Promise<void> {
     if(initialVm)this.vm=initialVm;
     loadingMark('canvas-start');loadingMark('renderer-start');
-    const renderer=this.app.init({background:0x000000,backgroundAlpha:0,resizeTo:host,autoDensity:true,...battleRasterOptions(window.devicePixelRatio)}).then(()=>loadingMark('renderer-end'));
+    const renderer=this.app.init({background:0x000000,backgroundAlpha:0,width:Math.max(1,host.clientWidth),height:Math.max(1,host.clientHeight),autoDensity:true,...battleRasterOptions(window.devicePixelRatio)}).then(()=>loadingMark('renderer-end'));
     await Promise.all([renderer,this.vm?this.prepareSceneAssets(this.vm):Promise.resolve()]);
     if(this.vm&&!this.preparedScenes.has(sceneAssetKey(this.vm.state)))await this.prepareSceneAssets(this.vm);
     if (this.destroyed) {
       this.app.destroy(true, { children: true });
       return;
     }
-    if(this.vm&&this.callbacks.ultraEnabled?.()===true){this.arcaneView=new ArcaneRevealView(this.app,this.vm.content);if(readRevealRenderer()==='pixi')void this.arcaneView.prepare(revealWarmupCards(this.vm.content,this.vm.state)).catch((error:unknown)=>{selectRevealRenderer('css');console.warn('Ultra texture preparation unavailable; retaining CSS presentation.',error instanceof Error?error.message:'unknown');});}
+    if(this.vm&&this.callbacks.ultraEnabled?.()===true){this.arcaneView=new ArcaneRevealView(this.app,this.vm.content,()=>this.framingSize());if(readRevealRenderer()==='pixi')void this.arcaneView.prepare(revealWarmupCards(this.vm.content,this.vm.state)).catch((error:unknown)=>{selectRevealRenderer('css');console.warn('Ultra texture preparation unavailable; retaining CSS presentation.',error instanceof Error?error.message:'unknown');});}
     if(this.destroyed){this.app.destroy(true,{children:true});this.arcaneView?.destroy();return;}
     this.host = host;
     host.appendChild(this.app.canvas);
-    this.hostObserver = new ResizeObserver(() => {
-      if (!this.destroyed) this.app.resize();
-    });
+    this.hostObserver = new ResizeObserver(this.requestSurfaceResize);
     this.hostObserver.observe(host);
+    const battle=host.closest('.battle');if(battle)this.hostObserver.observe(battle);
+    window.addEventListener('resize',this.requestSurfaceResize);
+    this.resizeSurface();
     this.immersionScenery.addChild(
       this.ambience.art,
       this.platformLayer,
@@ -720,6 +736,8 @@ export class BattleCanvas {
     document.removeEventListener('visibilitychange', this.syncVisibility);
     this.portraitQuery.removeEventListener('change', this.syncVisibility);
     this.hostObserver?.disconnect();
+    window.removeEventListener('resize',this.requestSurfaceResize);
+    if(this.surfaceResizeFrame!==null)cancelAnimationFrame(this.surfaceResizeFrame);
     this.ambience.destroy();
     this.environment.destroy();
     this.targetingPreview.destroy();
@@ -815,7 +833,7 @@ export class BattleCanvas {
 
   /** Rebuild the projection when the viewport class or board size changes. Returns true if it did. */
   private ensureProjection(): boolean {
-    const { width, height } = this.app.screen;
+    const { width, height } = this.framingSize();
     const wide=window.matchMedia('(min-width:900px) and (min-height:600px)').matches;
     const base = wide?projectionPreset(window.innerWidth,window.innerHeight):projectionPreset(width, height - this.bleed());
     // CSS owns the responsive composition; the same projection still draws and picks every tile.
@@ -887,7 +905,7 @@ export class BattleCanvas {
       this.draw({ ...this.vm, state: this.director.state ?? this.vm.state });
       return; // draw() re-enters layout() after rebuilding the scene.
     }
-    const { width, height } = this.app.screen;
+    const { width, height } = this.framingSize();
     const bounds = this.framingBounds();
     // Notices use the existing compact zone row; never shrink the arena for an empty overlay.
     const topInset=this.host?parseFloat(getComputedStyle(this.host).getPropertyValue('--battle-top-inset'))||0:0;
@@ -905,7 +923,7 @@ export class BattleCanvas {
     if(this.host && this.portraitQuery.matches){
       const rect=this.app.canvas.getBoundingClientRect();
       const edge=[{x:0,y:0},{x:this.boardSize.w-1,y:0},{x:0,y:this.boardSize.h-1},{x:this.boardSize.w-1,y:this.boardSize.h-1}];
-      const bottom=Math.max(...edge.flatMap(p=>this.proj.getTilePolygon(p).map(v=>rect.top + (fit.y + v.y * fit.scale) * rect.height / height)));
+      const bottom=Math.max(...edge.flatMap(p=>this.proj.getTilePolygon(p).map(v=>rect.top + (fit.y + v.y * fit.scale) * rect.height / this.app.screen.height)));
       const bank=this.host.parentElement?.querySelector('.battle-pile-bank.is-own');
       const buttons=bank?.querySelectorAll('button.battle-pile');
       const a=buttons?.[0]?.getBoundingClientRect(),b=buttons?.[1]?.getBoundingClientRect();
@@ -1102,7 +1120,7 @@ export class BattleCanvas {
     if (this.introSettled) return;
     const rise = this.intro.progress('battlefield');
     const lift = easing.outQuart(rise);
-    const { width, height } = this.app.screen;
+    const { width, height } = this.framingSize();
     const scale = INTRO.battlefieldScale + (1 - INTRO.battlefieldScale) * lift;
     // Scale about the board's visual centre so the platform grows toward the camera.
     this.introRoot.pivot.set(width / 2, height * 0.55);
