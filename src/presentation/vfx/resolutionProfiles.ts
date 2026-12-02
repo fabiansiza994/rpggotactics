@@ -32,6 +32,7 @@ const FAMILIES: Record<string, ResolutionFamily> = {
 export function resolutionProfile(key: string, summon = false): ResolutionProfile {
   const family = summon || key.startsWith('summon_') ? 'summon' : FAMILIES[key] ?? 'arcane';
   const base = RESOLUTION_PROFILES[family];
+  if(key==='arcane_burst')return {...base,cast:520,aftermath:1250,read:250};
   const premium=premium2Timing(key);if(premium)return {...base,...premium};
   // Flat-art/projectile cards share the same phases without adding gameplay metadata.
   if (key === 'forbidden_bond') return { family: 'ritual', cast: 420, travel: 0, aftermath: 900, read: 340 }; // ~1.7 s total

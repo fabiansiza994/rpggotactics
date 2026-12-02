@@ -17,6 +17,7 @@ export function gaitGeometry(id: string, spec: SpriteSpec, tile: number, texture
   };
 }
 export function sourceFacingSign(id: string, motion: string = 'idle'): 1 | -1 {
+  if(id==='abyss_phantom')return -1;
   if (['veil_stalker','veil_guardian','veil_beast'].includes(id)) return -1;
   // Fox master faces right; the independently illustrated locomotion sheet faces left.
   const native =

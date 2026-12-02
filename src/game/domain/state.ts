@@ -67,6 +67,7 @@ export interface BattleOutcome {
 export interface PublicDiscardZone { heroId:string; label:string; cards:Pick<CardInstance,'uid'|'cardId'>[] }
 
 export interface GameState {
+  legendary?: import('../legendary/definitions').LegendaryState;
   /** Only new admissions opt in; never infer from current content on rehydrate. */
   arcanePowerRules?: 1;
   thunderIncarnationRules?: 2;

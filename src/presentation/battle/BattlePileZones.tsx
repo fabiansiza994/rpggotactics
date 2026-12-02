@@ -59,6 +59,7 @@ export function BattlePileBank({
     };
   }, [opened,blocked]);
   const currentCard=card;
+  if(opponent&&state.legendary)return <aside className="battle-pile-bank is-rival legendary-boss-zones" aria-label="Jefe legendario: sin mazo ni cartas"><strong>{state.units.find(u=>u.id===state.legendary?.unitId)?.name}</strong><span className="legendary-boss-info">Fase {state.legendary.phase}{state.legendary.announced?` · ${state.legendary.announced.ability==='ROYAL_CHARGE'?'Embestida anunciada':'Grieta anunciada'}`:' · Habilidades'}</span></aside>;
   if (opponent && !state.pileCounts && !zone) return <div aria-hidden="true" />;
   return (
     <aside

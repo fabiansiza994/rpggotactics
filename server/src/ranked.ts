@@ -1,3 +1,4 @@
+import {legendaryAssignment,legendaryEnabled,legendaryRewardPolicy} from './rankedLegendary';
 import {protectionRpc} from './rankedProtection';
 import {
   BOT_POLICY,
@@ -247,7 +248,7 @@ export async function rankedRoute(
       )
       .bind(now + RANKED_RULES.queueHeartbeatMs, caller.userId, now)
       .run();
-    return json({ queue: await pairOrState(env, caller, now) });
+    return json({ queue: await pairOrState(env, caller, now, new URL(request.url).searchParams.get('legendaryProtocol')??undefined) });
   }
 
   // POST queue
@@ -292,7 +293,7 @@ export async function rankedRoute(
       crypto.getRandomValues(new Uint32Array(1))[0]!,
     )
     .run();
-  return json({ queue: await pairOrState(env, caller, now) });
+  return json({ queue: await pairOrState(env, caller, now, new URL(request.url).searchParams.get('legendaryProtocol')??undefined) });
 }
 
 /** The caller's queue state; drops their ticket when its room is gone (finished, expired, failed). */
@@ -384,6 +385,7 @@ async function pairOrState(
   env: Env,
   caller: Caller,
   now: number,
+  legendaryProtocol?: string,
 ): Promise<QueueState> {
   const db = env.DB;
   await recoverBotRoom(env, caller, now);
@@ -435,7 +437,7 @@ async function pairOrState(
     if (claimed.length) await release(claimed.map((c) => c.user_id));
     const pending = await queueState(env, caller, now);
     if (pending.state === "SEARCHING" && pending.botOffer) {
-      const response = await assignBot(env, caller, now, pending);
+      const response = await assignBot(env, caller, now, pending, legendaryProtocol);
       if (response.ok) return (await response.json() as {queue: QueueState}).queue;
     }
     return queueState(env, caller, now);
@@ -518,7 +520,7 @@ async function acceptBot(
     return error(400, "BAD_REQUEST", "Solicitud inválida.");
   }
   // Human pairing always gets the final opportunity before an atomic bot claim.
-  const state = await pairOrState(env, caller, now);
+  const state = await pairOrState(env, caller, now, new URL(request.url).searchParams.get('legendaryProtocol')??undefined);
   if (state.state === "MATCHED") return json({ queue: state });
   // Legacy route remains compatible; the server now owns automatic assignment at the deadline.
   if (state.state !== "SEARCHING" || body.since !== state.since)
@@ -529,6 +531,7 @@ async function acceptBot(
 async function assignBot(
   env: Env, caller: Caller, now: number,
   state: Extract<QueueState, {state: "SEARCHING"}>,
+  legendaryProtocol?:string,
 ): Promise<Response> {
   if (!state.botOffer || !env.PVP_ROOMS) return json({queue:state});
   const own = await serverLoadout(
@@ -538,6 +541,7 @@ async function assignBot(
     state.deckId ?? undefined,
   );
   if (own instanceof Response) return own;
+  const identity=legendaryEnabled(env,legendaryProtocol) ? await legendaryAssignment(env.DB,caller.userId,state.botOffer.identity,now) : state.botOffer.identity;
   const code = randomCode();
   const accepted = {
     code,
@@ -548,8 +552,8 @@ async function assignBot(
       ...own,
       rp: await currentRp(env.DB, caller.userId),
     },
-    bot: state.botOffer.identity,
-    policy: botPolicy(env),
+    bot: identity,
+    policy: identity.legendaryBoss ? {...botPolicy(env),...legendaryRewardPolicy(),maxDailyXpMatches:botPolicy(env).maxDailyXpMatches} : botPolicy(env),
   };
   const cap = Math.max(
     1,
@@ -561,7 +565,8 @@ async function assignBot(
         `UPDATE tactics_ranked_queue SET room_code=?,matched_at=?,bot_request=? WHERE user_id=? AND joined_at=? AND room_code IS NULL AND expires_at>?
  AND NOT EXISTS(SELECT 1 FROM tactics_match_reservations WHERE user_id=? AND expires_at>?)
  AND NOT EXISTS(SELECT 1 FROM tactics_pvp_rooms WHERE (player_a=? OR player_b=?) AND started_at IS NOT NULL AND finished_at IS NULL AND expires_at>?)
- AND (SELECT COUNT(*) FROM tactics_match_reservations WHERE kind='BOT' AND expires_at>?)<?`,
+ AND (SELECT COUNT(*) FROM tactics_match_reservations WHERE kind='BOT' AND expires_at>?)<?
+ AND NOT EXISTS(SELECT 1 FROM tactics_ranked_queue q WHERE q.user_id<>tactics_ranked_queue.user_id AND q.room_code IS NULL AND q.expires_at>? AND NOT EXISTS(SELECT 1 FROM tactics_social_blocks b WHERE (b.blocker_id=q.user_id AND b.blocked_id=tactics_ranked_queue.user_id) OR (b.blocker_id=tactics_ranked_queue.user_id AND b.blocked_id=q.user_id)))`,
       ).bind(
         code,
         now,
@@ -576,6 +581,7 @@ async function assignBot(
         now,
         now,
         cap,
+        now,
       ),
       env.DB.prepare(
         `INSERT INTO tactics_match_reservations(user_id,room_code,kind,expires_at) SELECT user_id,room_code,'BOT',? FROM tactics_ranked_queue WHERE user_id=? AND room_code=?

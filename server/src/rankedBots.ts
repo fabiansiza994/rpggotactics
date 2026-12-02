@@ -94,6 +94,7 @@ export function botSettlementStatements(
     day = new Date(m.now).toISOString().slice(0, 10),
     win = m.outcome === "WIN" && m.valid;
   return [
+    ...(m.bot.selectionId && m.valid && (m.outcome==='WIN'||m.outcome==='LOSS') ? [db.prepare('DELETE FROM tactics_ranked_ai_allocations WHERE user_id=? AND selection_id=? AND NOT EXISTS(SELECT 1 FROM tactics_ranked_bot_results WHERE match_id=?)').bind(m.userId,m.bot.selectionId,m.matchId)] : []),
     db
       .prepare(
         `INSERT INTO tactics_ranked_bot_results(match_id,user_id,season_id,outcome,day,rp_before,rp_delta,rp_after,xp,valid,finished_at)
@@ -160,7 +161,7 @@ export function botSettlementStatements(
       .bind(m.matchId),
   ];
 }
-export async function botResult(db: D1Database, matchId: string) {
+export async function botResult(db: D1Database, matchId: string,winRp=10) {
   const row = await db
     .prepare(
       "SELECT outcome,rp_before AS rpBefore,rp_after AS rpAfter,rp_delta AS rpDelta,xp,valid FROM tactics_ranked_bot_results WHERE match_id=?",
@@ -182,14 +183,14 @@ export async function botResult(db: D1Database, matchId: string) {
     restrictions.push(
       "Partida demasiado breve para recompensas positivas o maestría",
     );
-  if (row.outcome === "WIN" && row.valid && row.rpDelta < 10) {
+  if (row.outcome === "WIN" && row.valid && row.rpDelta < winRp) {
     const remaining =
       row.rpBefore < 1500
         ? (Math.floor(row.rpBefore / 300) + 1) * 300 - 1 - row.rpBefore
-        : 10;
-    if (remaining < 10 && row.rpDelta === remaining)
+        : winRp;
+    if (remaining < winRp && row.rpDelta === remaining)
       restrictions.push("El ascenso de rango requiere victoria humana");
-    if (row.rpDelta < Math.min(10, remaining))
+    if (row.rpDelta < Math.min(winRp, remaining))
       restrictions.push("Límite diario de RP positivo contra IA");
   }
   if (

@@ -1,3 +1,4 @@
+import {PaintedFigure} from './unitArt';
 import {mobileRenderSurface} from './mobileRenderSurface';
 import {resonanceFraming} from './resonanceFraming';
 import {ResonanceNetworkView} from './ResonanceNetworkView';
@@ -517,7 +518,9 @@ export class BattleCanvas {
       walk: (event, reduced) => {
         const view = this.units.get(event.unitId);
         if (!view) return;
-        if (event.mode === 'WALK' || event.mode==='SLIDE') {
+        if(view.defId==='ogre_king'&&event.mode==='CHARGE'){
+          this.walk.enqueue(event.unitId,{root:view.root,faceHorizontal:d=>view.faceHorizontal(d),faceMovement:(a,b)=>view.faceMovement(a,b),playAnimation:motion=>view.playAnimation(motion==='idle'?'idle':'charge')},{...event,mode:'WALK'},reduced);
+        }else if (event.mode === 'WALK' || event.mode==='SLIDE') {
           if(event.mode==='SLIDE'&&!reduced)this.effects.area(event.path,'ICE',250);
           this.walk.enqueue(event.unitId, view, event, reduced);
         } else {
@@ -603,6 +606,7 @@ export class BattleCanvas {
     if(vm.state.units.some(u=>u.defId==='mage'||u.statuses.some(s=>s.id==='GLACIER_CLAW')))void loadClawRig().catch(()=>{});
     await Promise.all([
       loadPaintedCharacters(sceneAssetIds(vm.state)),
+      vm.state.legendary?this.effects.legendary.prepare():Promise.resolve(),
       prepareShieldMaterials(vm.state.units.filter(u=>u.shield>0).map(u=>u.shieldMaterial??'ENERGY')),
       this.mechanisms.prepare({...vm,mechanisms:mechanismView(vm.state)}),
       vm.state.mechanisms ? loadTempleEnvironment(vm.state) : Promise.resolve(),
@@ -1100,7 +1104,8 @@ export class BattleCanvas {
   presentPvpEntry(): void {
     if (!this.ready || this.destroyed || !this.vm || this.motionQuery?.matches || visualSettings.reducedEffects) return;
     for (const unit of this.vm.state.units.filter(unit => unit.kind === 'HERO')) {
-      this.effects.ritual(unit.pos, 'MINOR', 'arrival');
+      if(this.vm.state.legendary?.unitId===unit.id){this.effects.legendary.play({type:'LEGENDARY_ABILITY',unitId:unit.id,bossId:this.vm.state.legendary.bossId,ability:'PHASE',stage:'PHASE',tiles:[unit.pos],pos:unit.pos});this.units.get(unit.id)?.playAnimation('arrival',1000);}
+      else this.effects.ritual(unit.pos, 'MINOR', 'arrival');
       this.units.get(unit.id)?.anticipate(260);
       motionCues.emit(unit.id === this.vm.heroId ? 'player_spawn' : 'enemy_spawn');
     }
@@ -1433,6 +1438,7 @@ export class BattleCanvas {
           view.pulseLight(0x80d9c5, this.motionQuery?.matches ? 0 : 600);
           if (!this.motionQuery?.matches) view.playAnimation('arrival', 600);
         }
+        if(vm.state.legendary?.unitId===unit.id&&!this.motionQuery?.matches)view.playAnimation('arrival',1000);
         const delta = this.facingDelta(unit, vm.state);
         if (delta !== null) view.faceHorizontal(delta);
         if(INFERNAL_ANIMATION_IDS.some(id=>id===view!.defId)) {
@@ -1461,6 +1467,8 @@ export class BattleCanvas {
         const loyal = !!owner?.statuses.some(status => status.id === 'DARK_WORLD' && status.turnsLeft > 0);
         view.setReaperMood(loyal ? 'LOYAL' : unit.summon?.reaperDisposition === 'REBEL' && !!owner && owner.hp * 10 <= owner.maxHp ? 'REBEL' : 'ALLY');
       }
+      if(vm.state.legendary?.unitId===unit.id&&view.body instanceof PaintedFigure)view.body.setAnimationVariant(unit.defId+(vm.state.legendary.phase===2?':phase2':''));
+      view.setLegendaryPreparation(vm.state.legendary?.unitId===unit.id&&vm.state.legendary.announced?.ability==='ROYAL_CHARGE');
       view.setFrozenWorld(frozenWorld&&breathing.has(unit.id));
       view.update(unit, intent, vm.focusedEnemyId === unit.id, phaseName,powerEnabled(vm.state)?arcanePower(vm.state,vm.content,unit):undefined);
       if(unit.defId === 'forge_king' && [3,5,6].includes(vm.state.round) && this.forgePhaseRound !== vm.state.round && unit.hp > 0) {

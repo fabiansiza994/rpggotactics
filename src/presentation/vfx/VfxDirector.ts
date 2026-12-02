@@ -111,6 +111,7 @@ export class VfxDirector {
   private updateAmbient(): void {
     if (!this.visual) return;
     const board = this.visual.board;
+    this.effects.legendary?.sync(this.visual);
     this.effects.setFireTiles(
       board.tiles.flatMap((tile, i) =>
         tile.terrain === 'FIRE' ? [{ x: i % board.width, y: Math.floor(i / board.width) }] : [],
@@ -635,8 +636,8 @@ export class VfxDirector {
           this.host.impulse('LIGHT', reduced);
           break;
         case 'arcane_burst':
-          fx.glyph(e.impact, 'ARCANE');
-          fx.area(e.affectedTiles, 'ARCANE', 260, e.impact);
+          fx.glyph(e.impact, 'ARCANE', reduced ? 160 : 1100);
+          fx.area(e.affectedTiles, 'ARCANE', reduced ? 160 : 1250, e.impact);
           break;
         case 'frost_nova':
           fx.glyph(e.impact, 'ICE', 260, 34);
@@ -683,6 +684,14 @@ export class VfxDirector {
     let deferCommit = false;
     // Read the pre-event position for removals / shield responses before projection commits.
     switch (e.type) {
+      case 'LEGENDARY_ABILITY': {
+        const actor=this.host.unit(e.unitId);
+        if(cue.key==='legendary-prepare'){
+          actor?.faceTarget(e.pos,e.tiles[0]??e.pos,true);
+          actor?.playAnimation(e.stage==='PHASE'?'bash':e.ability==='ROYAL_CHARGE'&&e.bossId==='ogre_king'?'guard':e.ability==='ROYAL_CHARGE'?'charge':e.ability==='BRUTAL_AXE'?'attack':e.ability==='SPECTRAL_SHIFT'?'ability':'cast',600);
+        }else{fx.legendary?.play(e);audioCue('card_activate');if(e.bossId==='ogre_king')this.host.impulse('MEDIUM',reduced);}
+        break;
+      }
       case 'SNOWBALL_FIRED': {
         const caster=this.host.unit(e.unitId);caster?.faceTarget(e.from,e.to,true);caster?.playAnimation('cast',cue.duration||180);
         fx.glyph(e.from,'ICE',reduced?70:180,18);
@@ -744,6 +753,7 @@ export class VfxDirector {
         fx.backstab(e.pos);
         break;
       case 'UNIT_DAMAGED': {
+        const legendaryHit=!!this.accepted?.legendary&&(e.sourceId===this.accepted.legendary.unitId||e.sourceId.startsWith('abyss-shadow-'));
         if(e.sourceId==='status:PERMAFROST'){this.host.unit(e.unitId)?.pulseLight(0x9beaff,reduced?80:240);fx.glyph(e.pos,'ICE',reduced?80:300,18);}
         const catalog=this.catalogActions.get(e);
         if(catalog?.contactOnDamage)fx.catalog?.contact?.(catalog.family,this.position(e.sourceId)??e.pos,e.pos);
@@ -779,8 +789,8 @@ export class VfxDirector {
         }
         if (!e.hpLost && !e.shieldAbsorbed && e.armorMitigated)
           fx.number(e.unitId, e.pos, e.armorMitigated, 'armor');
-        if (universal) fx.unitReaction?.(e.unitId, () => this.position(e.unitId), reaction);
-        else fx.sparksAt(fx.lift(e.pos, 0.45).x, fx.lift(e.pos, 0.45).y, family(e.damageType), reduced ? 1 : 5, 24);
+        if (universal && !legendaryHit) fx.unitReaction?.(e.unitId, () => this.position(e.unitId), reaction);
+        else if(!this.accepted?.legendary || (e.sourceId!==this.accepted.legendary.unitId&&!e.sourceId.startsWith('abyss-shadow-'))) fx.sparksAt(fx.lift(e.pos, 0.45).x, fx.lift(e.pos, 0.45).y, family(e.damageType), reduced ? 1 : 5, 24);
         if (e.hpLost) this.hit(e.unitId, e.sourceId, reduced, thunder ? 0xb3eaff : universal ? REACTION_COLOR[reaction] : 0xffc3aa);
         const defender = this.host.unit(e.unitId);
         if (reaction !== 'none') defender?.playAnimation(!e.hpLost ? 'block' : 'hit');
@@ -1176,9 +1186,11 @@ export class VfxDirector {
       sx = root.scale.x,
       sy = root.scale.y;
     const teleport = e.type === 'UNIT_TELEPORTED';
-    if (!teleport && hasDirectionalAtlas(view.defId)) view.faceMovement(e.from, e.to);
+    const legendaryTeleport=teleport&&this.accepted?.legendary?.unitId===e.unitId;
+    if ((!teleport || legendaryTeleport) && hasDirectionalAtlas(view.defId)) view.faceMovement(e.from, e.to);
     this.moving.add(e.unitId);
-    if (teleport) {
+    if(legendaryTeleport)this.effects.legendary?.play({type:'LEGENDARY_ABILITY',unitId:e.unitId,bossId:'abyss_phantom',ability:'SPECTRAL_SHIFT',stage:'EXECUTE',tiles:[e.from],pos:e.from});
+    else if (teleport) {
       this.effects.glyph(e.from, 'ARCANE', 230);
       this.effects.glyph(e.to, 'ARCANE', 300);
     } else this.effects.streak(e.from, e.to);
@@ -1190,7 +1202,7 @@ export class VfxDirector {
           root.position.set(t < 0.5 ? a.x : b.x, t < 0.5 ? a.y : b.y);
           root.alpha = reduced ? alpha : alpha * Math.abs(2 * t - 1);
           root.scale.set(sx * (reduced ? 1 : 0.4 + 0.6 * Math.abs(2 * t - 1)), sy);
-          if (!reduced && (t < 0.2 || t > 0.8))
+          if (!reduced && !legendaryTeleport && (t < 0.2 || t > 0.8))
             this.effects.sparksAt(root.x, root.y, 'ARCANE', 1, 24);
         } else {
           const eased = 1 - (1 - t) ** 3;

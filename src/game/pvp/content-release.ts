@@ -21,4 +21,4 @@ export function roomConnectionRelease(value: unknown): string {
 /** The preceding Universal snapshot keeps its original calculation because its power marker
  * is absent. Other historical rule engines remain unsupported here; never upgrade on rehydrate. */
 export const canRunRoomRules = (room: { game: unknown; result: unknown; rulesRelease?: string }): boolean =>
-  !room.game || !!room.result || (room.rulesRelease === CONTENT_RELEASE || room.rulesRelease === 'universal-cards-1' || room.rulesRelease === 'arcane-power-1' || room.rulesRelease === 'thunder-incarnation-2');
+  !room.game || !!room.result || ((room.rulesRelease === 'ranked-legendary-1' && (room.game as {legendary?:{version?:string}})?.legendary?.version==='ranked-legendary-1') || room.rulesRelease === CONTENT_RELEASE || room.rulesRelease === 'universal-cards-1' || room.rulesRelease === 'arcane-power-1' || room.rulesRelease === 'thunder-incarnation-2');

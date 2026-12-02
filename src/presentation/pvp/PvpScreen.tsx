@@ -1,3 +1,4 @@
+import {LEGENDARY_PROTOCOL,legendaryContent} from '../../game/legendary/definitions';
 import {INFORMED_RESPONSE_PROTOCOL} from '../../protocol/negationResponse';
 import {RankedChallenge} from '../ranked/GlobalRanked';
 import {rankedOccupied,useRankedPresence} from '../ranked/rankedPresence';
@@ -299,7 +300,7 @@ export function PvpScreen({
       rememberUnits(old ?? state);
       const engine = GameEngine.fromSnapshot(
         state,
-        DEFAULT_CONTENT,
+        state.legendary ? legendaryContent(DEFAULT_CONTENT) : DEFAULT_CONTENT,
         roomScenario(roomPvpMap(next.mapId ?? "classic", next.mode, next.customMap), next.mode),
       );
       engine.wallOrientation = useBattleStore.getState().wallOrientation;
@@ -318,6 +319,7 @@ export function PvpScreen({
         log: next.events
           .filter(
             (e) =>
+              e.type === "LEGENDARY_ABILITY" ||
               e.type === "CARD_PLAYED" ||
               e.type === "UNIT_DAMAGED" ||
               e.type === "SUMMON_ATTACKED",
@@ -377,6 +379,7 @@ export function PvpScreen({
       url.searchParams.set("clientRelease", roomConnectionRelease(token.clientRelease));
       url.searchParams.set("responseProtocol",INFORMED_RESPONSE_PROTOCOL);
       url.searchParams.set("botProtocol", BOT_POLICY_VERSION);
+      url.searchParams.set("legendaryProtocol",LEGENDARY_PROTOCOL);
       url.searchParams.set("readinessProtocol",READINESS_PROTOCOL);
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       url.searchParams.set("code", room);
@@ -894,7 +897,7 @@ export function PvpScreen({
                 <p>{REASONS[snapshot.result.reason] ?? "Partida finalizada"}</p>
                 {snapshot.bot ? (
                   <section aria-label="Resultado de partida">
-                    <h3>Rival</h3>
+                    <h3>{snapshot.bot.identity.legendaryBoss ? (snapshot.bot.outcome?.outcome==='WIN'?'Victoria legendaria — RP obtenidos':snapshot.bot.outcome?.outcome==='LOSS'?'Derrota ante jefe legendario':'Encuentro legendario finalizado') : 'Rival'}</h3>
                     <p>
                       {snapshot.bot.outcome ? (
                         <>

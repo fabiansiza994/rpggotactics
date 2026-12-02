@@ -270,7 +270,7 @@ export function EnemyPanel({
           <button
             key={e.id}
             type="button"
-            className="enemy-row"
+            className={`enemy-row ${state.legendary?.unitId===e.id?'legendary-enemy-row':''}`}
             aria-label={`${e.name}; ${e.hp}/${e.maxHp} HP; ${markedPrey(e) || isArcherPrey(e) ? 'Presa marcada;' : ''} ${intent ? intentLabel(intent, plan, state) : ''}`}
             onClick={() => onFocus(e.id)}
             onFocus={() => onFocus(e.id)}
@@ -392,7 +392,7 @@ export function HandBar({ state, engine, audioBattleId, battleReady=true }: { st
       <BattleAudioScene state={state} engine={engine} battleId={audioBattleId} serverReady={battleReady}/>
       <ScorpionRitualDialog state={state} engine={engine}/>
       <div className="mobile-combat-header" aria-label="Estado del combate">
-        <div className="mobile-enemies">{state.units.filter(u => u.faction !== hero?.faction && u.hp > 0).map(u => <span key={u.id} title={engine.content.enemies[u.defId]?.name ?? u.defId} aria-label={`${engine.content.enemies[u.defId]?.name ?? u.defId}: ${u.hp} HP`}><b>{(engine.content.enemies[u.defId]?.name ?? u.defId).slice(0, 2)}</b><small>{u.hp}</small></span>)}</div>
+        <div className="mobile-enemies">{state.units.filter(u => u.faction !== hero?.faction && u.hp > 0).map(u => <span key={u.id} title={engine.content.enemies[u.defId]?.name ?? u.name} aria-label={`${engine.content.enemies[u.defId]?.name ?? u.name}: ${u.hp} HP`}><b>{(engine.content.enemies[u.defId]?.name ?? u.name).slice(0, 2)}</b><small>{u.hp}</small></span>)}</div>
         <div><small>RONDA {state.round}</small><strong>{busy ? 'Resolviendo…' : state.phase === 'PLAYER' ? 'Tu turno' : 'Turno rival'}</strong></div>
       </div>
       {!state.responseWindow && !discarding && (selectedCardUid || aim?.source === 'tap') && <BattleRail slot="aim"><div className="mobile-aim-controls" data-contextual-cancel={contextualCancel || undefined} data-can-confirm={canActivateAim||undefined} role="group" aria-label="Objetivo de carta">

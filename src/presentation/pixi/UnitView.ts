@@ -1,3 +1,4 @@
+import {phantomScreenFacing} from './legendaryAnimations';
 import {IncarnationTrail} from './IncarnationTrail';
 import {ArcanePowerAura} from './ArcanePowerAura';
 import { MISSING_UNIT_ART } from '../assets/missingUnitArt';
@@ -409,6 +410,9 @@ export class UnitView {
     this.animator?.hold(ms);
   }
 
+  private legendaryPreparation=false;
+  setLegendaryPreparation(active:boolean):void{this.legendaryPreparation=this.defId==='ogre_king'&&active;}
+
   playAnimation(motion: CharacterMotion, cueMs = 90): boolean {
     if(['melt','fire_death'].includes(motion)&&!this.animator)return false;
     if(['death','melt','fire_death'].includes(motion)){this.pulseRemaining=0;this.drawWorldLight();for(const marker of this.chrome.children)if(marker.label==='prey-mark'||marker.label==='hunter-prey-mark')marker.visible=false;}
@@ -482,6 +486,7 @@ export class UnitView {
       scaleX: this.figure.scale.x,
       scaleY: this.figure.scale.y,
       bodyY: this.body.y,
+      bodyScaleX: this.body.scale.x,
       alpha: this.figure.alpha,
     };
   }
@@ -511,6 +516,13 @@ export class UnitView {
     this.faceProjectedTarget(this.projectFacing?.(origin) ?? origin, target ? this.projectFacing?.(target) ?? target : null, attack);
   }
   private faceProjectedTarget(origin: Pos, target: Pos | null, attack = false): void {
+    // A single side-view phantom must follow screen x even on steep isometric diagonals.
+    if(this.defId==='abyss_phantom'){
+      if(!target || (this.facingLocked&&!attack) || Math.abs(target.x-origin.x)<0.001)return;
+      this.wizardDirection=phantomScreenFacing(target.x-origin.x,this.wizardDirection==='W'?'W':'E');
+      if(this.body instanceof PaintedFigure)this.body.setDirectionalFacing(this.wizardDirection);
+      return;
+    }
     if (!hasDirectionalArt(this.defId)) {
       if (target) this.faceHorizontal(target.x - origin.x);
       return;
@@ -689,7 +701,7 @@ export class UnitView {
     this.rootSnare?.setActive(unit.hp > 0 && unit.statuses.some(s => s.id === 'ROOTED'));
     if (CHARACTER_ANIMATIONS[this.defId]?.clips.guard)
       this.animator?.setRestMotion(
-        unit.shield > 0 || unit.statuses.some((s) => s.id === 'RIPOSTE') ? 'guard' : 'idle',
+        (this.defId==='ogre_king'?this.legendaryPreparation:unit.shield > 0 || unit.statuses.some((s) => s.id === 'RIPOSTE')) ? 'guard' : 'idle',
       );
     const signature = JSON.stringify([
       unit.hp,

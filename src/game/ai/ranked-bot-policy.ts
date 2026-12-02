@@ -84,7 +84,10 @@ export interface BotIdentity {
   kind: "BOT";
   id: string;
   name: string;
-  heroId: "mage" | "summoner" | "shapeshifter";
+  heroId: "mage" | "summoner" | "shapeshifter" | import('../legendary/definitions').BossId;
+  legendaryBoss?: import('../legendary/definitions').BossId;
+  /** Server-only allocation identifier; never in the public DTO. */
+  selectionId?: string;
   personality: BotPersonality;
   level: number;
   difficultyMix?: ReturnType<typeof botDifficulty>;
@@ -97,7 +100,7 @@ export function botIdentity(
   rp: number,
   seed: number,
   higherBps = BOT_HIGHER_LEVEL_BPS,
-): BotIdentity {
+): BotIdentity & {heroId:'mage'|'summoner'|'shapeshifter'} {
   const n = seed >>> 0 || 1;
   const difficultyMix = botDifficulty(rp, n, higherBps);
   const names = [
@@ -138,7 +141,7 @@ export function botIdentity(
  * private inputs of its deck and play (botDeck / botDifficulty): publishing them lets a player
  * rebuild the hidden 40-card loadout. Name and champion are already shown by the match itself.
  */
-export type PublicBotIdentity = Pick<BotIdentity, "kind" | "id" | "name" | "heroId" | "policyVersion" | "deckVersion">;
+export type PublicBotIdentity = Pick<BotIdentity, "kind" | "id" | "name" | "heroId" | "policyVersion" | "deckVersion" | "legendaryBoss">;
 export const publicBotIdentity = (identity: BotIdentity): PublicBotIdentity => ({
   kind: identity.kind,
   id: identity.id,
@@ -146,6 +149,7 @@ export const publicBotIdentity = (identity: BotIdentity): PublicBotIdentity => (
   heroId: identity.heroId,
   policyVersion: identity.policyVersion,
   deckVersion: identity.deckVersion,
+  ...(identity.legendaryBoss ? {legendaryBoss:identity.legendaryBoss} : {}),
 });
 export type BotOutcome = "WIN" | "LOSS" | "ABANDON" | "DRAW" | "SERVER_ERROR";
 export function botReward(

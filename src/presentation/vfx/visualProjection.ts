@@ -10,6 +10,9 @@ export function projectEvent(
   const next: GameState = structuredClone(state);
   const unit = 'unitId' in event ? next.units.find((u) => u.id === event.unitId) : undefined;
   switch (event.type) {
+    case 'LEGENDARY_ABILITY':
+      next.legendary=structuredClone(final.legendary);
+      break;
     case 'SCOUT_RESOURCE_CREATED':
       next.scoutResources=[...(next.scoutResources??[]).filter(r=>r.id!==event.id),{id:event.id,ownerId:event.ownerId,foxId:event.foxId,kind:event.kind,pos:event.pos,expiresRound:event.expiresRound}];
       break;

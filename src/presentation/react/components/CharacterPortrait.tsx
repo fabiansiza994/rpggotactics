@@ -1,7 +1,11 @@
+import {isBossId} from '../../../game/legendary/definitions';
+import {LegendaryPortrait} from '../../battle/LegendaryPortrait';
 import { characterDefinition } from '../../assets/characterDefinitions';
 import { CHARACTER_PAINTINGS } from '../../assets/paintedAssets';
 
 export function CharacterPortrait({ unit = 'mage' }: { unit?: string }) {
+  if(unit==='abyss_shadow')return <div role="img" aria-label="Sombra abisal" className="legendary-shadow-portrait"/>;
+  if(isBossId(unit))return <LegendaryPortrait id={unit}/>;
   const art = characterDefinition(unit);
   if (CHARACTER_PAINTINGS[unit])
     return (

@@ -1,3 +1,5 @@
+import {createLegendaryDuel,applyLegendaryTurn} from '../../src/game/legendary/combat';
+import {isBossId,LEGENDARY_PROTOCOL} from '../../src/game/legendary/definitions';
 import {INFORMED_RESPONSE_PROTOCOL,negotiateResponseProtocol,responseDuration} from '../../src/protocol/negationResponse';
 import {worldFrozenCard} from '../../src/game/domain/cards/world-frozen';
 import {protectionRpc,type ProtectionEvent} from './rankedProtection';
@@ -83,6 +85,7 @@ interface Socket extends WebSocket {
     seat: number;
     clientRelease?: string;
     botProtocol?: string;
+    legendaryProtocol?:string;
     /** SEC-002: digest of the session that obtained the ticket, and when it was last confirmed. */
     sid?: string | null;
     sessionCheckedAt?: number;
@@ -339,6 +342,7 @@ export async function pvpRoute(
     "X-Pvp-Bot-Protocol",
     new URL(request.url).searchParams.get("botProtocol") ?? "",
   );
+  headers.set('X-Pvp-Legendary',new URL(request.url).searchParams.get('legendaryProtocol')??'');
   headers.set('X-Pvp-Negation',new URL(request.url).searchParams.get('responseProtocol')??'');
   headers.set('X-Pvp-Readiness',new URL(request.url).searchParams.get('readinessProtocol')??'');
   const room = env.PVP_ROOMS.get(env.PVP_ROOMS.idFromName(code));
@@ -637,6 +641,7 @@ export class PvPMatchRoom {
         ws.close(1008, "CLIENT_UPDATE_REQUIRED");
         continue;
       }
+      if(this.room?.bot?.identity.legendaryBoss && attachment.legendaryProtocol!==LEGENDARY_PROTOCOL){ws.close(1008,'CLIENT_UPDATE_REQUIRED');continue;}
       if (
         this.room?.contentRelease &&
         !supportsRoomRelease(attachment.clientRelease, this.room.contentRelease)
@@ -756,7 +761,7 @@ export class PvPMatchRoom {
           policy: r.bot.policy,
         }),
       ]);
-      r.bot.outcome = await botResult(this.env.DB, r.matchId);
+      r.bot.outcome = await botResult(this.env.DB, r.matchId,r.bot.policy.winRp);
       await this.ctx.storage.put("room", r);
       return;
     }
@@ -970,7 +975,7 @@ export class PvPMatchRoom {
           bot = body.bot as BotIdentity;
         if (
           human.id !== id ||
-          !["mage", "summoner", "shapeshifter"].includes(bot.heroId)
+          (!["mage", "summoner", "shapeshifter"].includes(bot.heroId) && !(isBossId(bot.legendaryBoss) && bot.heroId===bot.legendaryBoss && bot.selectionId))
         )
           return response({}, 400);
         const now = Date.now(),
@@ -992,7 +997,7 @@ export class PvPMatchRoom {
         const matchId = existing?.match_id ?? crypto.randomUUID();
         const loadout: Loadout = {
           heroId: bot.heroId,
-          cards: botDeck(rankedBotCatalog(PVP_CONTENT, this.env), bot),
+          cards: bot.legendaryBoss ? [] : botDeck(rankedBotCatalog(PVP_CONTENT, this.env), bot),
         };
         this.room = {
           mode: "DUEL",
@@ -1016,7 +1021,7 @@ export class PvPMatchRoom {
             {
               id: null,
               kind: "BOT",
-              avatarId: botChampionAvatar(bot.heroId),
+              avatarId: bot.legendaryBoss ? null : botChampionAvatar(bot.heroId),
               name: bot.name,
               loadout,
               ready: true,
@@ -1155,6 +1160,7 @@ export class PvPMatchRoom {
           { error: { message: "No perteneces a esta sala." } },
           403,
         );
+      if(r.bot?.identity.legendaryBoss && path!=='/leave' && request.headers.get('X-Pvp-Legendary')!==LEGENDARY_PROTOCOL)return response({error:{code:'CLIENT_UPDATE_REQUIRED',message:'Actualiza para continuar el encuentro legendario.'}},426);
       if (r.contentRelease && path !== "/leave" && !supportsRoomRelease(request.headers.get("X-Pvp-Client-Release") ?? undefined,r.contentRelease))
         return response({error:{code:"CLIENT_UPDATE_REQUIRED",message:"Esta partida requiere recargar el juego."}},426);
       if (
@@ -1265,10 +1271,10 @@ export class PvPMatchRoom {
           }
           if (this.env.RELEASE2_CLIENT_REQUIRED === "1")
             r.contentRelease = CONTENT_RELEASE;
-          r.rulesRelease = CONTENT_RELEASE;
+          r.rulesRelease = r.bot?.identity.legendaryBoss ? LEGENDARY_PROTOCOL : CONTENT_RELEASE;
           r.responseProtocol = negotiateResponseProtocol(r.members);
           if(r.ranked){for(const m of r.members.filter(m=>m.kind!=='BOT')){try{const p=await protectionRpc(this.env,m.id!);if(p.until>Date.now())return response({error:{code:'RANKED_COOLDOWN',message:'Búsqueda Ranked temporalmente restringida'},protection:p},429);}catch{return response({error:{code:'PROTECTION_UNAVAILABLE',message:'No se puede comprobar la disponibilidad Ranked. Reintenta.'}},503);}}}
-          r.game = createDuel(
+          r.game = r.bot?.identity.legendaryBoss ? createLegendaryDuel(r.members[0]!.loadout,r.bot.identity.legendaryBoss,r.bot.identity.level,crypto.getRandomValues(new Uint32Array(1))[0]!,PVP_CONTENT) : createDuel(
             r.members.map((m) => m.loadout) as [Loadout, Loadout],
             crypto.getRandomValues(new Uint32Array(1))[0]!,
             r.mode ?? "DUEL",
@@ -1432,6 +1438,7 @@ export class PvPMatchRoom {
         },
         409,
       );
+    if(r.bot?.identity.legendaryBoss && new URL(request.url).searchParams.get('legendaryProtocol')!==LEGENDARY_PROTOCOL)return response({error:{code:'CLIENT_UPDATE_REQUIRED'}},426);
     if (r.contentRelease && !supportsRoomRelease(new URL(request.url).searchParams.get("clientRelease") ?? undefined, r.contentRelease))
       return response({error:{code:"CLIENT_UPDATE_REQUIRED",message:"Recarga para recuperar esta partida."}},426);
     if(r.responseProtocol === INFORMED_RESPONSE_PROTOCOL && new URL(request.url).searchParams.get('responseProtocol') !== INFORMED_RESPONSE_PROTOCOL)
@@ -1451,6 +1458,7 @@ export class PvPMatchRoom {
       sessionCheckedAt: t.expires - 30000,
       clientRelease:
         new URL(request.url).searchParams.get("clientRelease") ?? undefined,
+      legendaryProtocol:new URL(request.url).searchParams.get('legendaryProtocol')??undefined,
       botProtocol:
         new URL(request.url).searchParams.get("botProtocol") ?? undefined,
     });
@@ -1554,10 +1562,16 @@ export class PvPMatchRoom {
     this.broadcast(applied.events);
     return false;
   }
+  private async legendaryTurn(){
+    const r=this.room!;const applied=applyLegendaryTurn(r.game!,PVP_CONTENT);r.game=applied.state;r.version++;r.commandCount++;r.bot!.nextDecisionAt=null;r.bot!.nextDelayMs=1800;r.bot!.errors=0;r.deadline=Date.now()+91800;
+    const writes={['command:'+r.matchId+':'+String(r.commandCount).padStart(8,'0')]:{seat:1,command:{type:'SERVER_LEGENDARY_TURN'},version:r.version}};
+    if(r.game.outcome){const winner=r.game.duel?.winner??(r.game.units.some(u=>u.id===r.game!.duel!.champions[0])?0:1);await this.finish(winner,r.game.outcome.reason==='ROUND_LIMIT_REACHED'?'ROUND_LIMIT_REACHED':'CHAMPION_DEFEATED',writes);}else await this.save(writes);this.broadcast(applied.events);
+  }
   webSocketMessage(ws: Socket, message: string | ArrayBuffer): Promise<void> {
     return this.serial(async () => {
       const attachment = ws.deserializeAttachment(),
         seat = attachment.seat;
+      if(this.room?.bot?.identity.legendaryBoss && attachment.legendaryProtocol!==LEGENDARY_PROTOCOL){ws.close(1008,'CLIENT_UPDATE_REQUIRED');return;}
       // Close-only gates (unchanged order): they never send data nor apply anything.
       if (this.room && !canRunRoomRules(this.room)) {
         ws.close(1012, "ROOM_RULES_UNAVAILABLE");
@@ -1726,6 +1740,7 @@ export class PvPMatchRoom {
         r.members[0]!.offlineAt === null
       ) {
         try {
+          if(r.game.legendary){await this.legendaryTurn();return;}
           const turn = r.game.duel.turns;
           if (r.bot.turn !== turn) {
             r.bot.turn = turn;

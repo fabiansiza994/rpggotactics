@@ -1,3 +1,5 @@
+import {isBossId,BOSS_DEFINITIONS} from '../../game/legendary/definitions';
+import {LegendaryPortrait} from '../battle/LegendaryPortrait';
 import { useEffect, useRef, useState } from "react";
 import { RankedAvatar } from "../profile/RankedAvatar";
 import { PRESENTATION_CONTENT } from "../qa/shapeshifter/runtime";
@@ -76,6 +78,7 @@ export function PvpVersus({
     };
   }, []);
   const seats = [room.members[room.seat], room.members[1 - room.seat]];
+  const boss=room.members.find(m=>isBossId(m.heroId));
   return (
     <section
       className="pvp-versus"
@@ -98,24 +101,25 @@ export function PvpVersus({
         }
       }}
     >
+      {boss&&<><h1 className="legendary-encounter-title">¡ENCUENTRO LEGENDARIO!</h1><p className="legendary-reward-notice">Jefe PvE · victoria con bonificación de RP · derrota sin pérdida de RP</p></>}
       <div className="pvp-versus-energy" aria-hidden="true" />
       <div className="pvp-versus-stage">
         <div className="pvp-versus-fighters">
           {seats.map((member, index) => (
             <article className={`pvp-versus-fighter side-${index}`} key={index}>
               <div className="pvp-versus-avatar-space">
-                <RankedAvatar
+                {isBossId(member?.heroId)?<LegendaryPortrait id={member.heroId}/>:<RankedAvatar
                   avatarId={member?.avatarId}
                   frameId={member?.frameId}
-                />
+                />}
               </div>
               <h2>{member?.name ?? "Rival"}</h2>
               <p>
-                {PRESENTATION_CONTENT.heroes[member?.heroId ?? ""]?.name ??
+                {(isBossId(member?.heroId)?BOSS_DEFINITIONS[member.heroId].name:PRESENTATION_CONTENT.heroes[member?.heroId ?? ""]?.name) ??
                   "Campeón"}
               </p>
               {member?.kind === "BOT" && (
-                <small>Rival automatizado · recompensas IA</small>
+                <small>{isBossId(member.heroId)?'Jefe legendario · habilidades exclusivas':'Rival automatizado · recompensas IA'}</small>
               )}
             </article>
           ))}

@@ -1,3 +1,4 @@
+import {OGRE_SIDE_ATLASES,ogreSideClip,LEGENDARY_ANIMATIONS} from './legendaryAnimations';
 import {snowSoldierVariant} from './snowSoldierAtlas';
 import { AssetQueue } from '../loading/AssetQueue';
 import { loadingMark } from '../performance/marks';
@@ -80,7 +81,30 @@ export async function loadTempleGuardian(): Promise<void> {
     loadTexture('/art/temple/guardian-animations-v2/guardian-idle.webp').then(t=>{characters.set('temple_guardian',t);}).catch(()=>{console.warn('Guardian master unavailable; retaining fallback.');}),
   ]);
 }
+const ogreSideJobs=new Map<string,Promise<void>>();
+function loadOgreSides(id:string):Promise<void>{
+ if(id!=='ogre_king'&&id!=='ogre_king:phase2')return Promise.resolve();
+ const existing=ogreSideJobs.get(id);if(existing)return existing;
+ const job=(async()=>{const views=animations.get(id);if(!views)throw Error('OGRE_BASE_ATLAS_UNAVAILABLE');
+  await Promise.all(Object.entries(OGRE_SIDE_ATLASES).map(async([view,url])=>{const atlas=await loadTexture(url),cell=atlas.width/6;
+   if(!Number.isInteger(cell)||atlas.height!==cell*8)throw Error('OGRE_SIDE_ATLAS_GRID_INVALID:'+view);
+   const clips=views.get(view)!;
+   for(const motion of Object.keys(LEGENDARY_ANIMATIONS[id]!.clips) as CharacterMotion[]){if(motion==='arrival')continue;
+    const frames=ogreSideClip(motion,id.endsWith(':phase2')).map(i=>new Texture({source:atlas.source,frame:new Rectangle(i%6*cell,Math.floor(i/6)*cell,cell,cell)}));clips.set(motion,frames);
+   }
+  }));
+  // Stationary preparation also replaces the old in-place run for the retained front/back views.
+  views.get('front')!.set('guard',views.get('left')!.get('guard')!);views.get('back')!.set('guard',views.get('right')!.get('guard')!);
+ })();ogreSideJobs.set(id,job);void job.catch(()=>ogreSideJobs.delete(id));return job;
+}
+const legendaryEntrances=new Set<string>();
+async function loadLegendaryEntrance(id:string):Promise<void>{
+  if((id!=='ogre_king'&&id!=='abyss_phantom')||legendaryEntrances.has(id))return;
+  const atlas=await loadTexture('/art/legendary-ranked/entrances-atlas.png'),w=atlas.width/6,h=atlas.height/2,row=id==='ogre_king'?0:1;
+  const views=animations.get(id);if(views){const frames=Array.from({length:6},(_,i)=>new Texture({source:atlas.source,frame:new Rectangle(i*w,row*h,w,h)}));for(const clips of views.values())clips.set('arrival',frames);if(id==='ogre_king')for(const clips of animations.get(id+':phase2')?.values()??[])clips.set('arrival',frames);legendaryEntrances.add(id);}
+}
 async function loadCharacter(id: string): Promise<void> {
+  if(LEGENDARY_ANIMATIONS[id]){await loadCharacterAnimation(id,LEGENDARY_ANIMATIONS[id]!);if(LEGENDARY_ANIMATIONS[id+':phase2'])await loadCharacterAnimation(id+':phase2',LEGENDARY_ANIMATIONS[id+':phase2']!);await loadOgreSides(id);if(id==='ogre_king')await loadOgreSides(id+':phase2');await loadLegendaryEntrance(id);const master=animations.get(id)?.get('front')?.get('idle')?.[0];if(!master)throw Error('LEGENDARY_ART_UNAVAILABLE:'+id);characters.set(id,master);return;}
   if (id === 'temple_guardian') return loadTempleGuardian();
   const registry = {...CHARACTER_PAINTINGS,...BATTLE_CHARACTER_PAINTINGS,...MATERIAL_PAINTINGS};
   const art = Object.entries(registry).filter(([key])=>key===id||key.startsWith(id+':'));

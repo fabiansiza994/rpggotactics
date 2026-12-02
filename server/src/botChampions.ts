@@ -3,7 +3,7 @@ import { botStarterDeck } from "../../src/game/ai/ranked-bot-deck";
 import type { BotIdentity } from "../../src/game/ai/ranked-bot-policy";
 import { rankedBotCatalog } from "./rankedBotCatalog";
 import type { D1Database, Env } from "./db";
-export type BotChampion = BotIdentity["heroId"];
+export type BotChampion = 'mage'|'summoner'|'shapeshifter';
 /** Explicit AI support, not the human release roster. Warrior/Archer have no validated bot policy. */
 export const BOT_CHAMPION_SUPPORT: readonly BotChampion[] = [
   "mage",
@@ -74,11 +74,11 @@ export async function recentBotChampions(
     }
   });
 }
-export const botChampionAvatar = (hero: BotChampion) =>
+export const botChampionAvatar = (hero: BotIdentity["heroId"]) =>
   (
     ({
       mage: "wizard_blue",
       summoner: "arcane_sigil",
       shapeshifter: "shapeshifter_bear",
     }) as const
-  )[hero];
+  )[hero as BotChampion];

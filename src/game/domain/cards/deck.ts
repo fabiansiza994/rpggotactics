@@ -29,6 +29,7 @@ export function createDrawPile(
  */
 export function drawCards(ctx: RuleContext, count: number): number {
   const { player } = ctx.state;
+  if(ctx.state.legendary?.unitId===player.heroId)return 0;
   let drawn = 0;
   for (let i = 0; i < count; i++) {
     if(ctx.state.duel?.competitiveRules&&ctx.state.outcome)break;

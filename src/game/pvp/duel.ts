@@ -1,3 +1,4 @@
+import {legendaryContent} from '../legendary/definitions';
 import {incarnationContent} from '../domain/combat/incarnation-state';
 import {publicDeckActivity} from '../domain/cards/deck-activity';
 import {clearTurtleHobble} from '../domain/statuses/turtle-bite';
@@ -152,7 +153,7 @@ export function endDuelTurn(ctx: RuleContext): void {
   resetTurnLimits(ctx);
   const champion = unitById(ctx.state, ctx.state.player.heroId);
   setMovePoints(ctx, champion ? effectiveMoveRange(ctx, champion, ctx.state.player.maxMovePoints) : ctx.state.player.maxMovePoints);
-  if (duel.turns >= 2) drawCards(ctx, ctx.state.player.drawPerTurn);
+  if (duel.turns >= 2 && !(ctx.state.legendary && duel.active === 1)) drawCards(ctx, ctx.state.player.drawPerTurn);
   updateObjectives(ctx);
 }
 export function applyDuel(
@@ -161,6 +162,7 @@ export function applyDuel(
   content: GameContent = DEFAULT_CONTENT,
 ): { state: GameState; events: GameEvent[] } {
   content=incarnationContent(state,content);
+  if(state.legendary)content=legendaryContent(content);
   const draft = structuredClone(state),
     events: GameEvent[] = [];
   const result = executeCommand(

@@ -1,3 +1,4 @@
+import {bossDefinition,legendaryContent} from '../legendary/definitions';
 import {incarnationContent} from '../domain/combat/incarnation-state';
 import { redemptionOptions, type RedemptionAction } from '../domain/summons/redemption';
 const supportKey = (key: string) => { const m = /^redemption:(HEAL|PROTECT):(.+)$/.exec(key); return m ? {action:m[1] as RedemptionAction,unitId:m[2]!}:null; };
@@ -101,7 +102,7 @@ export class GameEngine {
 
   /** Presentation query adapter for server snapshots; it never executes online actions. */
   static fromSnapshot(state: GameState, content: GameContent, scenario: ScenarioDef): GameEngine {
-    const engine = new GameEngine(scenario, incarnationContent(state,content));
+    const engine = new GameEngine(scenario, incarnationContent(state,state.legendary?legendaryContent(content):content));
     engine.current = state;
     engine.initialEvents = [];
     return engine;
@@ -304,6 +305,9 @@ export class GameEngine {
    * earlier in the phase, battle already decided) have no plan. Cached per state snapshot.
    */
   getIntentPreviews(): IntentPlan[] {
+    const l=this.current.legendary,a=l?.announced;
+    if(l){if(!a)return [];const d=bossDefinition(l.bossId,l.level);return[{enemyId:l.unitId,intent:{kind:'MELEE_ATTACK',enemyId:l.unitId,targetUnitId:this.current.player.heroId,damage:d.specialDamage},path:[],cost:0,end:a.origin,attackTiles:a.tiles,threatTiles:a.tiles,targetUnitIds:this.current.units.filter(u=>u.id!==l.unitId&&a.tiles.some(p=>p.x===u.pos.x&&p.y===u.pos.y)).map(u=>u.id),damage:d.specialDamage,damageType:l.bossId==='ogre_king'?'PHYSICAL':'ARCANE'}];}
+
     if (
       this.current.scenarioId === 'private_duel' ||
       this.current.scenarioId === 'private_dominion'

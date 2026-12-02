@@ -1,3 +1,4 @@
+import {BOSS_ABILITY_LABELS} from '../../game/legendary/definitions';
 import { PRESENTATION_CONTENT as DEFAULT_CONTENT } from '../qa/shapeshifter/runtime';
 import type {
   CardCategory,
@@ -289,6 +290,7 @@ export function describeEvent(
       return { text: `Descarte reciclado: ${e.cardCount} cartas`, tone: 'info' };
     case 'ARCANE_FATIGUE':
       return { text: `Fatiga Arcana ${e.amount} · reciclaje ${e.recycle}`, tone: 'bad' };
+    case 'LEGENDARY_ABILITY':return {text:`${n(e.unitId)} · ${e.ability==='PHASE'?(e.bossId==='ogre_king'?'Furia del Rey':'Eclipse Abisal'):BOSS_ABILITY_LABELS[e.ability]}${e.stage==='ANNOUNCE'?' — ataque anunciado para su próximo turno':''}`,tone:'bad'};
     case 'ROUND_STARTED':
       return { text: `— Ronda ${e.round} —`, tone: 'turn' };
     case 'TURN_STARTED':

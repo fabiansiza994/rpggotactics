@@ -1,3 +1,4 @@
+import {LegendaryEffects} from './LegendaryEffects';
 import { PixelFxEffects } from './PixelFxEffects';
 import { GlacialStormEffects } from './GlacialStormEffects';
 import { DarkLightEffects } from './DarkLightEffects';
@@ -99,6 +100,7 @@ export class ElementEffects {
   readonly avalanche:AvalancheEffects;
   readonly glacial: GlacialStormEffects;
   readonly premium2: PixelFxEffects;
+  readonly legendary:LegendaryEffects;
   private readonly reactionCancels = new Map<string, () => void>();
   readonly bastion: BastionEffects;
   readonly pactSummon: PactSummonEffects;
@@ -147,6 +149,7 @@ export class ElementEffects {
     this.catalog = new CatalogEffects(projectiles, this.ground, this.geometry);
     this.fireball = new FireballEffects(projectiles, this.ground, this.geometry);
     this.mage = new MageEffects(projectiles, this.ground, this.geometry);
+    this.legendary=new LegendaryEffects(projectiles,this.ground,this.geometry);
     this.premium2=new PixelFxEffects(projectiles,this.ground,this.geometry);
     this.glacial=new GlacialStormEffects(projectiles,this.geometry);
     this.avalanche=new AvalancheEffects(projectiles,this.ground,this.geometry);
@@ -1273,6 +1276,7 @@ export class ElementEffects {
     this.fireTiles = tiles;
   }
   tick(ms: number): void {
+    this.legendary.reduced=this.reduced;this.legendary.tick(ms);
     this.premium2.reduced=this.reduced;this.premium2.tick(ms);
     this.glacial.tick(ms);
     this.avalanche.reduced=this.reduced;this.avalanche.tick(ms);
@@ -1331,7 +1335,7 @@ export class ElementEffects {
     }
   }
   clear(): void {
-    this.premium2.clear();
+    this.premium2.clear();this.legendary.clear();
     this.glacial.clear();
     for (const cancel of [...this.reactionCancels.values()]) cancel();
     this.reactionCancels.clear();
@@ -1350,7 +1354,7 @@ export class ElementEffects {
   }
   destroy(): void {
     this.clear();
-    this.premium2.destroy();
+    this.premium2.destroy();this.legendary.destroy();
     this.glacial.destroy();
     this.darkLight.destroy();
     this.catalog.destroy();

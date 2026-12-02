@@ -1,3 +1,4 @@
+import {LEGENDARY_ANIMATIONS} from './legendaryAnimations';
 import {snowSoldierLayout,snowSoldierVariant} from './snowSoldierAtlas';
 import { archerPresentationEnabled } from '../archerRelease';
 import { ARCHER_ANIMATION, ARCHER_VISUAL_ID } from '../qa/archer/visuals';
@@ -38,6 +39,7 @@ export const TEMPLE_GUARDIAN_EXPOSED_ANIMATION: CharacterAnimationLayout = {
 };
 /** Half-resolution atlases; source frames retain the contract's 512×512 canvas. */
 export const CHARACTER_ANIMATIONS: Record<string, CharacterAnimationLayout> = {
+  ...LEGENDARY_ANIMATIONS,
   warrior: {
     actionStyle: 'martial',
     url: '/art/animations/warrior_front.webp',

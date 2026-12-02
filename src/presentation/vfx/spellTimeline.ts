@@ -28,6 +28,7 @@ export function compileTimeline(
     effectAt = 0,
     lastDamageAt = 0,
     recoveryUntil = 0;
+  let legendaryCharge=false;
   let spell: {
     start: number;
     impact: number;
@@ -40,7 +41,8 @@ export function compileTimeline(
   const add = (at: number, kind: CueKind, event: GameEvent, duration = 0, key = spell?.key ?? '') =>
     cues.push({ at, kind, event, duration, key });
   for (const event of events) {
-    if(event.type==='CARDS_EXCHANGED'){const at=Math.max(effectAt,cursor);add(at,'event',event,reduced?160:800,'goblin-barter');cursor=effectAt=at+(reduced?160:800);}
+    if(event.type==='LEGENDARY_ABILITY'){spell=null;const start=Math.max(cursor,recoveryUntil);add(start,'event',event,reduced?150:600,'legendary-prepare');if(event.stage!=='ANNOUNCE')add(start+(reduced?80:600),'event',event,reduced?180:1300,'legendary-impact');effectAt=start+(reduced?100:event.ability==='ABYSS_SPEAR'?1050:600);cursor=effectAt;recoveryUntil=start+(reduced?300:1900);legendaryCharge=event.bossId==='ogre_king'&&event.ability==='ROYAL_CHARGE'&&event.stage==='EXECUTE';if(legendaryCharge)recoveryUntil=effectAt;}
+    else if(event.type==='CARDS_EXCHANGED'){const at=Math.max(effectAt,cursor);add(at,'event',event,reduced?160:800,'goblin-barter');cursor=effectAt=at+(reduced?160:800);}
     else if(event.type==='REDEMPTION_SUPPORT'){const start=Math.max(cursor,recoveryUntil);add(start,'event',event,reduced?90:480,'redemption-support');cursor=effectAt=start+(reduced?90:480);}
     else if (event.type === 'REAPER_DISPOSITION' && event.disposition === 'REBEL') {
       add(cursor, 'event', event, reduced ? 60 : 580); cursor += reduced ? 60 : 580; effectAt = cursor;
@@ -174,7 +176,7 @@ export function compileTimeline(
     ) {
       const at = Math.max(spell ? effectAt : cursor, recoveryUntil);
       const duration =
-        event.type === 'UNIT_MOVED' && (event.mode === 'WALK'||event.mode==='SLIDE')
+        event.type === 'UNIT_MOVED' && (event.mode === 'WALK'||event.mode==='SLIDE'||(legendaryCharge&&event.mode==='CHARGE'))
           ? Math.max(1, event.path.length) * (reduced ? 100 : 300)
           : reduced
             ? 0
@@ -186,6 +188,7 @@ export function compileTimeline(
                   ? 320
                   : 160;
       add(at, 'move', event, duration);
+      if(legendaryCharge&&event.type==='UNIT_MOVED'){recoveryUntil=Math.max(recoveryUntil,at+duration+(reduced?80:300));legendaryCharge=false;}
       add(at + duration, 'event', event);
       if (spell) effectAt = at + duration;
       else {

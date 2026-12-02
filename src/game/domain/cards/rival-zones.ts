@@ -11,7 +11,9 @@ export function requiredRivalZones(def: CardDefinition): ('HAND' | 'DECK')[] {
 
 /** Counts are available only in private client views. Authority uses real banks. */
 export function missingRivalZone(state: Readonly<GameState>, def: CardDefinition, authoritative = false): 'HAND' | 'DECK' | undefined {
-  return requiredRivalZones(def).find(zone => {
+  const zones=requiredRivalZones(def);
+  if(state.legendary&&state.player.heroId!==state.legendary.unitId)return zones[0];
+  return zones.find(zone => {
     if (state.duel) return !Array.isArray(zone === 'HAND' ? state.duel.other.hand : state.duel.other.deck);
     return authoritative || !state.pileCounts || !Number.isFinite(zone === 'HAND' ? state.pileCounts.opponentHand : state.pileCounts.opponentDeck);
   });

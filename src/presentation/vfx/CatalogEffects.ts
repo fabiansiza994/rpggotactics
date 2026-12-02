@@ -436,7 +436,7 @@ class RecipeBank extends PaintedEffectPool {
     const c = this.geometry.center(at),
       f = this.geometry.footprint(at),
       scale = f.w / 96;
-    const duration = this.reduced ? 130 : 320;
+    const duration = this.reduced ? 130 : recipe.variant==='arcane_burst'?1250:320;
     this.sprite(
       clips(recipe).floor,
       c,
@@ -466,7 +466,7 @@ class RecipeBank extends PaintedEffectPool {
       recipe.style === 'volley' ? [3] : clips(recipe).contact,
       p,
       (this.reduced ? 58 : 90) * scale,
-      this.reduced ? 130 : 240,
+      this.reduced ? 130 : recipe.variant==='arcane_burst'?1050:240,
       (t, s) => {
         s.alpha = (this.reduced ? 0.38 : 0.72) * (1 - t * t);
         s.tint = recipe.tint;
@@ -482,7 +482,7 @@ class RecipeBank extends PaintedEffectPool {
     for (let i = 0; i < count; i++) {
       const angle = i * 2.39996,
         d = (14 + (i % 2) * 12) * scale;
-      this.sprite(clips(recipe).mote, p, 9 * scale, 260, (t, s) => {
+      this.sprite(clips(recipe).mote, p, 9 * scale, recipe.variant==='arcane_burst'?1100:260, (t, s) => {
         s.position.set(
           p.x + Math.cos(angle) * d * t,
           p.y + Math.sin(angle) * d * t - 10 * t * scale,

@@ -1,3 +1,4 @@
+import {phantomFacingScale} from './legendaryAnimations';
 import {figureOverlayWeights} from './figureOverlayWeights';
 import { MISSING_UNIT_ART } from '../assets/missingUnitArt';
 import { shapeshifterPresentationEnabled } from '../shapeshifterRelease';
@@ -160,6 +161,7 @@ export class PaintedFigure extends Container {
         : texture;
     if (this.unitId === 'mage' && !directionalAtlas && this.directional && (motion === 'idle' || motion === 'cast'))
       this.scale.x = wizardView(this.directional).mirror ? -1 : 1;
+    if(this.unitId==='abyss_phantom')this.scale.x=phantomFacingScale(cardinalView(this.directional??'W'));
     if (previousTexture !== this.sprite.texture) this.discardIdleMesh();
     this.sprite.anchor.set(0.5, CHARACTER_ANIMATIONS[this.unitId]?.anchorY ?? (this.unitId==='snow_soldier'?230/256:0.875));
     this.sprite.scale.set(
@@ -196,7 +198,7 @@ export class PaintedFigure extends Container {
   }
 
   setDirectionalFacing(facing: WizardFacing): void {
-    if (!hasDirectionalArt(this.unitId) || facing === this.directional) return;
+    if (!hasDirectionalArt(this.unitId) || (facing === this.directional && this.unitId!=='abyss_phantom')) return;
     this.directional = facing;
     if (verticalAsset(this.unitId)) {
       const view=cardinalView(facing);
@@ -206,7 +208,7 @@ export class PaintedFigure extends Container {
       return;
     }
     if (hasDirectionalAtlas(this.unitId)) {
-      this.scale.x = 1;
+      this.scale.x = this.unitId==='abyss_phantom'?phantomFacingScale(cardinalView(facing)):1;
       this.setAnimationFrame(this.motion, this.animationFrame);
       return;
     }
@@ -260,6 +262,7 @@ export class PaintedFigure extends Container {
 
   /** Reuses the same idle-0 image; only weighted upper-body vertices move. */
   breathe(phase: number, enabled: boolean, gestures = true): void {
+    if(this.unitId==='ogre_king'||this.unitId==='abyss_phantom'){this.sprite.visible=true;if(this.idleMesh)this.idleMesh.visible=false;return;}
     const directionalCast =
       this.unitId === 'mage' &&
       this.motion === 'cast' &&
