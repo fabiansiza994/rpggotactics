@@ -1,3 +1,4 @@
+import {CardMiniature} from '../react/components/CardMiniature';
 import {ArcanePowerHud} from '../react/components/ArcanePowerHud';
 import {BattleRail} from './BattleRails';
 import {OpponentHand} from './OpponentHand';
@@ -12,7 +13,6 @@ import {
   rangeText,
   targetingNotes,
 } from "../react/format";
-import {SpellArt} from "../react/components/SpellArt";
 import type {PublicDiscardZone} from "../../game/domain/state";
 import "../../styles/compact-deck-editor.css";
 import "../../styles/battle-piles.css";
@@ -168,7 +168,7 @@ export function BattlePileBank({
               ) : cards.length ? (
                 <div className="grave-instance-grid" aria-label="Cartas descartadas, más recientes primero">
                  {[...cards].reverse().map((copy,index)=>{const def=content.cards[copy.cardId];return def?<button key={copy.uid} className="grave-instance" onClick={()=>setInspect(copy.uid)} aria-label={`Inspeccionar ${def.name}, copia ${index+1}`}>
-                  <SpellArt cardId={def.id} spell={def.presentation.visualKey}/><strong>{def.name}</strong><small>{def.cost} EN · {RARITY_LABEL[def.rarity??'COMMON']}</small>
+                  <CardMiniature def={def} width={112}/><span className="grave-mini-name">{def.name}</span>
                  </button>:null;})}
                 </div>
               ) : (

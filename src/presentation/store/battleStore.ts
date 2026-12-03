@@ -1,3 +1,4 @@
+import {ancestralPlacementAt,ancestralPlacementOptions} from '../input/ancestralPlacement';
 import {rankedOccupied,rankedDeckLocked,RANKED_BUSY_NOTICE,RANKED_DECK_NOTICE} from '../ranked/rankedPresence';
 import {storyBattle,STORY_RULES_CURRENT,type StoryRules} from '../../game/run/story-rules';
 import {storedDeckRules,type DeckFormat} from '../../game/collection/deck-formats';
@@ -1010,6 +1011,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
   function actOnTile(pos: Pos): void {
     const { engine, selectedCardUid } = get();
     if (!engine || engine.state.phase !== 'PLAYER' || get().handDiscard || inputLocked(get())) return;
+    if(ancestralPlacementOptions(engine.state).length){const option=ancestralPlacementAt(engine.state,pos);if(option&&run({type:'RESOLVE_CARD_CHOICE',choiceUid:option.uid}))set({aim:null,notice:null});return;}
     if (selectedCardUid) {
       // A hand card or a ritual activation: the engine knows the targeting of both.
       const targeting = engine.selectionTargeting(selectedCardUid);
@@ -1662,7 +1664,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     },
 
     clickTile(pos) {
-      if(selectObject(pos)) return;
+      if(!get().state||!ancestralPlacementOptions(get().state!).length){if(selectObject(pos)) return;}
       actOnTile(pos);
     },
 
@@ -1670,7 +1672,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       const { engine, selectedCardUid, aim } = get();
       if (!engine || engine.state.phase !== 'PLAYER' || inputLocked(get())) return;
       const objectTile=candidates.find(p=>engine.getMechanismView()?.objects.some(o=>samePos(o.pos,p)));
-      if(objectTile && selectObject(objectTile)) return;
+      if(objectTile && !ancestralPlacementOptions(engine.state).length && selectObject(objectTile)) return;
       const actionable = (p: Pos) => get().pairSelection && selectedCardUid
         ? pairTargets(engine, selectedCardUid, get().pairSelection).some(t => samePos(t,p))
         : isActionableTile(engine, selectedCardUid, p);
@@ -1711,7 +1713,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     },
 
     endTurn() {
-      if (inputLocked(get())) return;
+      if (inputLocked(get())||get().state?.player.pendingCardChoice) return;
       // Already picking: Finalizar turno / E confirms the picked card (nothing if none yet).
       if (get().handDiscard) return get().confirmHandDiscard();
       const now = performance.now();
@@ -1720,6 +1722,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       set((s) => ({ selectedCardUid: null, pairSelection: null, aim: withoutTapAim(s.aim) }));
       // Over the hand size: never close the turn now and never pick for the player.
       const { engine } = get();
+      if(engine?.state.deferredHandLimitRules===1){run({type:'END_TURN'});return;}
       if (engine && discardRequired(engine.state)) return set({ handDiscard: { uid: null }, notice: null });
       run({ type: 'END_TURN' });
     },

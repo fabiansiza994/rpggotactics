@@ -81,7 +81,7 @@ export function ChampionSelect() {
     { label: 'Vida', value: hero.maxHp, icon: 'hp' as const },
     { label: 'Energía', value: hero.maxEnergy, icon: 'energy' as const },
     { label: 'Movimiento', value: hero.movePoints, icon: 'move' as const },
-    { label: 'Mano', value: `${hero.startingHandSize}/${hero.maxHandSize}`, icon: 'deck' as const },
+    { label: 'Mano inicial / final', value: `${hero.startingHandSize}/${hero.handSize??hero.maxHandSize}`, icon: 'deck' as const },
     ...(hero.summonCapacity ? [{ label: 'Invocación', value: hero.summonCapacity, icon: 'arcane' as const }] : []),
   ];
 

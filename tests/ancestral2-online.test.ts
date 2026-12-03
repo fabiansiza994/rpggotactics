@@ -219,8 +219,9 @@ it("pact is removed from bank state immediately when its physical card leaves ha
   s = apply(s, endTurn(s)).state;
   expect(s.duel!.other.anubisPact).toBeUndefined();
 });
-it("pact search honors hand overflow with one real instance and one final shuffle", () => {
+it("historical pact search retains its admitted hand-overflow behavior", () => {
   const s = choose(castPact(duel()), "PAY").state;
+  delete s.deferredHandLimitRules;
   const p = s.player;
   while (p.hand.length < p.maxHandSize)
     p.hand.push(card("barrier", "full" + p.hand.length));

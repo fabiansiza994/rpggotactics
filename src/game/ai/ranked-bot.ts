@@ -213,7 +213,7 @@ function orderedCandidates(s: GameState, content: GameContent): Command[] {
         value += Math.min(hero.maxHp - hero.hp, e.amount) * 4;
       if (e.type === "SHIELD")
         value += Math.min(5, e.amount) * (hero.hp < 8 ? 3 : 1);
-      if (e.type === "DRAW" && s.player.hand.length < s.player.maxHandSize)
+      if (e.type === "DRAW" && (s.deferredHandLimitRules===1||s.player.hand.length < s.player.maxHandSize))
         value += 8;
       if (e.type === "SUMMON") value += 9;
       if (e.type === "TRANSFORM") value += 5;
@@ -438,7 +438,7 @@ export function planBot(
               Math.min(
                 drawCount,
                 unknownDraws - parent.expectedDraws,
-                parent.state.player.maxHandSize -
+                (parent.state.deferredHandLimitRules===1?Number.MAX_SAFE_INTEGER:parent.state.player.maxHandSize) -
                   parent.state.player.hand.length +
                   (card ? 1 : 0) -
                   parent.expectedDraws,

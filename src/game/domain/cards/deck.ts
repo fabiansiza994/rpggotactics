@@ -73,7 +73,7 @@ export function drawCards(ctx: RuleContext, count: number): number {
     delete card.publicDiscard;
     delete card.ritualMaterialInvocationId;
     ctx.emit({ type: 'CARD_DRAWN', cardUid: card.uid, cardId: card.cardId });
-    if (player.hand.length >= player.maxHandSize) {
+    if (ctx.state.deferredHandLimitRules!==1&&player.hand.length >= player.maxHandSize) {
       player.discard.push(card);
       ctx.emit({ type: 'CARD_DISCARDED', cardUid: card.uid, cardId: card.cardId, reason: 'HAND_FULL' });
     } else {

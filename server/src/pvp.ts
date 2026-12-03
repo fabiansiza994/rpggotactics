@@ -1510,6 +1510,7 @@ export class PvPMatchRoom {
     const command = canonicalCommand(action.command);
     const previousResponse = r.game.pendingCast;
     const turnDeadline = r.deadline;
+    const previousTurn=r.game.duel!.turns;
     const applied = applyDuel(r.game, command, PVP_CONTENT);
     const botTiming =
       seat === 1 && r.bot
@@ -1545,7 +1546,7 @@ export class PvPMatchRoom {
           version: r.version,
         },
     };
-    if (command.type === "END_TURN")
+    if (r.game.deferredHandLimitRules===1 ? r.game.duel!.turns!==previousTurn : command.type === "END_TURN")
       r.deadline = Date.now() + 90000 + (botTiming?.visualMs ?? 0);
     if (r.game.outcome) {
       const winner =
@@ -1851,6 +1852,7 @@ export class PvPMatchRoom {
               ? { type: "END_TURN", discardUid: fallback }
               : { type: "END_TURN" },
             seat = r.game.duel!.active,
+            previousTurn=r.game.duel!.turns,
             result = applyDuel(r.game, command, PVP_CONTENT);
           r.game = result.state;
           r.version++;
@@ -1865,7 +1867,7 @@ export class PvPMatchRoom {
               version: r.version,
             },
           };
-          r.deadline = command.type === 'RESOLVE_CARD_CHOICE' ? now : now + 90000;
+          r.deadline = r.game.deferredHandLimitRules===1 ? (r.game.duel!.turns===previousTurn?now:now+90000) : command.type === 'RESOLVE_CARD_CHOICE' ? now : now + 90000;
           if (r.game.outcome)
             await this.finish(
               r.game.duel?.winner ?? r.game.dominion?.winner ??

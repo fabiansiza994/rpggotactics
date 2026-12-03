@@ -73,7 +73,7 @@ export const CHAMPIONS: readonly ChampionPresentation[] = [
       summary: 'Todo su poder está en las cartas: cada hechizo actúa al instante sobre el tablero.',
       facts: (hero) => [
         `${hero.maxEnergy} de energía por turno para lanzar hechizos`,
-        `Mano inicial de ${hero.startingHandSize}, máximo ${hero.maxHandSize}`,
+        `Mano inicial de ${hero.startingHandSize}; al finalizar el turno conservas ${hero.handSize??hero.maxHandSize}`,
         'Terreno y obstáculos propios: fuego, hielo y muros',
       ],
     },

@@ -1,0 +1,18 @@
+// Frozen at cb54c2ac54103d32ab425e62d7728b362a640b2a.
+import {GameEngine} from './legacy-source/src/game/engine/GameEngine';
+import {DEFAULT_CONTENT,RITUAL_EXPANSION,PRIMORDIAL_EXPANSION,SHOWCASE_STORE_EXPANSION,ARSENAL_EXPANSION,TACTICAL_EXPANSION,campaignForRun} from './legacy-source/src/game/data';
+import {FREE_CATALOG_EXPANSION} from './legacy-source/src/game/data/free-catalog';
+import {withArcher} from './legacy-source/src/game/data/archer';
+import {withShapeshifterRelease} from './legacy-source/src/game/data/shapeshifter-release';
+import {campaignBattleContent,verifyVictory,parseCommand,MAX_PROOF_COMMANDS} from './legacy-source/src/game/run/verify';
+import {currentEncounter,settleVictory} from './legacy-source/src/game/run/run';
+import {loadoutFor,loadoutDeck} from './legacy-source/src/game/collection/loadout';
+import {DECK_RULES} from './legacy-source/src/game/data/rules';
+const roster=withShapeshifterRelease(withArcher(DEFAULT_CONTENT));
+const content={...roster,releasedExpansions:[...new Set([...roster.releasedExpansions??[],RITUAL_EXPANSION,PRIMORDIAL_EXPANSION,SHOWCASE_STORE_EXPANSION,ARSENAL_EXPANSION,TACTICAL_EXPANSION,FREE_CATALOG_EXPANSION])]};
+export const ANCESTRAL_V2_RULES='ancestral-secrets-2';
+export const ancestralV2Battle=(profile,run,seed)=>new GameEngine(currentEncounter(campaignForRun(run),run),campaignBattleContent(content,profile,run,DECK_RULES),seed);
+export const ancestralV2Deck=(profile,run)=>loadoutDeck(profile,loadoutFor(profile,run.heroId,content),content,DECK_RULES).cards;
+export const ancestralV2Verify=(profile,run,proof)=>verifyVictory(campaignForRun(run),content,profile,run,proof,DECK_RULES);
+export const ancestralV2Settle=(profile,run,id,rewardContent=content)=>settleVictory(campaignForRun(run),rewardContent,profile,run,id,DECK_RULES);
+export function ancestralV2CanonicalProof(proof){if(!proof||typeof proof!=='object'||typeof proof.encounterId!=='string'||!Number.isInteger(proof.seed)||!Array.isArray(proof.commands)||proof.commands.length>MAX_PROOF_COMMANDS)return null;const commands=proof.commands.map(parseCommand);return commands.some(c=>c===null)?null:JSON.stringify({encounterId:proof.encounterId,seed:proof.seed>>>0,commands});}

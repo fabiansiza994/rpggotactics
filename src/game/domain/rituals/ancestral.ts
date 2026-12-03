@@ -208,7 +208,7 @@ function revealTake(ctx: RuleContext, card: CardInstance) {
     cardUid: card.uid,
     cardId: card.cardId,
   });
-  const to = p.hand.length < p.maxHandSize ? "HAND" : "DISCARD";
+  const to = ctx.state.deferredHandLimitRules===1||p.hand.length < p.maxHandSize ? "HAND" : "DISCARD";
   ctx.emit({
     type: "CARD_TRANSFERRED",
     ownerId: p.heroId,
@@ -799,3 +799,5 @@ export function offerAncestralPactAfterDraw(ctx: RuleContext) {
   )
     offerPact(ctx);
 }
+
+export function beginEndTurnDiscard(ctx:RuleContext){pending(ctx,"hand-limit","","DISCARD_END",opts(ctx.state.player.hand));}

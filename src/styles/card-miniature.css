@@ -1,0 +1,3 @@
+.card-miniature{display:block;position:relative;flex:0 0 auto;overflow:hidden;isolation:isolate;pointer-events:none}
+.card-miniature>.card-miniature-scale{display:block;position:absolute;inset:0 auto auto 0;width:350px;height:490px;transform-origin:top left;pointer-events:none}
+.card-miniature .card-miniature-face{position:relative!important;inset:auto!important;width:350px!important;height:490px!important;max-width:none!important;max-height:none!important;margin:0!important;box-sizing:border-box;transform:none!important;pointer-events:none}

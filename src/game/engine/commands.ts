@@ -1,4 +1,4 @@
-import {reconcileAncestralPacts,offerAncestralPactAfterDraw} from '../domain/rituals/ancestral';
+import {reconcileAncestralPacts,offerAncestralPactAfterDraw,beginEndTurnDiscard} from '../domain/rituals/ancestral';
 import { redemptionSupport, type RedemptionAction } from '../domain/summons/redemption';
 import { resolveSilence, type SilenceResponse } from '../domain/cards/silence';
 import { resolveCardChoice } from '../domain/cards/card-choice';
@@ -13,7 +13,7 @@ import { endPlayerTurnAndRunRound } from '../domain/turn/turn-flow';
 import { endDuelTurn } from '../pvp/duel';
 import { endTeamTurn } from '../team/team-turns';
 import { activateRitual, commitRitualPiece, releaseRitualPiece } from '../domain/rituals/ritual-rules';
-import { checkEndTurnDiscard, discardForHandLimit } from '../domain/cards/hand-limit';
+import { checkEndTurnDiscard, discardForHandLimit,handExcess } from '../domain/cards/hand-limit';
 import { interact } from '../domain/mechanisms/mechanism-rules';
 
 /**
@@ -94,9 +94,11 @@ function executeCommandInner(ctx: RuleContext, command: Command): RuleResult {
       return result;
     }
     case 'END_TURN': {
+      if(ctx.state.deferredHandLimitRules===1&&handExcess(ctx.state.player)>0&&command.discardUid===undefined){beginEndTurnDiscard(ctx);return OK;}
       const discard = checkEndTurnDiscard(ctx.state, command.discardUid);
       if (!discard.ok) return discard;
       discardForHandLimit(ctx, command.discardUid);
+      if(ctx.state.deferredHandLimitRules===1&&handExcess(ctx.state.player)>0){beginEndTurnDiscard(ctx);return OK;}
       if (ctx.state.duel?.team) endTeamTurn(ctx);
       else if (ctx.state.duel) endDuelTurn(ctx);
       else endPlayerTurnAndRunRound(ctx);

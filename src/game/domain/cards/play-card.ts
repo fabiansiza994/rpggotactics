@@ -119,7 +119,7 @@ export function checkPlayability(ctx: RuleContext, cardUid: string, prepaid = fa
   if(def.ritualSupport && (ctx.state.ritualSupportRules!==1 || !supportAvailable(ctx.state,ctx.content,def)))return fail('INVALID_TARGET','No hay objetivos rituales válidos o la partida conserva reglas anteriores.') as Playability;
   if (def.deckSearch) {
     // Explicit product rule: six cards before playing blocks the search, even though it consumes itself.
-    if (ctx.state.player.hand.length >= ctx.state.player.maxHandSize)
+    if (ctx.state.deferredHandLimitRules!==1&&ctx.state.player.hand.length >= ctx.state.player.maxHandSize)
       return fail('SEARCH_HAND_FULL', 'La mano ya tiene seis cartas.') as Playability;
     if(typeof def.deckSearch==='object')for(const condition of def.deckSearch.conditions??[]){
       const allowed=condition==='CASTER_DAMAGED'?caster.hp<caster.maxHp:

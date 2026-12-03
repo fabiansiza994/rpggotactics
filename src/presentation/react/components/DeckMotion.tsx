@@ -4,7 +4,7 @@ import type { GameEngine, GameState } from "../../../game";
 import { drawRitual, type DrawTicket } from "../../cards/drawRitual";
 import { deckFieldPoint } from "../../cards/deckMotionGeometry";
 import { EquippedCardBack, STANDARD_CARD_BACK } from "../../cosmetics/CardBack";
-import { CardView } from "./CardView";
+import {CardMiniature} from "./CardMiniature";
 import "../../../styles/deck-motion.css";
 /** Presentation-only: animates already resolved facts; never sends commands or touches RNG. */
 export function DeckMotion({
@@ -136,14 +136,7 @@ export function DeckMotion({
       ) : (
         <div className="deck-transfer">
           {def ? (
-            <CardView
-              def={def}
-              hotkey={0}
-              selected={false}
-              playable
-              disabled
-              onClick={() => {}}
-            />
+            <CardMiniature def={def} width={62}/>
           ) : (
             back()
           )}

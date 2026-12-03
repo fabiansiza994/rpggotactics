@@ -1,3 +1,4 @@
+import {ancestralPlacementOptions} from '../input/ancestralPlacement';
 import { pairTargets, pairSecondary } from '../input/pairSelection';
 import { useMemo } from 'react';
 import { samePos, type GameEvent } from '../../game';
@@ -40,10 +41,11 @@ export function useBoardViewModel(focusedEnemyId: string | null): BoardViewModel
   const base = useMemo(() => {
     if (!engine || !state) return null;
     const interactive = state.phase === 'PLAYER' && !introLocked;
-    const moveTiles = interactive && !selectedCardUid ? engine.getLegalMoves() : [];
+    const placement=ancestralPlacementOptions(state);
+    const moveTiles = interactive && !selectedCardUid && !placement.length ? engine.getLegalMoves() : [];
     const targetTiles =
-      interactive && selectedCardUid ? pairTargets(engine, selectedCardUid, pairSelection) : [];
-    return { interactive, moveTiles, targetTiles, wallOrientation, intents: engine.getIntentPreviews() };
+      interactive && placement.length ? placement.map(o=>o.position) : interactive && selectedCardUid ? pairTargets(engine, selectedCardUid, pairSelection) : [];
+    return { interactive, placement:placement.length>0, moveTiles, targetTiles, wallOrientation, intents: engine.getIntentPreviews() };
     // `state` identity changes on every accepted command, which is what invalidates queries.
   }, [engine, state, selectedCardUid, pairSelection, introLocked, wallOrientation]);
 
@@ -77,6 +79,7 @@ export function useBoardViewModel(focusedEnemyId: string | null): BoardViewModel
       hoverPath = base.moveTiles.find((n) => samePos(n.pos, hoverTile))?.path ?? [];
     }
 
+    if(base.placement&&hoverTile)preview={element:'ARCANE',tiles:[hoverTile],valid:base.targetTiles.some(p=>samePos(p,hoverTile)),impact:hoverTile,predicted:[]};
     const selectedId=state.player.hand.find(c=>c.uid===selectedCardUid)?.cardId;
     if(preview&&selectedCardUid?.startsWith('redemption:'))preview.theme='LIGHT';
     if(preview&&selectedId){preview.theme=selectedId.startsWith('light_')?'LIGHT':selectedId.startsWith('dark_')?'DARK':undefined;}
@@ -95,7 +98,7 @@ export function useBoardViewModel(focusedEnemyId: string | null): BoardViewModel
       moveTiles: base.moveTiles,
       hoverPath,
       targetTiles: base.targetTiles,
-      targetElement: selectedCardUid?.startsWith('redemption:') ? 'ARCANE' : engine.content.cards[selectedId ?? '']?.presentation?.element,
+      targetElement: base.placement ? 'ARCANE' : selectedCardUid?.startsWith('redemption:') ? 'ARCANE' : engine.content.cards[selectedId ?? '']?.presentation?.element,
       targetTheme: selectedCardUid?.startsWith('redemption:') || selectedId?.startsWith('light_') ? 'LIGHT' : selectedId?.startsWith('dark_') ? 'DARK' : undefined,
       unitTargeting,
       preview,

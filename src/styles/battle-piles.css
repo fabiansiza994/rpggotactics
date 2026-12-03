@@ -186,10 +186,10 @@
 
 .grave-instance-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;padding:8px 0;overflow-x:hidden}
 .grave-instance{min-width:0;display:flex;flex-direction:column;gap:5px;align-items:center;padding:8px;color:#f2e2be;background:linear-gradient(#213650,#101b2e);border:1px solid #a88b5870;border-radius:9px;cursor:pointer}
-.grave-instance img,.grave-instance>svg,.grave-instance>span:first-child{width:100%;height:130px;object-fit:contain}
+.grave-instance>img,.grave-instance>svg,.grave-instance>span:first-child:not(.card-miniature){width:100%;height:130px;object-fit:contain}
 .grave-instance strong{font-size:12px;overflow-wrap:anywhere}.grave-instance small{font-size:10px}
 .team-discard-zones{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.team-discard-zones .battle-pile-bank{width:auto;min-width:80px}.team-discard-zones .battle-pile-owner{display:block;font-size:11px}
-@media(max-width:600px){.grave-instance-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.grave-instance img,.grave-instance>span:first-child{height:96px}.battle-grave-dialog{box-sizing:border-box}}
+@media(max-width:600px){.grave-instance-grid{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px}.grave-instance>img,.grave-instance>span:first-child:not(.card-miniature){height:96px}.battle-grave-dialog{box-sizing:border-box}}
 .battle .team-discard-zones .battle-pile-bank{position:static;display:flex;flex-direction:column;align-items:stretch;align-self:auto;gap:4px;width:auto;min-width:76px}
 .battle .team-discard-zones .battle-pile-owner{position:static;display:block;grid-area:auto;max-width:120px;white-space:normal;font-size:11px}
 .battle .team-discard-zones .battle-pile-grave{position:static;grid-area:auto;width:100%;min-height:44px}

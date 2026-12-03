@@ -32,7 +32,7 @@ const shuffle=(ctx:RuleContext)=>{shuffleInPlace(ctx.state,ctx.state.player.deck
 function reveal(ctx:RuleContext,c:CardInstance){ctx.emit({type:'RITUAL_CARD_REVEALED',ownerId:ctx.state.player.heroId,cardUid:c.uid,cardId:c.cardId});}
 function take(ctx:RuleContext,c:CardInstance,from:'DECK'|'DISCARD'){
  const p=ctx.state.player,zone=from==='DECK'?p.deck:p.discard,index=zone.findIndex(x=>x.uid===c.uid);if(index<0)throw Error('Ritual selection no longer in zone');zone.splice(index,1);delete c.publicDiscard;delete c.ritualMaterialInvocationId;reveal(ctx,c);
- const to=p.hand.length>=p.maxHandSize?'DISCARD':'HAND';ctx.emit({type:'CARD_TRANSFERRED',ownerId:p.heroId,from,to,cardUid:c.uid,cardId:c.cardId,public:true});
+ const to=ctx.state.deferredHandLimitRules!==1&&p.hand.length>=p.maxHandSize?'DISCARD':'HAND';ctx.emit({type:'CARD_TRANSFERRED',ownerId:p.heroId,from,to,cardUid:c.uid,cardId:c.cardId,public:true});
  if(to==='HAND'){p.hand.push(c);ctx.emit({type:'CARD_DRAWN',cardUid:c.uid,cardId:c.cardId});}else{c.publicDiscard=true;p.discard.push(c);ctx.emit({type:'CARD_DISCARDED',cardUid:c.uid,cardId:c.cardId,reason:'HAND_FULL'});}
 }
 function options(p:PendingCardChoice,cards:CardInstance[]){p.options=cards.slice().sort((a,b)=>a.cardId.localeCompare(b.cardId)||a.uid.localeCompare(b.uid)).map(c=>({uid:c.uid,card:{...c}}));}

@@ -1,3 +1,4 @@
+import {ancestralPlacementAt,ancestralPlacementOptions} from './ancestralPlacement';
 import type { PairSelection } from './pairSelection';
 import { samePos, type GameEngine, type Pos } from '../../game';
 
@@ -22,6 +23,7 @@ export function isActionableTile(
   pair?: PairSelection | null,
 ): boolean {
   if (engine.state.phase !== 'PLAYER') return false;
+  if(ancestralPlacementOptions(engine.state).length)return !!ancestralPlacementAt(engine.state,pos);
   if (!selectedCardUid) return engine.getLegalMoves().some((n) => samePos(n.pos, pos));
   if (pair?.cardUid === selectedCardUid && engine.getSecondaryTargets) {
     const hero=engine.state.units.find(u=>u.id===engine.heroId);
