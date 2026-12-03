@@ -19,7 +19,7 @@ export function attackDamage(ctx: RuleContext, attacker: Unit | undefined, targe
   if (amount <= 0) return amount;
   let out = amount + uncappedBonus;
   if (attacker && areHostile(attacker, target)) {
-    const outgoing = attacker.statuses.reduce((n, s) => n + (ctx.content.statuses[s.id]?.outgoingDamageBonus ?? 0), 0);
+    const outgoing = attacker.statuses.reduce((n, s) => n + ((ctx.content.statuses[s.id]?.outgoingDamageBonus ?? 0)+(ctx.content.statuses[s.id]?.attackPerPower?(s.power??0):0)), 0);
     out += cappedAttackBuffs(ctx.state,includedBuffs + outgoing) - includedBuffs;
     out += target.statuses.reduce((n, s) => n + (ctx.content.statuses[s.id]?.incomingDamageBonus ?? 0), 0);
   }

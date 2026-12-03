@@ -1,6 +1,8 @@
 import type { DamageType } from '../combat/damage-types';
 
 export type StatusId =
+  | 'ANCESTRAL_FURY'
+  | 'ANCESTRAL_VITALITY'
   | 'WINTER_ONSET'
   | 'LIGHT_PROTECTION'
   | 'LIGHT_VIGIL'
@@ -67,6 +69,9 @@ export type StatusTiming = 'TURN_START' | 'TURN_END' | 'NEVER';
 export type StatusStacking = 'REFRESH' | 'EXTEND' | 'IGNORE';
 
 export interface StatusDef {
+  cleansable?:boolean;
+  attackPerPower?:boolean;
+  maxHpPerPower?:boolean;
   id: StatusId;
   name: string;
   negative: boolean;
@@ -169,6 +174,7 @@ export const isSourcedStatus = (def: Pick<StatusDef, 'preyMark' | 'taunt'>): boo
 
 /** Duration is counted in the owner's turns and decremented at the end of each of them. */
 export interface StatusInstance {
+  permanent?:true;
   /** Opaque battle-local world instance and its dependent storm. */
   worldInstanceId?: string;
   linkedWorldInstanceId?: string;

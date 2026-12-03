@@ -1,6 +1,8 @@
 import type { StatusId } from '../../game';
 
 export const STATUS_LABEL: Record<StatusId, string> = {
+  ANCESTRAL_FURY:'Furia Ancestral',
+  ANCESTRAL_VITALITY:'Vitalidad Ancestral',
   LIGHT_PROTECTION: 'Luz Protectora',
   LIGHT_VIGIL: 'Vigilia del Guardián',
   ASH_MARK: 'Marca de Ceniza',

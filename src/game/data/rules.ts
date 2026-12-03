@@ -7,6 +7,8 @@ import { RANKED_PREMIUM_STATUSES } from './ranked-premium-cards';
 
 /** 02_MVP_RULES §10: each status declares duration handling, tick timing and stacking. */
 export const STATUSES: Readonly<Record<StatusId, StatusDef>> = {
+  ANCESTRAL_FURY:{id:'ANCESTRAL_FURY',name:'Furia Ancestral',negative:false,tick:'NEVER',stacking:'REFRESH',permanent:true,attackPerPower:true},
+  ANCESTRAL_VITALITY:{id:'ANCESTRAL_VITALITY',name:'Vitalidad Ancestral',negative:false,tick:'NEVER',stacking:'REFRESH',permanent:true,maxHpPerPower:true},
   LIGHT_PROTECTION: { id: 'LIGHT_PROTECTION', name: 'Luz Protectora', negative: false, tick: 'NEVER', stacking: 'REFRESH' },
   LIGHT_VIGIL: { id: 'LIGHT_VIGIL', name: 'Vigilia del Guardián', negative: false, tick: 'NEVER', stacking: 'REFRESH' },
   ASH_MARK: { id: 'ASH_MARK', name: 'Marca de Ceniza', negative: true, tick: 'NEVER', stacking: 'REFRESH' },

@@ -43,6 +43,7 @@ export function RitualCardActions({
     play = availability?.play,
     self = availability?.self,
     hasTarget = availability?.hasTarget;
+  const network=def?.universalRitualMaterial?engine.getCommitPlayability(uid,'resonance-network'):null;
   const allowed = state.phase === "PLAYER" && !busy;
   useEffect(() => {
     if (aiming) return;
@@ -174,7 +175,8 @@ export function RitualCardActions({
             <small>{engine.getAltarStatus()?.nextSealCost ?? 0} energía</small>
             {!seal.playable && <small>{reason(seal)}</small>}
           </button>
-          <button
+          {def.universalRitualMaterial&&<button className="ritual-choice-card is-effect" disabled={!allowed||!network?.playable} title={network&&!network.playable?network.message:undefined} onClick={()=>{if(sent.current)return;sent.current=true;useBattleStore.getState().commitRitualPiece(uid,'resonance-network');}}><span className="ritual-choice-art"><img src={FINAL_CARD_ART[def.id]} alt=""/></span><strong>Material de Red</strong><small>Requiere una Torre principal iniciada. Coste normal de construcción.</small>{network&&!network.playable&&<small>{network.message}</small>}</button>}
+          {!def.universalRitualMaterial&&<button
             className="ritual-choice-card is-effect"
             disabled={!allowed || !play?.playable || !hasTarget}
             title={!hasTarget ? "Sin objetivo válido" : reason(play)}
@@ -198,7 +200,7 @@ export function RitualCardActions({
             {(!play?.playable || !hasTarget) && (
               <small>{!hasTarget ? "Sin objetivo válido" : reason(play)}</small>
             )}
-          </button>
+          </button>}
         </div>
         <button className="ritual-choice-cancel" onClick={cancel}>
           Cancelar

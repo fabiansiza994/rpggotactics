@@ -1,3 +1,4 @@
+import {resolveAncestralChoice} from '../rituals/ancestral';
 import {resolveRitualSupport} from './ritual-support';
 import { spawnSummon } from '../summons/summons';
 import type { Pos } from '../core/position';
@@ -12,7 +13,8 @@ import { shuffleInPlace } from '../core/rng';
 import { fail, OK, type RuleResult } from '../result';
 
 export interface PendingCardChoice {
-  kind: 'RITUAL_SUPPORT' | 'INSPECT_TOP' | 'BOTTOM_TOP_CARD' | 'RETURN_HAND_CARD' | 'CLEANSE_MINOR' | 'RESURRECT' | 'SUMMON_SACRIFICE';
+  ancestralStage?:'PLACE'|'RETURN'|'DISCARD_END'|'PACT_PAY'|'PACT_TAKE';
+  kind: 'ANCESTRAL' | 'RITUAL_SUPPORT' | 'INSPECT_TOP' | 'BOTTOM_TOP_CARD' | 'RETURN_HAND_CARD' | 'CLEANSE_MINOR' | 'RESURRECT' | 'SUMMON_SACRIFICE';
   ritualStage?:'DISCARD'|'REVEAL'|'TAKE'|'RITUAL'|'COMPONENT';
   ritualAnchor?:string;
   ritualInspected?:CardInstance[];
@@ -20,7 +22,7 @@ export interface PendingCardChoice {
   targetId?: string;
   sourceCardId: string;
   sourceCardUid?: string;
-  options: { uid: string; card?: CardInstance; status?: StatusId; sacrificeHp?: number }[];
+  options: { uid: string; label?:string;description?:string;position?:Pos; card?: CardInstance; status?: StatusId; sacrificeHp?: number }[];
   allowKeep: boolean;
 }
 
@@ -28,6 +30,7 @@ export interface PendingCardChoice {
 export function resolveCardChoice(ctx: RuleContext, choiceUid: string | null): RuleResult {
   const pending = ctx.state.player.pendingCardChoice;
   if (!pending) return fail('INVALID_TARGET', 'No hay una elección pendiente.');
+  if(pending.kind==='ANCESTRAL')return resolveAncestralChoice(ctx,choiceUid);
   if(pending.kind==='RITUAL_SUPPORT')return resolveRitualSupport(ctx,choiceUid);
   if (pending.kind === 'INSPECT_TOP') {
     if (choiceUid !== null) return fail('INVALID_TARGET', 'Esta inspección no permite mover cartas.');

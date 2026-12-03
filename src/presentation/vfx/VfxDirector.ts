@@ -1,3 +1,4 @@
+import {ANCESTRAL_V2_ROWS} from './AncestralV2Effects';
 import {ANCESTRAL_VFX_ROWS} from './ancestralRecipe';
 import { PREMIUM2_RECIPES, pixelBatch, type PixelRecipe } from './premium2Recipes';
 import {negationLedger,NegationLane,type NegationResolution} from '../cards/negationResolution';
@@ -147,6 +148,7 @@ export class VfxDirector {
     }
     for(const [event,recipe] of pixelBatch(events))this.pixelActions.set(event,recipe);
     this.effects.catalog?.beginBatch?.();
+    this.effects.ancestral2?.beginBatch();
     this.effects.darkLight.beginBatch();
     for (const [event, recipe] of catalogBatch(events, id => this.host.card(id))) this.catalogActions.set(event, recipe);
     let proximity:{source:string;targets:Set<string>}|null=null;
@@ -406,6 +408,7 @@ export class VfxDirector {
       if(cue.key==='forbidden_bond')fx.forbiddenBond(from,'gather',cue.duration);
       this.host.unit(e.casterId)?.pulseLight(lightColor(f), reduced ? 140 : 220);
       const improved=PREMIUM2_RECIPES[e.cardId];
+      if(ANCESTRAL_V2_ROWS[e.cardId]!==undefined){fx.ancestral2?.cast(e.cardId,from,'charge',cue.duration);return;}
       if(ANCESTRAL_VFX_ROWS[e.cardId]!==undefined){fx.ancestral?.play(e.cardId,from,'charge',cue.duration);return;}
       if(e.cardId==='forbidden_bond'&&fx.premium2?.has('blood'))return;
       if(improved&&e.cardId!=='eternal_winter_heart'&&fx.premium2?.charge(improved,from,e.impact,cue.duration))return;
@@ -531,6 +534,7 @@ export class VfxDirector {
       return;
     }
     if (cue.kind === 'spellImpact' && e.type === 'CARD_PLAYED') {
+      if(ANCESTRAL_V2_ROWS[e.cardId]!==undefined){const points=e.cardId==='ancient_blood_curse'?(this.visual?.units.filter(u=>u.kind==='SUMMON'&&!u.soulVessel).map(u=>u.pos)??[]):[e.impact];for(const p of points)fx.ancestral2?.cast(e.cardId,p,'resolve',reduced?300:1500);return;}
       if(ANCESTRAL_VFX_ROWS[e.cardId]!==undefined){fx.ancestral?.play(e.cardId,this.position(e.casterId)??e.impact,'resolve',reduced?260:1400);return;}
       if(e.cardId==='absolute_zero')worldRevealPending(false);
       if(e.cardId==='eternal_winter_heart')return;
@@ -683,6 +687,7 @@ export class VfxDirector {
     }
     if(cue.kind==='incarnationCharge'&&e.type==='THUNDER_PROXIMITY'){this.host.unit(e.unitId)?.pulseLight(0x85dcff,reduced?80:180);this.host.unit(e.unitId)?.playAnimation('cast',reduced?80:180);return;}
     if (cue.kind !== 'event') return;
+    if(e.type==='ANCESTRAL_TRIGGER'){fx.ancestral2?.trigger(e,cue.duration||1500);if(e.kind==='DRAIN')this.host.unit(e.unitId)?.playAnimation('cast',cue.duration);if(e.kind==='EXPLODE')this.host.impulse(e.amount>=4?'MEDIUM':'LIGHT',reduced);return;}
     if(e.type==='RITUAL_CARD_REVEALED'){const id=`ritual-reveal:${e.ownerId}:${e.cardUid}:${cue.at}`;fx.animate(reduced?400:1100,t=>presentReveal({id,duration:reduced?400:1100,cardId:e.cardId,casterId:e.ownerId,progress:t,skip:()=>{if(readRevealFrame()?.id===id)presentReveal(null);}}),()=>{if(readRevealFrame()?.id===id)presentReveal(null);});return;}
     if (e.type === 'CARD_RESOLVED') this.host.castCard?.(null);
     const oldPosition = 'unitId' in e && typeof e.unitId === 'string' ? this.position(e.unitId) : undefined;

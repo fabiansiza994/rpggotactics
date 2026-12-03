@@ -1,3 +1,4 @@
+import {turnKey} from '../combat/momentum';
 import { isMinorNegativeStatus } from './minor-statuses';
 import {pruneScoutResources} from '../combat/scout-siege';
 import {pruneLifeFeathers} from '../combat/raven';
@@ -60,6 +61,7 @@ export function removeStatus(
   statusId: StatusId,
   reason: 'EXPIRED' | 'CLEANSED' | 'CONSUMED' | 'FIRE',
 ): void {
+  const removed=unit.statuses.find(s=>s.id===statusId);if(removed&&ctx.content.statuses[statusId]?.maxHpPerPower){const oldMax=unit.maxHp;unit.maxHp=Math.max(1,unit.maxHp-(removed.power??0));unit.hp=Math.min(unit.hp,unit.maxHp);ctx.emit({type:'UNIT_MAX_HP_CHANGED',unitId:unit.id,from:oldMax,to:unit.maxHp,hpAfter:unit.hp});}
   const before = unit.statuses.length;
   unit.statuses = unit.statuses.filter((s) => s.id !== statusId);
   if (unit.statuses.length !== before) {
@@ -71,7 +73,7 @@ export function removeStatus(
 
 /** Removes every negative status. Returns how many were removed. */
 export function cleanseUnit(ctx: RuleContext, unit: Unit): number {
-  const negatives = unit.statuses.filter((s) => ctx.content.statuses[s.id].negative);
+  const negatives = unit.statuses.filter((s) => ctx.content.statuses[s.id].negative&&ctx.content.statuses[s.id].cleansable!==false);
   for (const s of negatives) removeStatus(ctx, unit, s.id, 'CLEANSED');
   return negatives.length;
 }
@@ -82,6 +84,7 @@ export function tickStatuses(ctx: RuleContext, unit: Unit, timing: StatusTiming)
     const def = ctx.content.statuses[instance.id];
     if (def.tick !== timing || !def.tickDamage) continue;
     if (!ctx.state.units.includes(unit)) return;
+    if(ctx.state.ancestralRules===2&&instance.id==='POISONED'&&instance.permanent){const key=turnKey(ctx.state);if(instance.lastTriggerTurn===key)continue;instance.lastTriggerTurn=key;}
     // Both burns share one fire tick; the dragon never amplifies an existing burn.
     if(instance.id==='DRAKE_BURN' && unit.statuses.some(s=>s.id==='BURNING')){removeStatus(ctx,unit,'DRAKE_BURN','CONSUMED');continue;}
     dealDamage(ctx, unit, def.tickDamage, `status:${def.id}`, def.tickDamageType ?? 'PHYSICAL', def.tickIgnoresArmor ? 'PIERCING' : undefined);
@@ -96,7 +99,7 @@ export function decrementStatuses(ctx: RuleContext, unit: Unit): void {
   for (const instance of [...unit.statuses]) {
     const def = ctx.content.statuses[instance.id];
     if (instance.id==='DRAKE_BURN')continue;
-    if (instance.expiresAtCasterTurnStart || def.ownerStartLifetime || def.expiresAtOwnerTurnStart || def.permanent || def.summonActivationClock) continue;
+    if (instance.expiresAtCasterTurnStart || def.ownerStartLifetime || def.expiresAtOwnerTurnStart || def.permanent || instance.permanent || def.summonActivationClock) continue;
     instance.turnsLeft -= 1;
     if (instance.turnsLeft <= 0) removeStatus(ctx, unit, instance.id, 'EXPIRED');
   }

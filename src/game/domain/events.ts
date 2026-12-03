@@ -19,6 +19,8 @@ import type { TerrainType } from './terrain/terrain';
  * `sourceId` conventions: a unit id, `terrain:<TYPE>` or `status:<ID>`.
  */
 export type GameEvent =
+  |{type:'UNIT_MAX_HP_CHANGED';unitId:string;from:number;to:number;hpAfter:number}
+  |{type:'ANCESTRAL_TRIGGER';kind:'CONTROL'|'LINK'|'DRAIN'|'EXPLODE'|'RESTORE'|'PACT';unitId:string;sourceId:string;targetId?:string;pos:Pos;from?:Pos;amount:number}
   | {type:'LEGENDARY_ABILITY';unitId:string;bossId:import('../legendary/definitions').BossId;ability:import('../legendary/definitions').BossAbility;stage:'ANNOUNCE'|'EXECUTE'|'PHASE';tiles:Pos[];pos:Pos;targetId?:string}
   | {type:'WINTER_PULSE';ownerId:string;targets:{unitId:string;pos:Pos}[]}
   | {type:'CARDS_EXCHANGED';casterId:string;opponentId:string}

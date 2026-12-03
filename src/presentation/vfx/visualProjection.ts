@@ -62,6 +62,7 @@ export function projectEvent(
         if(!unit.shield)delete unit.shieldMaterial;
       }
       break;
+    case 'UNIT_MAX_HP_CHANGED':if(unit){unit.maxHp=event.to;unit.hp=event.hpAfter;}break;
     case 'UNIT_HEALED':
     case 'HP_SACRIFICED':
       if (unit) unit.hp = event.hpAfter;

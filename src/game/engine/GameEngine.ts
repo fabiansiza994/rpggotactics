@@ -275,9 +275,9 @@ export class GameEngine {
   }
 
   /** Can this hand card be sealed onto the altar now? Same check COMMIT_RITUAL_PIECE runs. */
-  getCommitPlayability(cardUid: string): CardPlayability {
+  getCommitPlayability(cardUid: string,ritualId?:'resonance-network'): CardPlayability {
     if (this.current.phase !== 'PLAYER') return { playable: false, reason: 'NOT_PLAYER_TURN', message: 'Not the player turn.' };
-    const check = checkCommit(this.query(), cardUid);
+    const check = checkCommit(this.query(), cardUid,ritualId);
     return check.ok ? { playable: true } : { playable: false, reason: check.error, message: check.message };
   }
 

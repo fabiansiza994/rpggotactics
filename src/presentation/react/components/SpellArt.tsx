@@ -1,3 +1,4 @@
+import '../../../styles/ancestral-secrets.css';
 import { characterDefinition } from '../../assets/characterDefinitions';
 import { useId } from 'react';
 import { CARD_IDENTITY } from '../../assets/visualIdentity';
@@ -87,7 +88,7 @@ export function SpellArt({ spell, cardId }: { spell: string; cardId?: string }) 
       <img
         className="painted-card-art"
         data-tactical-art={painting.startsWith('/art/tactical-cards/') || painting.startsWith('/art/arsenal-cards/') || undefined}
-        data-landscape-art={painting.includes('/antarctic-cards-horizontal/')||undefined}
+        data-landscape-art={painting.includes('/antarctic-cards-horizontal/')||painting.includes('/ancestral-secrets-2/cards/')||undefined}
         data-final-art={!!(cardId && FINAL_CARD_ART[cardId])}
         src={painting}
         alt=""

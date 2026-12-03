@@ -71,6 +71,7 @@ export function drawCards(ctx: RuleContext, count: number): number {
     const card = player.deck.shift();
     if (!card) break;
     delete card.publicDiscard;
+    delete card.ritualMaterialInvocationId;
     ctx.emit({ type: 'CARD_DRAWN', cardUid: card.uid, cardId: card.cardId });
     if (player.hand.length >= player.maxHandSize) {
       player.discard.push(card);

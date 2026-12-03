@@ -1,3 +1,4 @@
+import {AncestralUnitView} from './AncestralUnitView';
 import {phantomScreenFacing} from './legendaryAnimations';
 import {IncarnationTrail} from './IncarnationTrail';
 import {ArcanePowerAura} from './ArcanePowerAura';
@@ -84,6 +85,8 @@ export class UnitView {
   private readonly contact = new Graphics();
   private readonly selection = new Graphics();
   private readonly clarity = new ColorMatrixFilter();
+  private readonly ancestralFx=new AncestralUnitView();
+  private spectralGrade=false;
   private selected = false;
   private readonly rootSnare: RootSnareView | null;
   readonly body: ReturnType<typeof unitArt>;
@@ -267,7 +270,7 @@ export class UnitView {
     this.body.filters = [clarity];
     // Borrowed placeholder art (the provisional Warrior) is tinted; final art is untouched.
     this.body.tint = this.tint;
-    this.scaler.addChild(this.coldBreath);
+    this.scaler.addChild(this.coldBreath,this.ancestralFx);
     this.root.addChild(this.scaler);
     this.root.eventMode = 'none';
     this.chrome.eventMode = 'none';
@@ -593,6 +596,7 @@ export class UnitView {
     this.glacierClaw.advance(ms,reduced);
     this.shieldBarrier.advance(ms,reduced);
     this.clock += ms;
+    this.ancestralFx.tick(this.clock,reduced);
     this.rootSnare?.advance(ms, reduced);
     this.selection.alpha = reduced ? 0.8 : 0.78 + Math.sin((this.clock / 2100) * Math.PI * 2) * 0.1;
     this.castRemaining = Math.max(0, this.castRemaining - ms);
@@ -610,6 +614,7 @@ export class UnitView {
     this.worldLight.tint = blendLight(this.ambientLightColor, this.pulseColor, envelope);
     const ambientTint = litTint(this.tint, this.ambientLightColor, this.ambientLightStrength);
     this.body.tint = litTint(ambientTint, this.pulseColor, envelope);
+    if(this.spectralGrade)this.body.alpha=.82;
     const phase = this.clock * 0.0018 * characterDefinition(this.defId).idle;
     if (this.body instanceof PaintedFigure) {
       const idlePhase =
@@ -682,6 +687,8 @@ export class UnitView {
   private redemptionLuminosity = 1;
 
   update(unit: Unit, intent: EnemyIntent | undefined, focused: boolean, phaseName?: string, power?: number): void {
+    this.ancestralFx.sync(unit,this.height);
+    if(unit.spectralShadow&&!this.spectralGrade){this.spectralGrade=true;this.clarity.desaturate();}
     if(unit.defId==='light_redemption_spirit')this.redemptionLuminosity=.4+.6*Math.max(0,unit.hp)/unit.maxHp;
     this.healthAnimation.set(unit.hp, unit.maxHp, this.animateNextHealth && premiumVfxEnabled());
     this.animateNextHealth = false;
@@ -939,6 +946,7 @@ export class UnitView {
     this.shieldBarrier.destroy();
     this.body.filters = null;
     this.clarity.destroy();
+    this.ancestralFx.destroy();
     this.chrome.destroy({ children: true });
     this.root.destroy({ children: true });
   }

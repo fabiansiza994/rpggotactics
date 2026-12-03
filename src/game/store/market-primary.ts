@@ -2,7 +2,7 @@ import {DARK_LIGHT_CARDS} from '../data/dark-light';
 import {MARKET_BOX_MEMBERSHIP} from '../data/market-box-cards';
 /** Commercial identity only: never changes release gates, ownership or acquisition. */
 export const PRIMARY_MARKET_EXPANSION: Readonly<Record<string,string>> = {
- ...Object.fromEntries(['rites_grimoire','arcane_compass','ritual_echoes','oracle_vision','ceremonial_pact','ritual_resonance'].map(id=>[id,'ancestral_secrets'])),
+ ...Object.fromEntries(['rites_grimoire','arcane_compass','ritual_echoes','oracle_vision','ceremonial_pact','ritual_resonance','spectral_shadow','ritual_essence','ancestral_vitality','ancestral_fury','ancestral_return','soul_usurpation','ancient_blood_curse','soul_vessel','anubis_pact','judgment_blessing'].map(id=>[id,'ancestral_secrets'])),
  ...Object.fromEntries(DARK_LIGHT_CARDS.map(card=>[card.id,card.expansion!])),
  ...Object.fromEntries(Object.entries(MARKET_BOX_MEMBERSHIP).flatMap(([e,ids])=>ids.map(id=>[id,e]))),
   "voltaic_armor": "thunder_god",

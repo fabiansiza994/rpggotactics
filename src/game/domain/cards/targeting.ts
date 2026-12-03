@@ -1,3 +1,4 @@
+import {ancestralUnitEligible} from '../rituals/ancestral';
 import { computeReachable } from '../board/pathfinding';
 import { isMinorNegativeStatus } from '../statuses/minor-statuses';
 import { summonCanActNow } from '../summons/summons';
@@ -283,6 +284,7 @@ export function getValidTargets(ctx: RuleContext, caster: Unit, targeting: Targe
       if (targeting.casterMustMove && isMovementPrevented(ctx, caster)) return [];
       return ctx.state.units
         .filter((u) => matchesUnitFilter(caster, u, targeting.unitFilter))
+        .filter((u)=>!targeting.ancestralTarget||ancestralUnitEligible(ctx,caster,u,targeting.ancestralTarget))
         .filter((u) => !targeting.excludeStructures || u.kind !== 'STRUCTURE')
         .filter((u) => !targeting.preyOnly || isPreyOf(u, caster.id))
         .filter((u) => !targeting.readySummon || summonCanActNow(ctx.state, u))

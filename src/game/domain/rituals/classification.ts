@@ -4,6 +4,7 @@ export type RitualMembership={groupId:string;groupName?:string;role:'RITUAL'|'CO
 /** Data-driven altar membership and explicitly declared card rituals, never inferred from summon/transform. */
 export function ritualMemberships(content:GameContent,cardId:string):RitualMembership[]{
  const card=content.cards[cardId];if(!card||card.ritualSupport)return [];
+ if(card.universalRitualMaterial)return [...new Set([...Object.keys(content.rituals??{}),...Object.values(content.cards).flatMap(c=>(c.ritualMemberships??[]).filter(m=>m.role!=='RITUAL').map(m=>m.groupId))])].map(groupId=>({groupId,role:'COMPONENT' as const,requiredCopies:1}));
  const explicit=card.ritualMemberships??[];
  return [...explicit,...Object.values(content.rituals??{}).filter(r=>r.pieces.includes(cardId)&&!explicit.some(x=>x.groupId===r.id)).map(r=>({groupId:r.id,role:'COMPONENT' as const,requiredCopies:r.pieces.filter(id=>id===cardId).length}))];
 }

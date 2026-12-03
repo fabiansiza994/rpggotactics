@@ -1,3 +1,4 @@
+import {reflectSpectralLoss,ancestralUnitRemoved} from '../rituals/ancestral';
 import { bankOfHero, seatOfHero } from '../team/team-state';
 import { eliminateSeat } from '../team/team-outcome';
 import {pruneScoutResources} from './scout-siege';
@@ -64,7 +65,7 @@ export function dealDamage(
   if(fireImpact && unit.defId==='snow_soldier'){
     const hpLost=unit.hp;unit.hp=0;
     ctx.emit({type:'UNIT_DAMAGED',unitId:unit.id,sourceId,damageType:'FIRE',pos:unit.pos,rawAmount:amount,armorMitigated:0,shieldAbsorbed:0,hpLost,hpAfter:0});
-    defeatUnit(ctx,unit,'FIRE');return {armorMitigated:0,shieldAbsorbed:0,hpLost,defeated:true};
+    reflectSpectralLoss(ctx,unit,hpLost);defeatUnit(ctx,unit,'FIRE');return {armorMitigated:0,shieldAbsorbed:0,hpLost,defeated:true};
   }
   const backstab = depthEnabled(ctx) && ctx.content.qaCombatDepth!.backstab &&
     !!direct &&
@@ -123,6 +124,7 @@ export function dealDamage(
   });
   if (hadShield && unit.shield === 0) ctx.emit({ type: 'SHIELD_BROKEN', unitId: unit.id });
 
+  reflectSpectralLoss(ctx,unit,result.hpLost);
   const defeated = unit.hp <= 0;
   if (defeated) defeatUnit(ctx, unit);
   else onUnitHit(ctx, unit, sourceId, result.shieldAbsorbed + result.hpLost, direct ?? attackKind, damageType);
@@ -162,6 +164,7 @@ export function defeatUnit(ctx: RuleContext, unit: Unit, reason?:'DAMAGE'|'MELT'
     }
   }
   state.units = state.units.filter((u) => u !== unit);
+  ancestralUnitRemoved(ctx,unit);
   pruneBloodTrails(state);
   pruneLifeFeathers(state);pruneScoutResources(state);
   if(unit.statuses.some(s=>s.id==='ABSOLUTE_ZERO'))clearFrozenWorldTerrain(ctx,unit.id);

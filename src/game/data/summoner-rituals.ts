@@ -158,34 +158,28 @@ export const RITUAL_SUMMONS: Readonly<Record<string, SummonDef>> = {
     capacityCost: 2,
     visualKey: 'war_drake',
   },
-  /**
-   * Minor-ritual creature: a far sturdier Tortuga that takes the whole capacity (at capacity 1
-   * it out-valued every direct list in the campaign probe; see REPORT "Balance results").
-   */
+  /** Ritual creature: capacity-free in ancestral-secrets-2. */
   ancient_turtle: {
     id: 'ancient_turtle',
     name: 'Tortuga Ancestral',
     behavior: 'GUARD',
     maxHp: 22,
     armor: 1,
-    moveRange: 1,
+    moveRange: 3,
     damage: 3,
-    capacityCost: 2,
+    capacityCost: 0,
     visualKey: 'ancient_turtle',
   },
-  /**
-   * Major-ritual creature: an elite Lobo (Lobo 14 HP · mueve 2 · daño 3). Fast and hard-hitting
-   * but unarmoured, so it is answerable; replaces the caster's summons (whole capacity).
-   */
+  /** Fast ritual creature; the existing invocation sacrifice remains unchanged. */
   ancient_wolf: {
     id: 'ancient_wolf',
     name: 'Lobo Ancestral',
     behavior: 'PRESSURE',
     maxHp: 20,
     armor: 0,
-    moveRange: 3,
+    moveRange: 4,
     damage: 4,
-    capacityCost: 2,
+    capacityCost: 0,
     visualKey: 'ancient_wolf',
   },
 };
@@ -198,11 +192,10 @@ export const RITUALS: Readonly<Record<string, RitualDef>> = {
     tier: 'MINOR',
     pieces: ['rune_stone', 'rune_shell'],
     // Never cheaper in energy than the direct Tortuga it out-classes. (Energy is a weak lever for
-    // the Summoner — its 4-card hand rarely spends all 4 — the real costs are cards, turns, capacity.)
+    // the Summoner — its 4-card hand rarely spends all 4 — the real costs are cards and turns.)
     energyCost: 2,
     targeting: SUMMON_TILE,
-    // Takes the whole capacity, so it replaces current summons: respecting capacity left a
-    // complete altar stuck behind a Gallina in 22% of probe battles (qa/ritual-simplification).
+    // Preserve the existing invocation sacrifice independently of capacity.
     dismissSummons: true,
     result: {
       kind: 'SUMMON_CREATURE',
@@ -212,7 +205,7 @@ export const RITUALS: Readonly<Record<string, RitualDef>> = {
       ],
     },
     rulesText:
-      'Despide a tus invocaciones e invoca una Tortuga Ancestral (22 HP · armadura 1 · mueve 1 · daño 3 · capacidad 2) a distancia 2; ganas 3 de escudo.',
+      'Despide a tus invocaciones e invoca una Tortuga Ancestral (22 HP · armadura 1 · mueve 3 · daño 3 · capacidad 0) a distancia 2; ganas 3 de escudo.',
     presentation: { visualKey: 'ritual_ancestral_shell' },
   },
   ancestral_wolf: {
@@ -223,13 +216,11 @@ export const RITUALS: Readonly<Record<string, RitualDef>> = {
     pieces: ['mark_moon', 'mark_fang', 'mark_blood'],
     energyCost: 2,
     targeting: SUMMON_TILE,
-    // Elite creature, whole capacity: current summons are dismissed so a complete ritual is
-    // never stuck behind a Gallina (the choice is "keep my familiars" vs "call the wolf").
-    // Every ritual tier works this way: ritual creatures never stack with familiars.
+    // Preserve the existing sacrifice when resolving this ritual.
     dismissSummons: true,
     result: { kind: 'SUMMON_CREATURE', effects: [{ type: 'SUMMON', summonId: 'ancient_wolf' }] },
     rulesText:
-      'Despide a tus invocaciones e invoca un Lobo Ancestral (20 HP · mueve 3 · daño 4 · capacidad 2) a distancia 2.',
+      'Despide a tus invocaciones e invoca un Lobo Ancestral (20 HP · mueve 4 · daño 4 · capacidad 0) a distancia 2.',
     presentation: { visualKey: 'ritual_ancestral_wolf' },
   },
 };

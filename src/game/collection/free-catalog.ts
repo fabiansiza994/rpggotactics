@@ -1,4 +1,4 @@
-import {ANCESTRAL_CARDS} from '../data/ancestral-secrets';
+import {ANCESTRAL_CARDS,ANCESTRAL_EXPANSION} from '../data/ancestral-secrets';
 import type { CardDefinition } from '../domain/cards/card';
 import type { GameContent } from '../domain/content';
 import { encounterOrder } from '../run/encounter';
@@ -56,7 +56,7 @@ export function milestoneMet(unlock: CatalogUnlock, heroId: string, facts: Catal
 /** Catalog rows of the champions and cards present in this content (QA champions only when merged). */
 export function catalogEntries(content: GameContent, heroId: string): readonly CatalogEntry[] {
   if (!content.heroes[heroId]) return [];
-  return [...(FREE_CATALOG[heroId] ?? []).filter((e) => content.cards[e.cardId]?.heroId === heroId),...ANCESTRAL_CARDS.filter(c=>content.cards[c.id]?.ritualSupport && content.releasedExpansions?.includes(c.expansion!)).map(c=>({cardId:c.id,tier:c.rarity as CatalogTier,reused:false,unlock:{type:'STARTER' as const}}))];
+  return [...(FREE_CATALOG[heroId] ?? []).filter((e) => content.cards[e.cardId]?.heroId === heroId),...ANCESTRAL_CARDS.filter(c=>content.cards[c.id] && content.releasedExpansions?.includes(c.expansion!)).map(c=>({cardId:c.id,tier:c.rarity as CatalogTier,reused:false,unlock:{type:'STARTER' as const}}))];
 }
 
 /** Cards whose milestone is met but that the champion does not own yet (Commons are starter cards). */
@@ -66,8 +66,8 @@ export function dueCatalogGrants(content: GameContent, owned: (heroId: string, c
   const neutral=new Set<string>();
   for (const heroId of Object.keys(FREE_CATALOG))
     for (const e of catalogEntries(content, heroId))
-      if ((e.unlock.type !== 'STARTER'||content.cards[e.cardId]?.ritualSupport) && owned(heroId, e.cardId) <= 0 && milestoneMet(e.unlock, heroId, facts) && (!content.cards[e.cardId]?.ritualSupport||!neutral.has(e.cardId))){
-        out.push({ heroId, cardId: e.cardId, tier: e.tier, unlock: e.unlock });if(content.cards[e.cardId]?.ritualSupport)neutral.add(e.cardId);}
+      if ((e.unlock.type !== 'STARTER'||(content.cards[e.cardId]?.expansion===ANCESTRAL_EXPANSION)) && owned(heroId, e.cardId) <= 0 && milestoneMet(e.unlock, heroId, facts) && (!(content.cards[e.cardId]?.expansion===ANCESTRAL_EXPANSION)||!neutral.has(e.cardId))){
+        out.push({ heroId, cardId: e.cardId, tier: e.tier, unlock: e.unlock });if((content.cards[e.cardId]?.expansion===ANCESTRAL_EXPANSION))neutral.add(e.cardId);}
   return out;
 }
 
@@ -203,7 +203,7 @@ export function discoverRarities(content: GameContent, profile: PlayerProfile, h
         owned: copies > 0,
         copies,
         reused: e.reused,
-        unlock: card.ritualSupport?{type:'STARTER',label:'Catálogo gratuito · compartida con todos los campeones',progress:null,met:true}:unlockView(e.unlock, heroId, facts),
+        unlock: card.expansion===ANCESTRAL_EXPANSION?{type:'STARTER',label:'Catálogo gratuito · compartida con todos los campeones',progress:null,met:true}:unlockView(e.unlock, heroId, facts),
       };
     });
 }

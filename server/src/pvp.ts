@@ -1927,7 +1927,7 @@ export function validCommand(c: unknown): c is Command {
   if (v.type === "MOVE_UNIT")
     return typeof v.unitId === "string" && v.unitId.length < 100 && pos(v.to);
   if (v.type === "COMMIT_RITUAL_PIECE" || v.type === "RELEASE_RITUAL_PIECE")
-    return typeof v.cardUid === "string" && v.cardUid.length < 100;
+    return typeof v.cardUid === "string" && v.cardUid.length < 100&&(v.ritualId===undefined||(v.type==="COMMIT_RITUAL_PIECE"&&v.ritualId==="resonance-network"));
   if (v.type === "ACTIVATE_RITUAL")
     return (
       typeof v.ritualId === "string" &&

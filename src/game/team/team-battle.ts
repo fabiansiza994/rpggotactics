@@ -1,3 +1,4 @@
+import {ancestralAvailable} from '../domain/rituals/ancestral';
 import {supportAvailable} from '../domain/cards/ritual-support';
 import {publicDeckActivity} from '../domain/cards/deck-activity';
 import type { GameState, PlayerState } from '../domain/state';
@@ -415,6 +416,7 @@ export function teamView(state: GameState, seat: number, content: GameContent = 
   for (const card of [...view.player.hand, ...view.player.discard, ...(view.player.banished ?? []), ...(view.player.altar ?? []), ...(view.searchChoices ?? []), ...(view.opponentDiscard ?? []), ...(view.player.pendingCardChoice?.options.flatMap((o) => (o.card ? [o.card] : [])) ?? [])]) delete card.twistedCurse;
   for (const unit of view.units) if (unit.summon?.recoveredCard) delete unit.summon.recoveredCard.twistedCurse;
   view.ritualSupportLegal=Object.fromEntries(own.hand.filter(c=>content.cards[c.cardId]?.ritualSupport).map(c=>[c.cardId,supportAvailable({...state,player:own,pileCounts:undefined},content,content.cards[c.cardId]!)]));
+  view.ancestralLegal=Object.fromEntries(view.player.hand.filter(c=>content.cards[c.cardId]?.ancestralAction||content.cards[c.cardId]?.universalRitualMaterial).map(c=>[c.cardId,ancestralAvailable({state:{...state,player:view.player,pileCounts:undefined},content,emit:()=>{}},content.cards[c.cardId]!)]));
   view.player.deck = [];
   view.scoutSiegeRelease = state.duel!.scoutSiegeRelease === true;
   view.rngState = 0;

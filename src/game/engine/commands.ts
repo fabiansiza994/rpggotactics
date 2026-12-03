@@ -1,3 +1,4 @@
+import {reconcileAncestralPacts,offerAncestralPactAfterDraw} from '../domain/rituals/ancestral';
 import { redemptionSupport, type RedemptionAction } from '../domain/summons/redemption';
 import { resolveSilence, type SilenceResponse } from '../domain/cards/silence';
 import { resolveCardChoice } from '../domain/cards/card-choice';
@@ -34,7 +35,7 @@ export type Command =
   /** `rivalId` (2v2 only): the enemy champion a rival-zone card targets (Maldición, Trueque, descartes). */
   | { type: 'PLAY_CARD'; cardUid: string; target: Pos | null; secondary?: Pos; wallOrientation?: import('../domain/cards/targeting').WallOrientation; sacrificeHp?:number; rivalId?: string }
   /** Seal a ritual piece from the hand onto the altar. */
-  | { type: 'COMMIT_RITUAL_PIECE'; cardUid: string }
+  | { type: 'COMMIT_RITUAL_PIECE'; cardUid: string;ritualId?:'resonance-network' }
   /** Abandon a sealed piece (altar → discard). */
   | { type: 'RELEASE_RITUAL_PIECE'; cardUid: string }
   /** Explicit activation: the rules check and consume the pieces, never the client. */
@@ -49,7 +50,7 @@ export type Command =
 
 export type CommandType = Command['type'];
 
-export function executeCommand(ctx: RuleContext, command: Command): RuleResult {
+function executeCommandInner(ctx: RuleContext, command: Command): RuleResult {
   if (ctx.state.outcome) return fail('BATTLE_OVER', 'The battle is over.');
   if (ctx.state.phase !== 'PLAYER') return fail('NOT_PLAYER_TURN', 'Not the player turn.');
 
@@ -78,7 +79,7 @@ export function executeCommand(ctx: RuleContext, command: Command): RuleResult {
       return result;
     }
     case 'COMMIT_RITUAL_PIECE':
-      return commitRitualPiece(ctx, command.cardUid);
+      return commitRitualPiece(ctx, command.cardUid,command.ritualId);
     case 'RELEASE_RITUAL_PIECE':
       return releaseRitualPiece(ctx, command.cardUid);
     case 'ACTIVATE_RITUAL': {
@@ -103,3 +104,5 @@ export function executeCommand(ctx: RuleContext, command: Command): RuleResult {
     }
   }
 }
+
+export function executeCommand(ctx:RuleContext,command:Command):RuleResult{const result=executeCommandInner(ctx,command);if(!result.ok||ctx.state.ancestralRules!==2)return result;reconcileAncestralPacts(ctx.state);if(ctx.state.ancestralEndTurn){delete ctx.state.ancestralEndTurn;if(!ctx.state.outcome){if(ctx.state.duel?.team)endTeamTurn(ctx);else if(ctx.state.duel)endDuelTurn(ctx);else endPlayerTurnAndRunRound(ctx);}}offerAncestralPactAfterDraw(ctx);updateObjectives(ctx);return result;}

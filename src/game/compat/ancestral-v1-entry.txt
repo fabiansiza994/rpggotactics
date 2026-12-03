@@ -1,0 +1,18 @@
+// Rebuild ONLY against production source commit 36f85998f5afa6d7c7145a80049701f127e78af5, never current rules.
+import {GameEngine} from './legacy-source/src/game/engine/GameEngine';
+import {DEFAULT_CONTENT,RITUAL_EXPANSION,PRIMORDIAL_EXPANSION,SHOWCASE_STORE_EXPANSION,ARSENAL_EXPANSION,TACTICAL_EXPANSION,campaignForRun} from './legacy-source/src/game/data';
+import {FREE_CATALOG_EXPANSION} from './legacy-source/src/game/data/free-catalog';
+import {withArcher} from './legacy-source/src/game/data/archer';
+import {withShapeshifterRelease} from './legacy-source/src/game/data/shapeshifter-release';
+import {campaignBattleContent,verifyVictory,parseCommand,MAX_PROOF_COMMANDS} from './legacy-source/src/game/run/verify';
+import {currentEncounter,settleVictory} from './legacy-source/src/game/run/run';
+import {loadoutFor,loadoutDeck} from './legacy-source/src/game/collection/loadout';
+import {DECK_RULES} from './legacy-source/src/game/data/rules';
+const roster=withShapeshifterRelease(withArcher(DEFAULT_CONTENT));
+const content={...roster,releasedExpansions:[...new Set([...roster.releasedExpansions??[],RITUAL_EXPANSION,PRIMORDIAL_EXPANSION,SHOWCASE_STORE_EXPANSION,ARSENAL_EXPANSION,TACTICAL_EXPANSION,FREE_CATALOG_EXPANSION])]};
+export const ANCESTRAL_V1_RULES='ancestral-support-1';
+export const ancestralV1Battle=(profile,run,seed)=>new GameEngine(currentEncounter(campaignForRun(run),run),campaignBattleContent(content,profile,run,DECK_RULES),seed);
+export const ancestralV1Deck=(profile,run)=>loadoutDeck(profile,loadoutFor(profile,run.heroId,content),content,DECK_RULES).cards;
+export const ancestralV1Verify=(profile,run,proof)=>verifyVictory(campaignForRun(run),content,profile,run,proof,DECK_RULES);
+export const ancestralV1Settle=(profile,run,id,rewardContent=content)=>settleVictory(campaignForRun(run),rewardContent,profile,run,id,DECK_RULES);
+export function ancestralV1CanonicalProof(proof){if(!proof||typeof proof!=='object'||typeof proof.encounterId!=='string'||!Number.isInteger(proof.seed)||!Array.isArray(proof.commands)||proof.commands.length>MAX_PROOF_COMMANDS)return null;const commands=proof.commands.map(parseCommand);return commands.some(c=>c===null)?null:JSON.stringify({encounterId:proof.encounterId,seed:proof.seed>>>0,commands});}

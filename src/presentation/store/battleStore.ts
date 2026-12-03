@@ -326,7 +326,7 @@ interface BattleStore {
   resolveCardChoice(choiceUid: string | null): void;
   respondSilence(windowId: string, sealUid?: string, discardUid?: string): void;
   /** Seal a ritual piece from the hand onto the altar (the rules validate it). */
-  commitRitualPiece(cardUid: string): void;
+  commitRitualPiece(cardUid: string,ritualId?:'resonance-network'): void;
   /** Abandon a sealed piece (altar → discard). */
   releaseRitualPiece(cardUid: string): void;
   /** Fine pointer hover (desktop). Never clears an armed touch preview. */
@@ -1626,7 +1626,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       const playability = engine.getCardPlayability(cardUid);
       // A ritual piece whose secondary play is not possible can still be selected to seal it.
       const piece = engine.state.player.hand.find((c) => c.uid === cardUid);
-      if (!playability.playable && piece && engine.content.cards[piece.cardId]?.ritualPiece && engine.getCommitPlayability(cardUid).playable)
+      if (!playability.playable && piece && engine.content.cards[piece.cardId]?.ritualPiece && (engine.getCommitPlayability(cardUid).playable||(engine.content.cards[piece.cardId]?.universalRitualMaterial&&engine.getCommitPlayability(cardUid,'resonance-network').playable)))
         return set({ notice: 'Ahora solo puedes sellarla en el altar.', selectedCardUid: cardUid, aim });
       // Tap/click on a blocked card explains why in player language (same text as the hand chip).
       const block = explainCardBlock(engine, engine.state, cardUid);
@@ -1643,8 +1643,8 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       });
     },
 
-    commitRitualPiece(cardUid) {
-      if (run({ type: 'COMMIT_RITUAL_PIECE', cardUid })) set((s) => ({ selectedCardUid: null, pairSelection: null, aim: withoutTapAim(s.aim) }));
+    commitRitualPiece(cardUid,ritualId) {
+      if (run({ type: 'COMMIT_RITUAL_PIECE', cardUid,...(ritualId?{ritualId}:{}) })) set((s) => ({ selectedCardUid: null, pairSelection: null, aim: withoutTapAim(s.aim) }));
     },
 
     releaseRitualPiece(cardUid) {

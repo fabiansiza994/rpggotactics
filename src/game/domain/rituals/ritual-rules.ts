@@ -1,3 +1,7 @@
+import {ritualMaterials} from './materials';
+import {recordRitualInvocation,ancestralEnabled} from './ancestral';
+import {buildResonance,resonanceBlock} from '../combat/resonance';
+import {setMovePoints} from '../cards/deck';
 import { checkFormRequirement } from '../transformations/transformations';
 import { getHero, isActionPrevented, isEmptyTile } from '../board/occupancy';
 import type { CardDefinition, CardInstance } from '../cards/card';
@@ -69,12 +73,11 @@ export interface RitualProgress {
 
 /** Progress of every ritual of this champion given its own altar. Never call it with a rival's state. */
 export function ritualProgress(content: GameContent, heroDefId: string, player: Readonly<PlayerState>): RitualProgress[] {
-  const onAltar = new Set(altarOf(player).map((c) => c.cardId));
   return Object.values(content.rituals ?? {})
     .filter((r) => r.heroId === heroDefId)
     .map((ritual) => {
-      const sealed = ritual.pieces.filter((id) => onAltar.has(id));
-      const missing = ritual.pieces.filter((id) => !onAltar.has(id));
+      const pool=[...altarOf(player)],sealed:string[]=[],missing:string[]=[];
+      for(const id of ritual.pieces){let i=pool.findIndex(c=>c.cardId===id);if(i<0&&content.ancestralRules===2)i=pool.findIndex(c=>content.cards[c.cardId]?.universalRitualMaterial);if(i<0)missing.push(id);else{sealed.push(id);pool.splice(i,1);}}
       return { ritual, sealed, missing, complete: missing.length === 0 };
     });
 }
@@ -92,7 +95,7 @@ export type CommitCheck =
   | Extract<RuleResult, { ok: false }>;
 
 /** Can this hand card be sealed onto the altar right now? */
-export function checkCommit(ctx: RuleContext, cardUid: string): CommitCheck {
+export function checkCommit(ctx: RuleContext, cardUid: string,ritualId?:string): CommitCheck {
   const { player } = ctx.state;
   const card = player.hand.find((c) => c.uid === cardUid);
   const def = card && ctx.content.cards[card.cardId];
@@ -101,6 +104,8 @@ export function checkCommit(ctx: RuleContext, cardUid: string): CommitCheck {
   const who = activeCaster(ctx);
   if (!who.ok) return who;
   if (!def.ritualPiece) return fail('NOT_A_RITUAL_PIECE', 'Esta carta no es una pieza de ritual.') as CommitCheck;
+  if(def.universalRitualMaterial&&!ancestralEnabled(ctx.state))return fail('INVALID_TARGET','Esta partida conserva reglas anteriores.') as CommitCheck;
+  if(ritualId!==undefined){const source=ctx.content.cards.resonance_tower;if(ritualId!=='resonance-network'||!def.universalRitualMaterial||!ancestralEnabled(ctx.state)||source?.heroId!==who.caster.defId||!ctx.state.resonanceNetworks?.[who.caster.id]?.towers.length)return fail('INVALID_TARGET','Necesitas la carta principal y una Red de Resonancia iniciada.') as CommitCheck;const reason=resonanceBlock(ctx.state,cardUid);return reason?fail('INVALID_TARGET',reason) as CommitCheck:{ok:true,card,def,caster:who.caster,energyCost:player.energy};}
   if (def.heroId && def.heroId !== who.caster.defId) return fail('WRONG_CLASS', 'Esta carta pertenece a otra clase.') as CommitCheck;
   const formRequirement = checkFormRequirement(who.caster, def.requiredForms, ctx.content);
   if (!formRequirement.ok) return formRequirement;
@@ -108,17 +113,18 @@ export function checkCommit(ctx: RuleContext, cardUid: string): CommitCheck {
   if (slots <= 0) return fail('NO_ALTAR', 'Este campeón no tiene altar.') as CommitCheck;
   const altar = altarOf(player);
   if (altar.length >= slots) return fail('ALTAR_FULL', 'El altar está lleno.') as CommitCheck;
-  if (new Set(altar.map((c) => c.cardId)).has(card.cardId)) return fail('ALTAR_DUPLICATE', 'Esa pieza ya está en el altar.') as CommitCheck;
+  if (!def.universalRitualMaterial&&new Set(altar.map((c) => c.cardId)).has(card.cardId)) return fail('ALTAR_DUPLICATE', 'Esa pieza ya está en el altar.') as CommitCheck;
   const energyCost = nextSealCost(ctx.content, who.caster.defId, player);
   if (player.energy < energyCost)
     return fail('NOT_ENOUGH_ENERGY', `Sellar otra pieza este turno cuesta ${energyCost} de energía.`) as CommitCheck;
   return { ok: true, card, def, caster: who.caster, energyCost };
 }
 
-export function commitRitualPiece(ctx: RuleContext, cardUid: string): RuleResult {
-  const check = checkCommit(ctx, cardUid);
+export function commitRitualPiece(ctx: RuleContext, cardUid: string,ritualId?:string): RuleResult {
+  const check = checkCommit(ctx, cardUid,ritualId);
   if (!check.ok) return check;
   const { player } = ctx.state;
+  if(ritualId==='resonance-network'){setEnergy(ctx,0);setMovePoints(ctx,0);player.hand=player.hand.filter(c=>c.uid!==cardUid);check.card.publicDiscard=true;player.discard.push(check.card);ctx.emit({type:'CARD_TRANSFERRED',ownerId:player.heroId,from:'HAND',to:'DISCARD',cardUid,cardId:check.card.cardId,public:true});ctx.emit({type:'CARD_DISCARDED',cardUid,cardId:check.card.cardId,reason:'EFFECT'});buildResonance(ctx,cardUid,check.card.cardId);return OK;}
   setEnergy(ctx, player.energy - check.energyCost);
   player.hand = player.hand.filter((c) => c.uid !== cardUid);
   player.altar = [...altarOf(player), check.card];
@@ -159,11 +165,11 @@ export function checkRitual(ctx: RuleContext, ritualId: string): RitualCheck {
   if (ritual.heroId !== who.caster.defId) return fail('WRONG_CLASS', 'Este ritual pertenece a otra clase.') as RitualCheck;
   const { player } = ctx.state;
   const onAltar = new Set(altarOf(player).map((c) => c.cardId));
-  if (!ritual.pieces.every((id) => onAltar.has(id))) return fail('RITUAL_INCOMPLETE', 'Faltan piezas en el altar.') as RitualCheck;
+  if (ancestralEnabled(ctx.state)?!ritualMaterials(player,ritual,ctx.content,true):!ritual.pieces.every((id) => onAltar.has(id))) return fail('RITUAL_INCOMPLETE', 'Faltan piezas en el altar.') as RitualCheck;
   const done = (player.ritualsResolved ?? []).filter((id) => id === ritual.id).length;
   if (ritual.limitPerBattle !== undefined && done >= ritual.limitPerBattle)
     return fail('RITUAL_LIMIT', 'Este ritual ya se completó en este combate.') as RitualCheck;
-  const needed = ritualCapacityCost(ctx.content, ritual);
+  const needed = (ctx.state.ancestralRules!==2&&['ancestral_shell','ancestral_wolf','primordial_dragon'].includes(ritual.id)?2:ritualCapacityCost(ctx.content, ritual));
   const capacity = summonCapacityOf(ctx.content, who.caster);
   const used = ritual.dismissSummons ? 0 : summonUsage(ctx.state, who.caster.id);
   if (needed > 0 && used + needed > capacity)
@@ -193,14 +199,10 @@ export function activateRitual(ctx: RuleContext, ritualId: string, target: Pos |
   const { player } = ctx.state;
 
   setEnergy(ctx, player.energy - ritual.energyCost);
-  // Consume exactly one sealed copy of each required piece (the altar never holds duplicates).
-  const consumed: CardInstance[] = [];
-  let altar = [...altarOf(player)];
-  for (const pieceId of ritual.pieces) {
-    const card = altar.find((c) => pieceId === c.cardId)!;
-    altar = altar.filter((c) => c !== card);
-    consumed.push(card);
-  }
+  // Match physical instances; universal materials fill only missing component slots.
+  const consumed=ritualMaterials(player,ritual,ctx.content,ancestralEnabled(ctx.state))!;
+  const usedUids=new Set(consumed.map(c=>c.uid));
+  const altar=altarOf(player).filter(c=>!usedUids.has(c.uid));
   player.altar = altar;
   for(const c of consumed)c.publicDiscard=true;
   player.discard.push(...consumed);
@@ -217,7 +219,9 @@ export function activateRitual(ctx: RuleContext, ritualId: string, target: Pos |
   });
   if (ritual.dismissSummons)
     for (const unit of ctx.state.units.filter((u) => u.summon?.ownerId === caster.id)) defeatUnit(ctx, unit);
+  const before=new Set(ctx.state.units.map(u=>u.id));
   applyEffects({ ctx, caster, resolved }, ritual.result.effects);
+  recordRitualInvocation(ctx,ritual.id,consumed,ctx.state.units.filter(u=>!before.has(u.id)).map(u=>u.id));
   ctx.emit({ type: 'RITUAL_RESOLVED', ritualId: ritual.id, casterId: caster.id });
   return OK;
 }

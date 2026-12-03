@@ -1,3 +1,4 @@
+import {ancestralAvailable,beginAncestralAction} from '../rituals/ancestral';
 import {supportAvailable,beginRitualSupport} from './ritual-support';
 import {RESONANCE_CARD,resonanceBlock} from '../combat/resonance';
 import {validScorpionSacrifice} from './card-choice';
@@ -114,6 +115,7 @@ export function checkPlayability(ctx: RuleContext, cardUid: string, prepaid = fa
     return fail('INVALID_TARGET', 'No hay instancias recuperables en tu cementerio.') as Playability;
   if (def.discardSearch && !discardSearchChoices(ctx.state, ctx.content, def).length)
     return fail('NO_ELIGIBLE_PIECE', def.discardSearch === 'ANY_ONCE' ? 'No hay instancias recuperables en tu cementerio.' : 'No hay piezas de ritual en tu descarte.') as Playability;
+  if((def.ancestralAction||def.universalRitualMaterial)&&!ancestralAvailable(ctx,def))return fail('INVALID_TARGET',def.universalRitualMaterial?'Material ritual: úsalo en el altar o en una red compatible, no como hechizo.':'No hay objetivos ancestrales válidos o la partida conserva reglas anteriores.') as Playability;
   if(def.ritualSupport && (ctx.state.ritualSupportRules!==1 || !supportAvailable(ctx.state,ctx.content,def)))return fail('INVALID_TARGET','No hay objetivos rituales válidos o la partida conserva reglas anteriores.') as Playability;
   if (def.deckSearch) {
     // Explicit product rule: six cards before playing blocks the search, even though it consumes itself.
@@ -190,6 +192,7 @@ export function playCard(ctx: RuleContext, cardUid: string, target: Pos | null, 
     }
   }
   player.hand = player.hand.filter((copy) => copy.uid !== card.uid);
+  delete card.ritualMaterialInvocationId;
 
   if (card.twistedCurse) { triggerCardCurse(ctx, player, card, def, caster); return OK; }
 
@@ -251,7 +254,9 @@ export function playCard(ctx: RuleContext, cardUid: string, target: Pos | null, 
   if(ground.length)freezeSpellGround(ctx,actualGround,caster.id);
 
   if(def.ritualSupport)beginRitualSupport(ctx,def);
-  if (def.unique) {
+  if(def.ancestralAction)beginAncestralAction(ctx,def,card.uid,resolved);
+  if(def.ancestralAction==='ANUBIS'&&player.anubisPact?.cardUid===card.uid){delete card.publicDiscard;player.hand.push(card);}
+  else if (def.unique) {
     // Única: once per battle. Banished, so no recycle, search or second copy can bring it back.
     (player.banished ??= []).push(card);
     ctx.emit({ type: 'CARD_BANISHED', cardUid: card.uid, cardId: def.id });

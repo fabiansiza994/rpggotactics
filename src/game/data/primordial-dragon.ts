@@ -97,7 +97,7 @@ export const PRIMORDIAL_SUMMONS: Readonly<Record<string, SummonDef>> = {
     armor: 1,
     moveRange: 2,
     damage: 5,
-    capacityCost: 2,
+    capacityCost: 0,
     visualKey: 'primordial_dragon',
     breath: { name: 'Aliento Primordial', range: 2, damage: 4, damageType: 'ARCANE', cooldownRounds: 2 },
   },
@@ -113,12 +113,12 @@ export const PRIMORDIAL_RITUALS: Readonly<Record<string, RitualDef>> = {
     // Fast-balance probe: 3 kept (qa/primordial-dragon/REPORT.md). Never above 3.
     energyCost: 3,
     targeting: SUMMON_TILE,
-    // Sacrifice: every summon leaves, the dragon takes the whole capacity. Once per battle.
+    // Sacrifice: every summon leaves; the dragon itself costs no capacity. Once per battle.
     dismissSummons: true,
     limitPerBattle: 1,
     result: { kind: 'SUMMON_CREATURE', effects: [{ type: 'SUMMON', summonId: 'primordial_dragon' }] },
     rulesText:
-      'Despide a tus invocaciones e invoca al Dragón Primordial (26 HP · armadura 1 · mueve 2 · mordisco 5 · capacidad 2) a distancia 2. Aliento Primordial: 4 de daño arcano en cono corto (distancia 2) a todos los enemigos, cada 2 rondas. Una vez por combate.',
+      'Despide a tus invocaciones e invoca al Dragón Primordial (26 HP · armadura 1 · mueve 2 · mordisco 5 · capacidad 0) a distancia 2. Aliento Primordial: 4 de daño arcano en cono corto (distancia 2) a todos los enemigos, cada 2 rondas. Una vez por combate.',
     presentation: { visualKey: 'ritual_primordial_dragon' },
   },
 };

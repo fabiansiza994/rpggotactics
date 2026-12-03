@@ -1,3 +1,4 @@
+import {AncestralV2Effects} from './AncestralV2Effects';
 import {AncestralEffects} from './AncestralEffects';
 import {LegendaryEffects} from './LegendaryEffects';
 import { PixelFxEffects } from './PixelFxEffects';
@@ -103,6 +104,7 @@ export class ElementEffects {
   readonly premium2: PixelFxEffects;
   readonly legendary:LegendaryEffects;
   readonly ancestral:AncestralEffects;
+  readonly ancestral2:AncestralV2Effects;
   private readonly reactionCancels = new Map<string, () => void>();
   readonly bastion: BastionEffects;
   readonly pactSummon: PactSummonEffects;
@@ -151,6 +153,7 @@ export class ElementEffects {
     this.catalog = new CatalogEffects(projectiles, this.ground, this.geometry);
     this.fireball = new FireballEffects(projectiles, this.ground, this.geometry);
     this.mage = new MageEffects(projectiles, this.ground, this.geometry);
+    this.ancestral2=new AncestralV2Effects(projectiles,this.ground,this.geometry,'ancestral-v2',48,'png');
     this.ancestral=new AncestralEffects(projectiles,this.ground,this.geometry,'ancestral',16,'png');
     this.legendary=new LegendaryEffects(projectiles,this.ground,this.geometry);
     this.premium2=new PixelFxEffects(projectiles,this.ground,this.geometry);
@@ -1279,7 +1282,7 @@ export class ElementEffects {
     this.fireTiles = tiles;
   }
   tick(ms: number): void {
-    this.legendary.reduced=this.reduced;this.legendary.tick(ms);this.ancestral.reduced=this.reduced;this.ancestral.tick(ms);
+    this.legendary.reduced=this.reduced;this.legendary.tick(ms);this.ancestral.reduced=this.reduced;this.ancestral.tick(ms);this.ancestral2.reduced=this.reduced;this.ancestral2.tick(ms);
     this.premium2.reduced=this.reduced;this.premium2.tick(ms);
     this.glacial.tick(ms);
     this.avalanche.reduced=this.reduced;this.avalanche.tick(ms);
@@ -1338,7 +1341,7 @@ export class ElementEffects {
     }
   }
   clear(): void {
-    this.premium2.clear();this.legendary.clear();this.ancestral.clear();
+    this.premium2.clear();this.legendary.clear();this.ancestral.clear();this.ancestral2.clear();
     this.glacial.clear();
     for (const cancel of [...this.reactionCancels.values()]) cancel();
     this.reactionCancels.clear();
@@ -1357,7 +1360,7 @@ export class ElementEffects {
   }
   destroy(): void {
     this.clear();
-    this.premium2.destroy();this.legendary.destroy();this.ancestral.destroy();
+    this.premium2.destroy();this.legendary.destroy();this.ancestral.destroy();this.ancestral2.destroy();
     this.glacial.destroy();
     this.darkLight.destroy();
     this.catalog.destroy();

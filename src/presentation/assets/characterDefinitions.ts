@@ -723,6 +723,7 @@ export const CHARACTER_ART: Record<string, CharacterArt> = {
     idle: 0.6,
   },
 };
+CHARACTER_ART.soul_vessel={...CHARACTER_ART.dark_shaman!,idle:0,accent:'#c393ff'};
 export function characterDefinition(id: string): CharacterArt {
   return CHARACTER_ART[id] ?? CHARACTER_ART.dark_shaman!;
 }

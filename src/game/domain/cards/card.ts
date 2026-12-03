@@ -49,6 +49,7 @@ export type TargetingDef =
       requiresLineOfSight?: boolean;
       area?: AreaDef;
       /** Only the caster's current Presa (Archer PREY status) is a valid target (Flecha Rastreadora). */
+      ancestralTarget?:'RITUAL'|'COPYABLE'|'CONTROLLABLE';
       preyOnly?: boolean;
       /** Structures are never valid targets (a swap never moves a crystal). */
       excludeStructures?: boolean;
@@ -372,6 +373,9 @@ export interface CardPresentation {
 
 export type DeckSearchCondition='CASTER_DAMAGED'|'THUNDER_IN_HAND'|'OWN_SUMMON'|'GUARD'|'NO_ADJACENT_ENEMY';
 export interface CardDefinition {
+  ancestralAction?: import('../rituals/ancestral-types').AncestralAction;
+  universalRitualMaterial?: boolean;
+  ritualCard?: boolean;
   ritualSupport?: import('./ritual-support').RitualSupportMode;
   ritualMemberships?: readonly import('../rituals/classification').RitualMembership[];
   /** Commercial Ultras use per-card copy limits; historic unique reward Ultra budget is preserved. */
@@ -493,6 +497,7 @@ export const isExclusiveCard = (card: Pick<CardDefinition, 'acquisition'>): bool
 
 /** A concrete copy of a card inside deck/hand/discard. */
 export interface CardInstance {
+  ritualMaterialInvocationId?:string;
   /** Battle hero identities, never account/commercial ownership. Added only by an authoritative exchange. */
   originalOwnerId?: string;
   controllerId?: string;

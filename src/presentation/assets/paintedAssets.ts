@@ -217,3 +217,7 @@ Object.assign(BATTLE_CHARACTER_PAINTINGS, DARK_LIGHT_UNIT_ART);
 FINAL_CARD_ART.winter_onset='/art/winter-dominion/winter_onset.webp';
 
 for(const id of ['rites_grimoire','arcane_compass','ritual_echoes','oracle_vision','ceremonial_pact','ritual_resonance'])CARD_PAINTINGS[id]=`/art/ancestral-secrets/${id}.png`;
+
+// Dedicated panoramic masters. Existing expansion assets remain unchanged.
+for(const id of ['rites_grimoire','arcane_compass','ritual_echoes','oracle_vision','ceremonial_pact','ritual_resonance','spectral_shadow','ritual_essence','ancestral_vitality','ancestral_fury','ancestral_return','soul_usurpation','ancient_blood_curse','soul_vessel','anubis_pact','judgment_blessing'])FINAL_CARD_ART[id]=CARD_PAINTINGS[id]=`/art/ancestral-secrets-2/cards/${id}.png`;
+CHARACTER_PAINTINGS.soul_vessel=BATTLE_CHARACTER_PAINTINGS.soul_vessel='/art/ancestral-secrets-2/vessel-master.png';

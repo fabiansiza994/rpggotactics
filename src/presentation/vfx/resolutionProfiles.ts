@@ -1,3 +1,4 @@
+import {ANCESTRAL_V2_ROWS} from './AncestralV2Effects';
 import {ANCESTRAL_VFX_ROWS} from './ancestralRecipe';
 import {premium2Timing} from './premium2Timing';
 import {DARK_LIGHT_CARD_ART} from '../assets/darkLightArt';
@@ -34,6 +35,7 @@ export function resolutionProfile(key: string, summon = false): ResolutionProfil
   const family = summon || key.startsWith('summon_') ? 'summon' : FAMILIES[key] ?? 'arcane';
   const base = RESOLUTION_PROFILES[family];
   if(key==='arcane_burst')return {...base,cast:520,aftermath:1250,read:250};
+  if(ANCESTRAL_V2_ROWS[key]!==undefined)return {...base,cast:650,aftermath:1500,read:240};
   if(ANCESTRAL_VFX_ROWS[key]!==undefined)return {...base,cast:650,aftermath:1400,read:220};
   const premium=premium2Timing(key);if(premium)return {...base,...premium};
   // Flat-art/projectile cards share the same phases without adding gameplay metadata.

@@ -28,6 +28,7 @@ export const TILE = 96;
 export const FOOT_Y = 25;
 
 export const CHARACTER_SPECS: Record<string, SpriteSpec> = {
+  soul_vessel:{anchorX:.5,anchorY:.94,topY:.06,height:1,footprint:.32},
  ogre_king:{anchorX:.5,anchorY:.95,topY:.035,height:1.75,footprint:.43},
  abyss_phantom:{anchorX:.5,anchorY:.93,topY:.02,height:1.6,footprint:.34},
  abyss_shadow:{anchorX:.5,anchorY:.93,topY:.02,height:.65,footprint:.2},

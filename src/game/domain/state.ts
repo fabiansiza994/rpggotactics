@@ -17,6 +17,9 @@ import type { WaveDef } from './scenario';
 export type BattlePhase = 'PLAYER' | 'ENEMY' | 'ENDED';
 
 export interface PlayerState {
+  ancestralOwnTurns?:number;
+  ancestralLastStartKey?:string;
+  anubisPact?:{cardUid:string;lastOfferedTurn:number;lastPaidTurn?:number};
   pendingCardChoice?: import('./cards/card-choice').PendingCardChoice;
   heroId: string;
   searchUsesThisTurn?: Record<string,number>;
@@ -67,6 +70,10 @@ export interface BattleOutcome {
 export interface PublicDiscardZone { heroId:string; label:string; cards:Pick<CardInstance,'uid'|'cardId'>[] }
 
 export interface GameState {
+  ancestralRules?:2;
+  ritualInvocations?:import('./rituals/ancestral-types').RitualInvocation[];
+  ancestralLegal?:Record<string,boolean>;
+  ancestralEndTurn?:true;
   legendary?: import('../legendary/definitions').LegendaryState;
   /** Only new admissions opt in; never infer from current content on rehydrate. */
   arcanePowerRules?: 1;

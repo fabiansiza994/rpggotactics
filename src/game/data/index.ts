@@ -1,3 +1,4 @@
+import {SOUL_VESSEL} from './ancestral-secrets-2';
 import { DARK_LIGHT_EXPANSIONS } from './dark-light';
 import { UNLEASHED_HUNT_EXPANSION } from './unleashed-hunt';
 import type { GameContent } from '../domain/content';
@@ -9,14 +10,14 @@ import { PRIMORDIAL_RITUALS } from './primordial-dragon';
 import { TEMPLE_OBSTACLES } from './temple';
 
 export const DEFAULT_CONTENT: GameContent = {
-  ritualSupportRules:1,
+  ritualSupportRules:1,ancestralRules:2,
   arcanePowerRules: 1,
   thunderIncarnationRules: 2,
   resonanceRules: 1,
   defaultHeroId: 'mage',
   releasedExpansions: ['ancestral_secrets',UNLEASHED_HUNT_EXPANSION, DARK_LIGHT_EXPANSIONS.dark, DARK_LIGHT_EXPANSIONS.light],
   cards: CARDS,
-  summons: SUMMONS,
+  summons: {...SUMMONS,[SOUL_VESSEL.id]:SOUL_VESSEL},
   rituals: { ...RITUALS, ...PRIMORDIAL_RITUALS },
   heroes: HEROES,
   enemies: ENEMIES,

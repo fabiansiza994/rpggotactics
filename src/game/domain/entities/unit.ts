@@ -9,6 +9,11 @@ export type UnitKind = 'HERO' | 'ENEMY' | 'STRUCTURE' | 'SUMMON';
 export type TargetPreference = 'HERO' | 'OBJECTIVE';
 
 export interface Unit {
+  ritualInvocationId?:string;
+  spectralShadow?:true;
+  spectralLink?:{otherId:string};
+  temporarySoulControl?:import('../rituals/ancestral-types').TemporarySoulControl;
+  soulVessel?:{targetId:string;energy:number;lastOwnTurn:number;exploded?:true};
   /** Battle-only covenant; never persisted to a player account. */
   warriorPact?: true;
   /** QA depth only. Missing legacy values use faction's deterministic initial direction. */

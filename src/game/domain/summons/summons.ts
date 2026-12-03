@@ -34,7 +34,7 @@ import type { GameState } from '../state';
 import { holdsPlate } from '../mechanisms/mechanism-board';
 
 export const summonUsage = (state: Readonly<GameState>, ownerId: string): number =>
-  state.units.reduce((n, u) => n + (u.summon?.ownerId === ownerId ? u.summon.capacityCost : 0), 0);
+  state.units.reduce((n, u) => n + (u.summon?.ownerId === ownerId||u.temporarySoulControl?.previousOwnerId===ownerId ? u.summon?.capacityCost??0 : 0), 0);
 
 /**
  * Effective summon capacity of `owner`: the hero's base capacity (content; a future Mastery
@@ -55,9 +55,12 @@ export function spawnSummon(
   pos: Pos,
   sourceCardUid?: string,
 ): Unit | null {
-  const def = requireDef(ctx.content.summons ?? {}, summonId, 'summon');
+  const current = requireDef(ctx.content.summons ?? {}, summonId, 'summon');
+  // Persisted pre-v2 encounters keep their admitted ritual statistics.
+  const oldRitualMove: Record<string,number>={ancient_turtle:1,ancient_wolf:3,primordial_dragon:2};
+  const def=ctx.state.ancestralRules!==2&&oldRitualMove[summonId]!==undefined?{...current,capacityCost:2,moveRange:oldRitualMove[summonId]!}:current;
   const limit = summonLimitFor(def, owner);
-  if(limit !== undefined && ctx.state.units.filter(u=>u.defId===def.id&&u.summon?.ownerId===owner.id).length>=limit)return null;
+  if(limit !== undefined && ctx.state.units.filter(u=>u.defId===def.id&&(u.summon?.ownerId===owner.id||u.temporarySoulControl?.previousOwnerId===owner.id)).length>=limit)return null;
   const capacity = summonCapacityOf(ctx.content, owner);
   if (!isEmptyTile(ctx, pos) || summonUsage(ctx.state, owner.id) + def.capacityCost > capacity)
     return null;
@@ -276,6 +279,7 @@ export function actSummons(ctx: RuleContext, ownerId?: string, onlyUnitId?: stri
       defeatUnit(ctx, unit);
       continue;
     }
+    if(unit.soulVessel)continue;
     if (unit.defId === 'light_redemption_spirit') continue; // Manual support only; never auto-consume its activation.
     unit.summon.lastActedRound = ctx.state.round;
     const hunting=unit.statuses.find(s=>s.id==='UNLEASHED_HUNT');

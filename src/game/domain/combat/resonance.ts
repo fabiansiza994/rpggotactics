@@ -1,3 +1,4 @@
+import {recordRitualInvocation} from '../rituals/ancestral';
 import type { GameState } from "../state";
 import type { RuleContext } from "../context";
 export const RESONANCE_CARD = "resonance_tower";
@@ -5,6 +6,7 @@ export interface ResonanceNetwork {
   ownerId: string;
   towers: { corner: number; pos: { x: number; y: number } }[];
   usedCardUids: string[];
+  materials?:{uid:string;cardId:string}[];
   lastBuiltTurn: number;
   active: boolean;
   bonus: number;
@@ -34,7 +36,7 @@ export function resonanceBlock(
     return "Necesitas energía o movimiento restante.";
   return null;
 }
-export function buildResonance(ctx: RuleContext, cardUid: string) {
+export function buildResonance(ctx: RuleContext, cardUid: string,cardId=RESONANCE_CARD) {
   if (resonanceBlock(ctx.state, cardUid, true)) return;
   const ownerId = ctx.state.player.heroId;
   const n = ((ctx.state.resonanceNetworks ??= {})[ownerId] ??= {
@@ -51,9 +53,11 @@ export function buildResonance(ctx: RuleContext, cardUid: string) {
     ]!;
   n.towers.push({ corner, pos });
   n.usedCardUids.push(cardUid);
+  if(ctx.state.ancestralRules===2)(n.materials??=[]).push({uid:cardUid,cardId});
   n.lastBuiltTurn = ctx.state.round;
   n.active = n.towers.length === 4;
   n.bonus = n.active ? 2 : 0;
+  if(n.active&&n.materials)recordRitualInvocation(ctx,'resonance-network',n.materials,[],'resonance_tower');
   ctx.emit({ type: "RESONANCE_BUILT", ownerId, corner, pos, active: n.active });
 }
 /** +2 per original recipient per card resolution, after the Power cap, before mitigation. */

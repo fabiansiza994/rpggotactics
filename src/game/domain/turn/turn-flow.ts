@@ -1,3 +1,4 @@
+import {ancestralTurnStart,ancestralTurnEnd} from '../rituals/ancestral';
 import {pulseThunderIncarnation} from '../combat/thunder-incarnation';
 import { inTurnScope } from '../team/team-state';
 import {pulseWinterOnset} from '../combat/winter-onset';
@@ -51,6 +52,7 @@ export function startFactionTurn(ctx: RuleContext, faction: Faction): void {
   pulseThunderIncarnation(ctx,faction);
   pulseWinterOnset(ctx,faction);
   resolveGlyphs(ctx, faction);
+  ancestralTurnStart(ctx,faction);
 }
 
 export function endFactionTurn(ctx: RuleContext, faction: Faction): void {
@@ -67,6 +69,7 @@ export function endFactionTurn(ctx: RuleContext, faction: Faction): void {
   const endingOwners = new Set(ctx.state.units.filter(unit => unit.faction === faction && inTurnScope(ctx.state, unit)).map(unit => unit.id));
   for (const unit of ctx.state.units) for (const status of [...unit.statuses])
     if (status.expiresAfterCasterTurn && endingOwners.has(status.expiresAfterCasterTurn)) removeStatus(ctx, unit, status.id, 'EXPIRED');
+  ancestralTurnEnd(ctx,faction);
   ctx.emit({ type: 'TURN_ENDED', faction, round: ctx.state.round });
 }
 
