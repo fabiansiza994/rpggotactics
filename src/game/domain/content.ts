@@ -163,6 +163,7 @@ export interface GameContent {
   ritualSupportRules?:1;
   ancestralRules?:2;
   deferredHandLimitRules?:1;
+  ancestralCoexistenceRules?:1;
   darkLightRelease?: true;
   /** Experimental rules, never registered by public content. Version pinned in QA replays. */
   qaCombatDepth?: { version: 1; backstab: boolean; formCounter: 'perHit' | 'oncePerRound' };

@@ -121,6 +121,7 @@ export function createBattle(
   const state: GameState = {
     ...(content.arcanePowerRules===1?{arcanePowerRules:1 as const}:{}),
     ...(content.thunderIncarnationRules===2?{thunderIncarnationRules:2 as const}:{}),
+    ...(content.ancestralCoexistenceRules===1?{ancestralCoexistenceRules:1 as const}:{}),
     ...(content.deferredHandLimitRules===1?{deferredHandLimitRules:1 as const}:{}),
     ...(content.ancestralRules===2?{ancestralRules:2 as const}:{}),
     ...(content.ritualSupportRules===1?{ritualSupportRules:1 as const}:{}),

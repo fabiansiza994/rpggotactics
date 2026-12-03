@@ -171,7 +171,7 @@ export function checkRitual(ctx: RuleContext, ritualId: string): RitualCheck {
     return fail('RITUAL_LIMIT', 'Este ritual ya se completó en este combate.') as RitualCheck;
   const needed = (ctx.state.ancestralRules!==2&&['ancestral_shell','ancestral_wolf','primordial_dragon'].includes(ritual.id)?2:ritualCapacityCost(ctx.content, ritual));
   const capacity = summonCapacityOf(ctx.content, who.caster);
-  const used = ritual.dismissSummons ? 0 : summonUsage(ctx.state, who.caster.id);
+  const used = dismissesSummons(ctx, ritual) ? 0 : summonUsage(ctx.state, who.caster.id);
   if (needed > 0 && used + needed > capacity)
     return fail('SUMMON_CAPACITY', 'Capacidad de invocación insuficiente.') as RitualCheck;
   if (player.energy < ritual.energyCost) return fail('NOT_ENOUGH_ENERGY', `Needs ${ritual.energyCost} energy.`) as RitualCheck;
@@ -217,7 +217,7 @@ export function activateRitual(ctx: RuleContext, ritualId: string, target: Pos |
     impact: resolved.impact,
     affectedTiles: resolved.affectedTiles,
   });
-  if (ritual.dismissSummons)
+  if (dismissesSummons(ctx, ritual))
     for (const unit of ctx.state.units.filter((u) => u.summon?.ownerId === caster.id)) defeatUnit(ctx, unit);
   const before=new Set(ctx.state.units.map(u=>u.id));
   applyEffects({ ctx, caster, resolved }, ritual.result.effects);
@@ -319,9 +319,14 @@ export function altarStatus(ctx: RuleContext): AltarStatus | null {
         ready,
         ...(check && !check.ok ? { blockedBy: { code: check.error, message: check.message } } : {}),
         energyCost: p.ritual.energyCost,
-        replacesSummons: !!p.ritual.dismissSummons,
+        replacesSummons: dismissesSummons(ctx, p.ritual),
         creature: ritualCreature(ctx.content, p.ritual),
       };
     }),
   };
+}
+
+/** Historical admissions keep their sacrifice; only the Primordial Dragon replaces summons in the new roster. */
+function dismissesSummons(ctx:RuleContext,ritual:RitualDef):boolean {
+  return ctx.state.ancestralCoexistenceRules===1 && ['ancestral_shell','ancestral_wolf'].includes(ritual.id) ? false : !!ritual.dismissSummons;
 }

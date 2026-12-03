@@ -476,7 +476,7 @@ export function actSummons(ctx: RuleContext, ownerId?: string, onlyUnitId?: stri
         if(bite.hpLost>0&&adjacent.kind!=='STRUCTURE'&&ctx.state.units.includes(adjacent))applyStatus(ctx,adjacent,'DRAKE_BURN',1,unit.id);
       }
       if(beastsEnabled(ctx.state)&&unit.defId==='turtle' && range===1 && bite.hpLost>0)applyTurtleBite(ctx,adjacent,unit.id);
-      if (beastsEnabled(ctx.state) && unit.defId === 'wolf' && range === 1 && bite.hpLost > 0 && adjacent.kind !== 'STRUCTURE' && ctx.state.units.includes(adjacent))
+      if (beastsEnabled(ctx.state) && (unit.defId === 'wolf' || (ctx.state.ancestralCoexistenceRules===1 && unit.defId==='ancient_wolf')) && range === 1 && bite.hpLost > 0 && adjacent.kind !== 'STRUCTURE' && ctx.state.units.includes(adjacent))
         applyStatus(ctx, adjacent, 'BLEEDING', 2, unit.id);
       if (def.onHitStatus && (!['dark_serpent_king', 'dark_scorpion_king'].includes(unit.defId) || bite.hpLost > 0) && adjacent.kind !== 'STRUCTURE' && ctx.state.units.includes(adjacent))
         applyStatus(ctx, adjacent, def.onHitStatus.status, def.onHitStatus.duration, unit.id);

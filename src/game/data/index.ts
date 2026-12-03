@@ -10,7 +10,7 @@ import { PRIMORDIAL_RITUALS } from './primordial-dragon';
 import { TEMPLE_OBSTACLES } from './temple';
 
 export const DEFAULT_CONTENT: GameContent = {
-  ritualSupportRules:1,ancestralRules:2,deferredHandLimitRules:1,
+  ritualSupportRules:1,ancestralRules:2,deferredHandLimitRules:1,ancestralCoexistenceRules:1,
   arcanePowerRules: 1,
   thunderIncarnationRules: 2,
   resonanceRules: 1,

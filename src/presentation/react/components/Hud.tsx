@@ -667,6 +667,7 @@ export function AltarPanel({
         (e) => e.type.startsWith('RITUAL_') && 'casterId' in e && e.casterId === localHeroId,
       );
       if (!e) return;
+      if (e.type === 'RITUAL_ACTIVATED') setExpanded(false);
       if (e.type === 'RITUAL_ACTIVATED')
         setActivatedName(content.rituals?.[e.ritualId]?.name ?? 'Invocación ritual');
       if (e.type === 'RITUAL_ACTIVATED')
@@ -862,7 +863,7 @@ export function AltarPanel({
                   className={`ritual-activate${selectedCardUid === key ? ' is-selected' : ''}`}
                   disabled={!myTurn || !can.playable}
                   title={can.playable ? undefined : ERROR_LABEL[can.reason]}
-                  onClick={() => selectCard(key)}
+                  onClick={() => { selectCard(key); setExpanded(false); }}
                 >
                   {selectedCardUid === key ? 'Elige objetivo…' : 'Activar ritual'}
                   {!can.playable && <small> · {ERROR_LABEL[can.reason]}</small>}

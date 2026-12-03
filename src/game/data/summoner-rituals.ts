@@ -170,7 +170,7 @@ export const RITUAL_SUMMONS: Readonly<Record<string, SummonDef>> = {
     capacityCost: 0,
     visualKey: 'ancient_turtle',
   },
-  /** Fast ritual creature; the existing invocation sacrifice remains unchanged. */
+  /** Fast ritual creature; its bite shares the small wolf bleeding rule in new admissions. */
   ancient_wolf: {
     id: 'ancient_wolf',
     name: 'Lobo Ancestral',
@@ -195,7 +195,7 @@ export const RITUALS: Readonly<Record<string, RitualDef>> = {
     // the Summoner — its 4-card hand rarely spends all 4 — the real costs are cards and turns.)
     energyCost: 2,
     targeting: SUMMON_TILE,
-    // Preserve the existing invocation sacrifice independently of capacity.
+    // Historical flag; new admissions preserve other summons via dismissesSummons.
     dismissSummons: true,
     result: {
       kind: 'SUMMON_CREATURE',
@@ -205,7 +205,7 @@ export const RITUALS: Readonly<Record<string, RitualDef>> = {
       ],
     },
     rulesText:
-      'Despide a tus invocaciones e invoca una Tortuga Ancestral (22 HP · armadura 1 · mueve 3 · daño 3 · capacidad 0) a distancia 2; ganas 3 de escudo.',
+      'Invoca una Tortuga Ancestral (22 HP · armadura 1 · mueve 3 · daño 3 · capacidad 0) a distancia 2; ganas 3 de escudo. Conserva tus otras invocaciones.',
     presentation: { visualKey: 'ritual_ancestral_shell' },
   },
   ancestral_wolf: {
@@ -216,11 +216,11 @@ export const RITUALS: Readonly<Record<string, RitualDef>> = {
     pieces: ['mark_moon', 'mark_fang', 'mark_blood'],
     energyCost: 2,
     targeting: SUMMON_TILE,
-    // Preserve the existing sacrifice when resolving this ritual.
+    // Historical flag; new admissions preserve other summons via dismissesSummons.
     dismissSummons: true,
     result: { kind: 'SUMMON_CREATURE', effects: [{ type: 'SUMMON', summonId: 'ancient_wolf' }] },
     rulesText:
-      'Despide a tus invocaciones e invoca un Lobo Ancestral (20 HP · mueve 4 · daño 4 · capacidad 0) a distancia 2.',
+      'Invoca un Lobo Ancestral (20 HP · mueve 4 · daño 4 · capacidad 0) a distancia 2. Conserva tus otras invocaciones. Si su ataque cuerpo a cuerpo causa pérdida de HP, aplica Sangrado durante 2 turnos.',
     presentation: { visualKey: 'ritual_ancestral_wolf' },
   },
 };
