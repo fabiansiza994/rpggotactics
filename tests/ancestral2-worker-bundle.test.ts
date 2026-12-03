@@ -1,0 +1,3 @@
+import {it,expect} from 'vitest';
+import {build} from '../server/node_modules/esbuild/lib/main';
+it('Cloudflare Worker dependency graph does not include Pixi or browser-only QA through VFX timing',async()=>{const result=await build({entryPoints:['server/src/index.ts'],bundle:true,platform:'browser',format:'esm',write:false,metafile:true,logLevel:'silent',external:['cloudflare:workers']});const inputs=Object.keys(result.metafile!.inputs);expect(inputs.some(p=>p.includes('pixi.js/'))).toBe(false);expect(inputs.some(p=>p.includes('presentation/qa/'))).toBe(false);expect(inputs.some(p=>p.includes('paintedTextures'))).toBe(false);expect(inputs).toContain('src/presentation/vfx/ancestralV2Recipe.ts');});

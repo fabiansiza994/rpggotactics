@@ -1,4 +1,4 @@
-import {ANCESTRAL_V2_ROWS} from './AncestralV2Effects';
+import {ANCESTRAL_V2_ROWS} from './ancestralV2Recipe';
 import {ANCESTRAL_VFX_ROWS} from './ancestralRecipe';
 import {premium2Timing} from './premium2Timing';
 import {DARK_LIGHT_CARD_ART} from '../assets/darkLightArt';
