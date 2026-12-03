@@ -1,3 +1,4 @@
+import {voluntaryEndDiscard} from '../../input/endTurnDiscard';
 import {BattleAudioScene} from '../../audio/BattleAudioScene';
 import{audioHover,audioLeave}from'../../audio/audio';
 import {ScorpionRitualDialog} from './ScorpionRitualDialog';
@@ -366,7 +367,7 @@ export function HandBar({ state, engine, audioBattleId, battleReady=true }: { st
   const isPlayerTurn = state.phase === 'PLAYER' && !busy;
   // End-of-turn discard picker (hand rule): every hand card becomes a discard candidate.
   const handDiscard = useBattleStore((s) => s.handDiscard);
-  const discarding = !!handDiscard && state.phase === 'PLAYER';
+  const discarding = (!!handDiscard || voluntaryEndDiscard(state)) && state.phase === 'PLAYER';
   // Why each hand card is blocked (E2). Recomputed from the engine whenever the state changes.
   const blocks = useMemo(() => {
     const out = new Map<string, CardBlock>();

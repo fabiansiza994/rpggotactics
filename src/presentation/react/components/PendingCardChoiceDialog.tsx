@@ -1,3 +1,4 @@
+import {voluntaryEndDiscard} from '../../input/endTurnDiscard';
 import {createPortal} from 'react-dom';
 import {ritualMemberships} from '../../../game/domain/rituals/classification';
 import {useEffect,useRef,useState} from 'react';
@@ -10,11 +11,12 @@ export function PendingCardChoiceDialog({state,engine}:{state:Readonly<GameState
  const pending=state.player.pendingCardChoice;
  const[selection,setSelection]=useState<{key:string;uid:string}|null>(null);
  const boardPlacement=pending?.kind==='ANCESTRAL'&&pending.ancestralStage==='PLACE';
+ const compactDiscard=voluntaryEndDiscard(state);
  const choiceMode=pending?.kind==='RITUAL_SUPPORT'||pending?.kind==='ANCESTRAL';
  const key=pending?`${pending.sourceCardUid}:${pending.ritualStage}:${pending.ancestralStage}:${pending.options.map(o=>o.uid).join(',')}`:'';
  const submit=useBattleStore(s=>s.resolveCardChoice),busy=useBattleStore(s=>s.playbackBusy||s.introLocked),ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{if(pending&&!boardPlacement&&state.phase==='PLAYER'&&!(pending.kind==='INSPECT_TOP'&&busy)){if(ref.current?.isConnected&&!ref.current.open)ref.current.showModal();}else ref.current?.close();},[pending,state.phase,busy,boardPlacement]);
- if(!pending)return null;
+ useEffect(()=>{if(pending&&!boardPlacement&&!compactDiscard&&state.phase==='PLAYER'&&!(pending.kind==='INSPECT_TOP'&&busy)){if(ref.current?.isConnected&&!ref.current.open)ref.current.showModal();}else ref.current?.close();},[pending,state.phase,busy,boardPlacement,compactDiscard]);
+ if(!pending||compactDiscard)return null;
  if(boardPlacement)return createPortal(<p className="ancestral-placement-hint" role="status">Elige una casilla resaltada para colocar {pending.sourceCardId==='spectral_shadow'?'la Sombra Espectral':'la Vasija Devoralmas'}.</p>,document.body);
  const displayOptions:typeof pending.options=pending.ritualInspected?.map(card=>({uid:card.uid,card}))??pending.options;
  const prompt=pending.kind==='ANCESTRAL'?ANCESTRAL_PROMPTS[pending.ancestralStage!]:pending.kind==='RITUAL_SUPPORT'?(pending.ritualStage==='DISCARD'?'El hechizo está activado. Elige otra carta para pagar el descarte.':pending.ritualStage==='REVEAL'?'Revela una carta de tu mano. Permanecerá en tu mano.':pending.ritualStage==='RITUAL'?'Elige el ritual que deseas buscar.':pending.ritualStage==='COMPONENT'?'Elige un componente del mismo ritual.':'Elige una carta válida. Se revelará al rival al obtenerla.'):pending.kind==='INSPECT_TOP'?'Las dos primeras cartas de tu mazo, en orden. Solo puedes observarlas.':pending.kind==='SUMMON_SACRIFICE'?'Elige cuántos HP sacrificar. Debes conservar al menos1 HP.':pending.kind==='RESURRECT'?'Elige una invocación muerta para devolverla al campo.':pending.kind==='CLEANSE_MINOR'?'Elige un único estado menor que eliminar.':pending.kind==='BOTTOM_TOP_CARD'?'Elige qué carta enviar al fondo del mazo.':'Elige una carta para devolverla al mazo y barajarlo.';

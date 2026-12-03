@@ -87,3 +87,8 @@
     max-width: 38vw;
   }
 }
+
+@media (max-width: 600px) {
+  .hand-discard-bar { flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 24px); }
+  .hand-discard-text { flex-basis: 100%; text-align: center; max-width: calc(100vw - 48px); }
+}

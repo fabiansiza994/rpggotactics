@@ -1,3 +1,4 @@
+import {voluntaryEndDiscard} from '../input/endTurnDiscard';
 import {ancestralPlacementAt,ancestralPlacementOptions} from '../input/ancestralPlacement';
 import {rankedOccupied,rankedDeckLocked,RANKED_BUSY_NOTICE,RANKED_DECK_NOTICE} from '../ranked/rankedPresence';
 import {storyBattle,STORY_RULES_CURRENT,type StoryRules} from '../../game/run/story-rules';
@@ -1608,7 +1609,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       const { engine, selectedCardUid } = get();
       if (inputLocked(get()) && cardUid !== null) return;
       // Discard picker: a click picks the card to discard (any hand card is eligible).
-      if (get().handDiscard) return set({ handDiscard: { uid: cardUid } });
+      if (get().handDiscard || voluntaryEndDiscard(get().state)) return set({ handDiscard: { uid: cardUid } });
       // Any selection change invalidates a touch preview made for the previous selection.
       const aim = withoutTapAim(get().aim);
       if (!engine || cardUid === null) return set({ selectedCardUid: null, pairSelection: null, aim });
@@ -1713,16 +1714,15 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     },
 
     endTurn() {
-      if (inputLocked(get())||get().state?.player.pendingCardChoice) return;
+      if (inputLocked(get()) || (get().state?.player.pendingCardChoice && !voluntaryEndDiscard(get().state))) return;
       // Already picking: Finalizar turno / E confirms the picked card (nothing if none yet).
-      if (get().handDiscard) return get().confirmHandDiscard();
+      if (get().handDiscard || voluntaryEndDiscard(get().state)) return get().confirmHandDiscard();
       const now = performance.now();
       if (now - lastEndTurnAt < END_TURN_GUARD_MS) return;
       lastEndTurnAt = now;
       set((s) => ({ selectedCardUid: null, pairSelection: null, aim: withoutTapAim(s.aim) }));
       // Over the hand size: never close the turn now and never pick for the player.
       const { engine } = get();
-      if(engine?.state.deferredHandLimitRules===1){run({type:'END_TURN'});return;}
       if (engine && discardRequired(engine.state)) return set({ handDiscard: { uid: null }, notice: null });
       run({ type: 'END_TURN' });
     },
@@ -1730,10 +1730,11 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     confirmHandDiscard() {
       const pick = get().handDiscard?.uid;
       if (!pick || inputLocked(get())) return;
-      if (run({ type: 'END_TURN', discardUid: pick })) set({ handDiscard: null });
+      if (run(voluntaryEndDiscard(get().state) ? {type:'RESOLVE_CARD_CHOICE',choiceUid:pick} : { type: 'END_TURN', discardUid: pick })) set({ handDiscard: null });
     },
 
     cancelHandDiscard() {
+      if (voluntaryEndDiscard(get().state) && !run({type:'RESOLVE_CARD_CHOICE',choiceUid:null})) return;
       set({ handDiscard: null });
     },
   };

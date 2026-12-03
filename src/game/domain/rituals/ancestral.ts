@@ -470,6 +470,10 @@ export function resolveAncestralChoice(
 ): RuleResult {
   const p = ctx.state.player.pendingCardChoice!;
   const choice = p.options.find((o) => o.uid === uid);
+  if (uid === null && ctx.state.deferredHandLimitRules === 1 && p.kind === 'ANCESTRAL' && p.ancestralStage === 'DISCARD_END' && p.sourceCardId === 'hand-limit' && p.sourceCardUid === '') {
+    delete ctx.state.player.pendingCardChoice;
+    return OK;
+  }
   if (p.ancestralStage === "PACT_PAY") {
     if (uid === null) {
       breakPact(ctx, ctx.state.player);

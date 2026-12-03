@@ -1,3 +1,4 @@
+import {voluntaryEndDiscard} from '../../input/endTurnDiscard';
 import {BattleRail} from '../../battle/BattleRails';
 import {BattleFrame} from '../../battle/BattleFrame';
 import {PvpTerrainInfo} from '../../pvp/PvpTerrainInfo';
@@ -60,7 +61,7 @@ export function BattleScreen() {
       if ((e.target as HTMLElement).closest?.('dialog, input, textarea, select')) return;
       if (e.repeat || !store.state || store.state.outcome) return; // held keys / result overlay
       if (document.querySelector('dialog[open]')) return;
-      if (e.key === 'Escape') store.cancelAim();
+      if (e.key === 'Escape') { if(store.handDiscard || voluntaryEndDiscard(store.state)) store.cancelHandDiscard(); else store.cancelAim(); }
       else if (e.key === 'e' || e.key === 'E') store.endTurn();
       else if (/^[1-9]$/.test(e.key)) {
         const card = store.state?.player.hand[Number(e.key) - 1];
