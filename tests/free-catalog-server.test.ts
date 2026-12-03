@@ -206,7 +206,7 @@ describe('Worker: free catalog grants', () => {
     expect(db.sql.prepare('SELECT * FROM tactics_deck_cards WHERE user_id = ? ORDER BY hero_id, deck_id, card_id').all(id)).toEqual(before);
     expect(view.body.released).toBe(true);
     const rows = view.body.champions.mage!;
-    expect(rows.map((r) => [r.tier, r.owned])).toEqual([['COMMON', true], ['RARE', false], ['LEGENDARY', false], ['ULTRA', false]]);
-    expect(rows[3]!.rulesText).toContain('Única');
+    expect(rows.filter(r=>!DEFAULT_CONTENT.cards[r.cardId]?.ritualSupport).map((r) => [r.tier, r.owned])).toEqual([['COMMON', true], ['RARE', false], ['LEGENDARY', false], ['ULTRA', false]]);
+    expect(rows.find(r=>r.tier==='ULTRA')!.rulesText).toContain('Única');
   });
 });

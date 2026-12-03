@@ -103,6 +103,7 @@ export function ExpansionCatalog({
           {!offers.some(o=>o.booster?.expansionId===selected.id && o.contents.some(x=>x.kind==='CARD'&&x.cardId===id)) && <small className="market-card-source">{c.acquisition?.source ? 'Fuente exclusiva · fuera del sobre' : 'Fuera del sobre disponible'}</small>}
           <span className="market-deck-limit" title={`Máximo ${counts.deckLimit} por mazo`}
             aria-label={`Límite por mazo: ${counts.deckLimit}`}>{counts.deckLimit}</span>
+          {counts.remaining===null&&!box&&<span className="market-copy-indicator" title={`${counts.owned} copias poseídas`} aria-label={`${counts.owned} copias poseídas`}>{counts.owned}</span>}
           {counts.remaining !== null && <span className="market-copy-indicator"
             title={`${counts.owned} copias poseídas · ${counts.remaining} disponibles en esta caja`}
             aria-label={`${counts.owned} copias poseídas; ${counts.remaining} disponibles en esta caja`}>

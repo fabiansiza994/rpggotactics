@@ -1,3 +1,4 @@
+import {ANCESTRAL_CARDS} from '../data/ancestral-secrets';
 import type { CardDefinition } from '../domain/cards/card';
 import type { GameContent } from '../domain/content';
 import { encounterOrder } from '../run/encounter';
@@ -6,7 +7,7 @@ import type { WorldHistory } from '../run/worlds';
 import { masteryFor } from '../mastery/mastery';
 import { FREE_CATALOG, FREE_CATALOG_EXPANSION, type CatalogEntry, type CatalogTier, type CatalogUnlock } from '../data/free-catalog';
 import { WORLDS, WORLD_CAMPAIGNS } from '../data/worlds';
-import { grantCard, heroProfile, type PlayerProfile } from './profile';
+import { grantCard, ownedCard, type PlayerProfile } from './profile';
 
 /**
  * Free catalog milestones (data/free-catalog.ts) → card grants. Pure and shared: the Worker runs
@@ -55,22 +56,23 @@ export function milestoneMet(unlock: CatalogUnlock, heroId: string, facts: Catal
 /** Catalog rows of the champions and cards present in this content (QA champions only when merged). */
 export function catalogEntries(content: GameContent, heroId: string): readonly CatalogEntry[] {
   if (!content.heroes[heroId]) return [];
-  return (FREE_CATALOG[heroId] ?? []).filter((e) => content.cards[e.cardId]?.heroId === heroId);
+  return [...(FREE_CATALOG[heroId] ?? []).filter((e) => content.cards[e.cardId]?.heroId === heroId),...ANCESTRAL_CARDS.filter(c=>content.cards[c.id]?.ritualSupport && content.releasedExpansions?.includes(c.expansion!)).map(c=>({cardId:c.id,tier:c.rarity as CatalogTier,reused:false,unlock:{type:'STARTER' as const}}))];
 }
 
 /** Cards whose milestone is met but that the champion does not own yet (Commons are starter cards). */
 export function dueCatalogGrants(content: GameContent, owned: (heroId: string, cardId: string) => number, facts: CatalogFacts): CatalogGrant[] {
   if (!freeCatalogReleased(content)) return [];
   const out: CatalogGrant[] = [];
+  const neutral=new Set<string>();
   for (const heroId of Object.keys(FREE_CATALOG))
     for (const e of catalogEntries(content, heroId))
-      if (e.unlock.type !== 'STARTER' && owned(heroId, e.cardId) <= 0 && milestoneMet(e.unlock, heroId, facts))
-        out.push({ heroId, cardId: e.cardId, tier: e.tier, unlock: e.unlock });
+      if ((e.unlock.type !== 'STARTER'||content.cards[e.cardId]?.ritualSupport) && owned(heroId, e.cardId) <= 0 && milestoneMet(e.unlock, heroId, facts) && (!content.cards[e.cardId]?.ritualSupport||!neutral.has(e.cardId))){
+        out.push({ heroId, cardId: e.cardId, tier: e.tier, unlock: e.unlock });if(content.cards[e.cardId]?.ritualSupport)neutral.add(e.cardId);}
   return out;
 }
 
 const ownedIn = (profile: PlayerProfile, content: GameContent) => (heroId: string, cardId: string) =>
-  heroProfile(profile, heroId, content).collection[cardId]?.copies ?? 0;
+  ownedCard(profile,heroId,cardId,content)?.copies??0;
 
 /** Guest / local application: grants every due card (1 copy each). Returns the profile unchanged when none is due. */
 export function applyCatalogGrants(profile: PlayerProfile, content: GameContent, facts: CatalogFacts): { profile: PlayerProfile; granted: CatalogGrant[] } {
@@ -201,7 +203,7 @@ export function discoverRarities(content: GameContent, profile: PlayerProfile, h
         owned: copies > 0,
         copies,
         reused: e.reused,
-        unlock: unlockView(e.unlock, heroId, facts),
+        unlock: card.ritualSupport?{type:'STARTER',label:'Catálogo gratuito · compartida con todos los campeones',progress:null,met:true}:unlockView(e.unlock, heroId, facts),
       };
     });
 }

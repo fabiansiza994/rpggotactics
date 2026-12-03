@@ -7,6 +7,7 @@ export function publicDeckActivity(
   if (
     event.type !== "CARD_TRANSFERRED" ||
     visibleOwners.has(event.ownerId) ||
+    event.public === true ||
     event.to === "DISCARD" ||
     event.to === "FIELD"
   )

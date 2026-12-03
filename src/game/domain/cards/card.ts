@@ -372,6 +372,8 @@ export interface CardPresentation {
 
 export type DeckSearchCondition='CASTER_DAMAGED'|'THUNDER_IN_HAND'|'OWN_SUMMON'|'GUARD'|'NO_ADJACENT_ENEMY';
 export interface CardDefinition {
+  ritualSupport?: import('./ritual-support').RitualSupportMode;
+  ritualMemberships?: readonly import('../rituals/classification').RitualMembership[];
   /** Commercial Ultras use per-card copy limits; historic unique reward Ultra budget is preserved. */
   commercialUltra?: true;
   /** Any listed form permits play; null means humanoid. Absent = unrestricted. */

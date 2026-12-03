@@ -1,5 +1,5 @@
 import type { GameContent } from '../../src/game';
-import { heroProfile } from '../../src/game/collection/profile';
+import { heroProfile,ownedCard,collectionOwner,sharedPool } from '../../src/game/collection/profile';
 import {
   catalogFactsFrom,
   discoverRarities,
@@ -70,20 +70,21 @@ export async function reconcileFreeCatalog(
 ): Promise<number> {
   if (!record || !freeCatalogReleased(content)) return 0;
   const facts = await catalogFactsFor(db, userId, record, masteryOn);
-  const due = dueCatalogGrants(content, (heroId, cardId) => heroProfile(record.profile, heroId, content).collection[cardId]?.copies ?? 0, facts);
+  const due = dueCatalogGrants(content, (heroId, cardId) => ownedCard(record.profile,heroId,cardId,content)?.copies??0, facts);
   if (!due.length) return 0;
   const next: Record<string, number> = {};
   await db.batch(
     due.map((g) => {
       // "Recently unlocked" order, after the champion's latest acquisition.
-      next[g.heroId] = (next[g.heroId] ?? heroProfile(record.profile, g.heroId, content).acquisitions) + 1;
+      const owner=collectionOwner(content,g.heroId,g.cardId);
+      next[owner]=(next[owner]??(owner==='*'?sharedPool(record.profile,content).acquisitions:heroProfile(record.profile,g.heroId,content).acquisitions))+1;
       return db
         .prepare(
           `INSERT INTO tactics_player_cards (user_id, hero_id, card_id, copies, acquired, source, unlocked_at)
            VALUES (?, ?, ?, 1, ?, 'FREE_CATALOG', ?)
            ON CONFLICT (user_id, hero_id, card_id) DO UPDATE SET copies = MAX(copies, 1)`,
         )
-        .bind(userId, g.heroId, g.cardId, next[g.heroId], now);
+        .bind(userId,owner,g.cardId,next[owner],now);
     }),
   );
   return due.length;

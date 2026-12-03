@@ -339,7 +339,7 @@ export function planBot(
 ): BotPlan {
   if (observation.player.pendingCardChoice) {
     const pending = observation.player.pendingCardChoice;
-    return { depths: [], candidates: pending.options.length, invalid: 0, command: { type: 'RESOLVE_CARD_CHOICE', choiceUid: pending.allowKeep ? null : pending.options[0]!.uid }, nodes: 0, cpuMs: 0, cutoff: false, score: 0 };
+    return { depths: [], candidates: pending.options.length, invalid: 0, command: { type: 'RESOLVE_CARD_CHOICE', choiceUid: pending.kind==='RITUAL_SUPPORT'?(pending.options[0]?.uid??null):pending.allowKeep ? null : pending.options[0]!.uid }, nodes: 0, cpuMs: 0, cutoff: false, score: 0 };
   }
   const clock = options.clock ?? (() => performance.now()),
     start = clock(),

@@ -9,9 +9,9 @@ import {PackArt} from '../src/presentation/shop/PackArt';
 import {marketFixture} from './support/marketReorg';
 import type {CatalogOffer} from '../src/presentation/shop/api';
 const noop=()=>{};
-it('six distinct editorial covers, all local assets present; Thunder uses its published storm artwork',()=>{
- expect(Object.keys(EXPANSION_VISUALS)).toHaveLength(6);
- expect(new Set(Object.values(EXPANSION_VISUALS).map(v=>v.cover)).size).toBe(6);
+it('seven distinct editorial covers, all local assets present; Thunder uses its published storm artwork',()=>{
+ expect(Object.keys(EXPANSION_VISUALS)).toHaveLength(7);
+ expect(new Set(Object.values(EXPANSION_VISUALS).map(v=>v.cover)).size).toBe(7);
  for(const v of Object.values(EXPANSION_VISUALS)){expect(existsSync('public'+v.cover)).toBe(true);expect(existsSync('public'+v.environment)).toBe(true);}
  expect(expansionVisual('thunder_god').cover).toBe('/art/mage-thunder/storm_avatar.webp');
  expect(expansionVisual('thunder_god').cover).not.toBe(expansionVisual('origins_arcanos').cover);

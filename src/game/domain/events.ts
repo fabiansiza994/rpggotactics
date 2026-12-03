@@ -117,7 +117,8 @@ export type GameEvent =
   | { type: 'DECK_RESHUFFLED'; cardCount: number }
   | {type:'RESONANCE_BUILT';ownerId:string;corner:number;pos:Pos;active:boolean}
   | { type: 'THUNDER_PROXIMITY'; unitId: string; from: Pos; targets: {unitId:string;pos:Pos}[] }
-  | { type: 'CARD_TRANSFERRED'; ownerId: string; from: 'DECK' | 'HAND' | 'DISCARD'; to: 'DECK' | 'HAND' | 'DISCARD' | 'FIELD'; cardUid?: string; cardId?: string; target?: Pos }
+  | { type: 'CARD_TRANSFERRED'; ownerId: string; from: 'DECK' | 'HAND' | 'DISCARD'; to: 'DECK' | 'HAND' | 'DISCARD' | 'FIELD'; public?:true; cardUid?: string; cardId?: string; target?: Pos }
+  | {type:'RITUAL_CARD_REVEALED';ownerId:string;cardUid:string;cardId:string}
   | { type: 'DECK_SHUFFLED'; ownerId: string }
   | { type: 'ARCANE_FATIGUE'; unitId: string; recycle: number; amount: number }
   | {

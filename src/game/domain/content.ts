@@ -160,6 +160,7 @@ export interface GameContent {
   arcanePowerRules?: 1;
   thunderIncarnationRules?: 2;
   resonanceRules?: 1;
+  ritualSupportRules?:1;
   darkLightRelease?: true;
   /** Experimental rules, never registered by public content. Version pinned in QA replays. */
   qaCombatDepth?: { version: 1; backstab: boolean; formCounter: 'perHit' | 'oncePerRound' };

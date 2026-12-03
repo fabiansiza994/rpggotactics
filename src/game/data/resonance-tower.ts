@@ -1,6 +1,7 @@
 import type { CardDefinition } from "../domain/cards/card";
 export const RESONANCE_TOWER: CardDefinition = {
   id: "resonance_tower",
+  ritualMemberships:[{groupId:"resonance-network",groupName:"Red de Resonancia",role:"BOTH",requiredCopies:4}],
   name: "Torre de Resonancia",
   heroId: "mage",
   rarity: "LEGENDARY",

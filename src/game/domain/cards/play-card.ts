@@ -1,3 +1,4 @@
+import {supportAvailable,beginRitualSupport} from './ritual-support';
 import {RESONANCE_CARD,resonanceBlock} from '../combat/resonance';
 import {validScorpionSacrifice} from './card-choice';
 import {iceSpellGround,freezeSpellGround} from './ice-terrain';
@@ -113,6 +114,7 @@ export function checkPlayability(ctx: RuleContext, cardUid: string, prepaid = fa
     return fail('INVALID_TARGET', 'No hay instancias recuperables en tu cementerio.') as Playability;
   if (def.discardSearch && !discardSearchChoices(ctx.state, ctx.content, def).length)
     return fail('NO_ELIGIBLE_PIECE', def.discardSearch === 'ANY_ONCE' ? 'No hay instancias recuperables en tu cementerio.' : 'No hay piezas de ritual en tu descarte.') as Playability;
+  if(def.ritualSupport && (ctx.state.ritualSupportRules!==1 || !supportAvailable(ctx.state,ctx.content,def)))return fail('INVALID_TARGET','No hay objetivos rituales válidos o la partida conserva reglas anteriores.') as Playability;
   if (def.deckSearch) {
     // Explicit product rule: six cards before playing blocks the search, even though it consumes itself.
     if (ctx.state.player.hand.length >= ctx.state.player.maxHandSize)
@@ -248,6 +250,7 @@ export function playCard(ctx: RuleContext, cardUid: string, target: Pos | null, 
   const actualGround=obstaclesBefore?ctx.state.obstacles.filter(o=>!obstaclesBefore.has(o.id)).map(o=>o.pos):ground;
   if(ground.length)freezeSpellGround(ctx,actualGround,caster.id);
 
+  if(def.ritualSupport)beginRitualSupport(ctx,def);
   if (def.unique) {
     // Única: once per battle. Banished, so no recycle, search or second copy can bring it back.
     (player.banished ??= []).push(card);

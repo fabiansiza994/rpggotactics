@@ -8,6 +8,7 @@ export interface ExpansionVisual {
   atmosphere: 'arcane' | 'storm' | 'snow' | 'spirits' | 'embers' | 'leaves';
 }
 export const EXPANSION_VISUALS: Readonly<Record<string, ExpansionVisual>> = {
+  ancestral_secrets:{cover:'/art/ancestral-secrets/cover.png',environment:'/art/ancestral-secrets/cover.png',accent:'#dbc08a',glow:'#7540ae',sigil:'✧',atmosphere:'arcane'},
   origins_arcanos: {cover:'/art/checkpoint05/cards/arcane_burst.webp',environment:'/art/checkpoint05/environments/sanctuary.webp',accent:'#c49aff',glow:'#7240c8',sigil:'✧',atmosphere:'arcane'},
   // The published Storm Avatar is the expansion's thematic centerpiece, not Origins artwork.
   thunder_god: {cover:'/art/mage-thunder/storm_avatar.webp',environment:'/art/mage-thunder/storm_avatar.webp',accent:'#8cdaff',glow:'#345cc9',sigil:'ϟ',atmosphere:'storm'},

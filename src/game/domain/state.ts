@@ -72,6 +72,8 @@ export interface GameState {
   arcanePowerRules?: 1;
   thunderIncarnationRules?: 2;
   resonanceRules?: 1;
+  ritualSupportRules?:1;
+  ritualSupportLegal?:Record<string,boolean>;
   resonanceNetworks?: Record<string,import('./combat/resonance').ResonanceNetwork>;
   /** Public current discard identities only; no instance secrets or private zone contents. */
   publicDiscardZones?: PublicDiscardZone[];

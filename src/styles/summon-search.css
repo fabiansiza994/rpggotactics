@@ -5,3 +5,10 @@
 
 .summon-search-response-wait{position:absolute;left:50%;bottom:12rem;transform:translateX(-50%);max-width:90vw;padding:.6rem 1rem;border:1px solid #a986d6;border-radius:.75rem;background:#161025e8;color:#f5e9ff;pointer-events:none;z-index:12;}
 .summon-search label{display:grid;gap:.35rem;margin:.8rem 0}.summon-search select{max-width:100%;padding:.6rem;background:#20182e;color:#fff;border:1px solid #8769a8;border-radius:.4rem}
+
+.summon-search[data-ritual-support]{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 24px)}
+.summon-search[data-ritual-support]:not([open]){display:none}
+.summon-search[data-ritual-support]>.summon-search-grid{min-height:0;overflow:auto;flex:1 1 auto}
+.summon-search[data-ritual-support]>footer{flex:0 0 auto;background:#171222;flex-wrap:wrap}
+.summon-search[data-ritual-support] h2,.summon-search[data-ritual-support]>p{flex:0 0 auto}
+.summon-search[data-ritual-support] button[aria-pressed=true]{border-color:#e4bd76;box-shadow:0 0 0 2px #9872bd77}

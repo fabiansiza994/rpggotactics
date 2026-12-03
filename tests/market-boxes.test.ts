@@ -25,7 +25,7 @@ const content = releasedContent(withArcher(DEFAULT_CONTENT), {
 referenceDb.sql.close();
 const ctx = { content, cosmetics: COSMETICS, rules: DECK_RULES };
 const packs = boosterOffers(ctx);
-for (const e of MARKET_EXPANSIONS.filter((e) => e.status === "AVAILABLE"))
+for (const e of MARKET_EXPANSIONS.filter((e) => e.status === "AVAILABLE"&&e.pack?.policy.inventory==="FINITE"))
   it(`${e.id}: exactly one of each Ultra, complete 80-card stock, no replacement`, () => {
     const offer = packs.find((o) => o.booster?.expansionId === e.id)!;
     expect(offer, `Missing ${e.id}`).toBeTruthy();
@@ -129,7 +129,7 @@ it("free, paid, reset CAS and historical receipt recovery are atomic in real SQL
     const fresh = await f.catalog(),
       o = fresh.offers.find((o: { id: string }) => o.id === id);
     expect(o.booster.box.generation).toBe(2);
-    expect(boxTotal(o.booster.box.remaining)).toBe(80);
+    if(o.booster.inventory==="FINITE")expect(boxTotal(o.booster.box.remaining)).toBe(80);
     expect(o.freeRemaining).toBe(2);
     expect(
       (
@@ -295,7 +295,7 @@ it("existing history, five Origins freebies, independent counters and reset-only
       (o: { booster?: { freeGrant: boolean } }) => o.booster?.freeGrant,
     )) {
       expect(o.freeRemaining).toBe(o.id.includes("origins_arcanos") ? 5 : 3);
-      expect(boxTotal(o.booster.box.remaining)).toBe(80);
+      if(o.booster.inventory==="FINITE")expect(boxTotal(o.booster.box.remaining)).toBe(80);
     }
     const receipt = (
       await f.call("POST", "/store/purchase", {

@@ -215,3 +215,5 @@ Object.assign(CHARACTER_PAINTINGS, DARK_LIGHT_UNIT_ART);
 Object.assign(BATTLE_CHARACTER_PAINTINGS, DARK_LIGHT_UNIT_ART);
 
 FINAL_CARD_ART.winter_onset='/art/winter-dominion/winter_onset.webp';
+
+for(const id of ['rites_grimoire','arcane_compass','ritual_echoes','oracle_vision','ceremonial_pact','ritual_resonance'])CARD_PAINTINGS[id]=`/art/ancestral-secrets/${id}.png`;

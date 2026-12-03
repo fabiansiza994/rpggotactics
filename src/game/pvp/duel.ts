@@ -1,3 +1,4 @@
+import {supportAvailable} from '../domain/cards/ritual-support';
 import {legendaryContent} from '../legendary/definitions';
 import {incarnationContent} from '../domain/combat/incarnation-state';
 import {publicDeckActivity} from '../domain/cards/deck-activity';
@@ -216,6 +217,7 @@ export function duelView(
     ? summonSearchChoices({...state, player: own, pileCounts: undefined}, content) : [];
   for (const card of [...view.player.hand, ...view.player.discard, ...(view.player.banished ?? []), ...(view.player.altar ?? []), ...(view.searchChoices ?? []), ...(view.opponentDiscard ?? []), ...(view.player.pendingCardChoice?.options.flatMap(option => option.card ? [option.card] : []) ?? [])]) delete card.twistedCurse;
   for (const unit of view.units) if (unit.summon?.recoveredCard) delete unit.summon.recoveredCard.twistedCurse;
+  view.ritualSupportLegal=Object.fromEntries(own.hand.filter(c=>content.cards[c.cardId]?.ritualSupport).map(c=>[c.cardId,supportAvailable({...state,player:own,pileCounts:undefined},content,content.cards[c.cardId]!)]));
   view.player.deck = [];
   view.scoutSiegeRelease=meta.scoutSiegeRelease===true;
   view.duel = undefined;

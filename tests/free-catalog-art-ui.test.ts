@@ -15,7 +15,7 @@ import {cardRarityFinish} from '../src/presentation/cards/premiumTreatment';
 import {FINAL_CARD_ART} from '../src/presentation/assets/paintedAssets';
 import {STORE_CATALOG} from '../src/game/data/store-catalog';
 import {makeEngine,mutable,p,setHand,unit} from './helpers';
-const base=withShapeshifterRelease(withArcher(DEFAULT_CONTENT));
+const roster=withShapeshifterRelease(withArcher(DEFAULT_CONTENT));const base={...roster,releasedExpansions:roster.releasedExpansions?.filter(id=>id!=='ancestral_secrets')};
 const content={...base,releasedExpansions:[...(base.releasedExpansions??[]),FREE_CATALOG_EXPANSION]};
 const facts=catalogFactsFrom({runs:()=>[],worldHistory:{},masteryXp:()=>0});
 describe('free catalog art/UI',()=>{

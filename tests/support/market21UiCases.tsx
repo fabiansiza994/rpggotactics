@@ -20,7 +20,7 @@ describe('real catalog markup uses server counts and prices',()=>{
  it('all six expansions get both compact badges; no redundant box text or clamped ownership',async()=>{
  const f=await marketFixture();try{const cat=await f.catalog() as LocalCatalog;const profile=(await f.call('GET','/state')).data.profile;
  for(const e of cat.expansions.filter((e)=>e.status==='AVAILABLE')){
- const offer=cat.offers.find((o)=>o.booster?.expansionId===e.id)!;const pool=Object.keys(offer.booster!.box!.initial);
+ const offer=cat.offers.find((o)=>o.booster?.expansionId===e.id)!;const pool=offer.booster!.box?Object.keys(offer.booster!.box.initial):offer.contents.flatMap(c=>c.kind==='CARD'?[c.cardId]:[]);
  const html=renderToStaticMarkup(<ExpansionCatalog expansions={cat.expansions} offers={cat.offers} selectedId={e.id} onSelect={()=>{}} profile={profile} onInspect={()=>{}} onBuy={()=>{}} balance={0} busy={false}/>);
  expect(html).not.toContain('En caja:');expect(html).not.toContain('market-box-card-count');expect((html.match(/class="market-copy-indicator"/g)??[]).length).toBe(pool.length);expect((html.match(/class="market-deck-limit"/g)??[]).length).toBe(e.cardIds.length);
  for(const id of pool)expect(html).toContain(`Límite por mazo: ${copyLimit(DEFAULT_CONTENT.cards[id]!,DECK_RULES)}`);

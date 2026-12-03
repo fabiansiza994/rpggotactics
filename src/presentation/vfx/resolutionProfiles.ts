@@ -1,3 +1,4 @@
+import {ANCESTRAL_VFX_ROWS} from './ancestralRecipe';
 import {premium2Timing} from './premium2Timing';
 import {DARK_LIGHT_CARD_ART} from '../assets/darkLightArt';
 import {HAMMER_TIMING} from './thunderHammerRecipe';
@@ -33,6 +34,7 @@ export function resolutionProfile(key: string, summon = false): ResolutionProfil
   const family = summon || key.startsWith('summon_') ? 'summon' : FAMILIES[key] ?? 'arcane';
   const base = RESOLUTION_PROFILES[family];
   if(key==='arcane_burst')return {...base,cast:520,aftermath:1250,read:250};
+  if(ANCESTRAL_VFX_ROWS[key]!==undefined)return {...base,cast:650,aftermath:1400,read:220};
   const premium=premium2Timing(key);if(premium)return {...base,...premium};
   // Flat-art/projectile cards share the same phases without adding gameplay metadata.
   if (key === 'forbidden_bond') return { family: 'ritual', cast: 420, travel: 0, aftermath: 900, read: 340 }; // ~1.7 s total

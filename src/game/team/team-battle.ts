@@ -1,3 +1,4 @@
+import {supportAvailable} from '../domain/cards/ritual-support';
 import {publicDeckActivity} from '../domain/cards/deck-activity';
 import type { GameState, PlayerState } from '../domain/state';
 import type { GameContent } from '../domain/content';
@@ -413,6 +414,7 @@ export function teamView(state: GameState, seat: number, content: GameContent = 
   view.searchChoices = own.hand.some((c) => content.cards[c.cardId]?.deckSearch) ? summonSearchChoices({ ...state, player: own, pileCounts: undefined }, content) : [];
   for (const card of [...view.player.hand, ...view.player.discard, ...(view.player.banished ?? []), ...(view.player.altar ?? []), ...(view.searchChoices ?? []), ...(view.opponentDiscard ?? []), ...(view.player.pendingCardChoice?.options.flatMap((o) => (o.card ? [o.card] : [])) ?? [])]) delete card.twistedCurse;
   for (const unit of view.units) if (unit.summon?.recoveredCard) delete unit.summon.recoveredCard.twistedCurse;
+  view.ritualSupportLegal=Object.fromEntries(own.hand.filter(c=>content.cards[c.cardId]?.ritualSupport).map(c=>[c.cardId,supportAvailable({...state,player:own,pileCounts:undefined},content,content.cards[c.cardId]!)]));
   view.player.deck = [];
   view.scoutSiegeRelease = state.duel!.scoutSiegeRelease === true;
   view.rngState = 0;

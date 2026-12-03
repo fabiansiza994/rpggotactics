@@ -25,7 +25,7 @@ import { endTurn, makeEngine, mutable, ofType, p, setHand } from './helpers';
  * Archer Sendero) including the retroactive catch-up. Server-side grants: free-catalog-server.test.ts.
  */
 const ALL = withShapeshifterRelease(withArcher(DEFAULT_CONTENT));
-const released = (c: GameContent): GameContent => ({ ...c, releasedExpansions: [...(c.releasedExpansions ?? []), FREE_CATALOG_EXPANSION] });
+const released = (c: GameContent): GameContent => ({ ...c, releasedExpansions: [...(c.releasedExpansions ?? []).filter(id=>id!=='ancestral_secrets'), FREE_CATALOG_EXPANSION] });
 const ULTRAS = ['archmage_eruption', 'summon_pact_golem', 'last_bastion', 'arrow_rain', 'ancestral_stampede'];
 const LEGENDARIES = ['elemental_detonation', 'binder_command', 'bastion_blow', 'hunters_net', 'form_dance'];
 

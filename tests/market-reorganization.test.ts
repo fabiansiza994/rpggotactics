@@ -109,7 +109,7 @@ describe("approved commercial reorganization", () => {
   });
   it("cleans public metadata and does not sell future expansions", () => {
     const views = expansionViews(ctx, packs);
-    expect(views.filter((x) => x.packs.length)).toHaveLength(8);
+    expect(views.filter((x) => x.packs.length)).toHaveLength(9);
     expect(
       views.some((x) =>
         /Pendiente|Reserva|sin sobres/i.test(x.name + " " + x.description),
@@ -221,7 +221,7 @@ describe("authoritative store compatibility", () => {
       c.offers.filter(
         (x: { booster?: { freeGrant?: boolean } }) => x.booster?.freeGrant,
       ),
-    ).toHaveLength(8);
+    ).toHaveLength(9);
   });
   it("preserves prior launch claim while new packs are purchased", async () => {
     expect(

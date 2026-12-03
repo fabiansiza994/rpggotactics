@@ -195,6 +195,7 @@ export function compileTimeline(
         cursor = at + duration;
         effectAt = cursor;
       }
+    } else if(event.type==='RITUAL_CARD_REVEALED'){const at=Math.max(cursor,effectAt);add(at,'event',event,reduced?400:1100);cursor=at+(reduced?400:1100);effectAt=cursor;
     } else if (event.type === 'MECHANISM_CHANGED' && event.cue === 'SECTION_ROTATED') {
       // Share the event queue: a scheduled turn must not run ahead of enemy actions.
       cursor = Math.max(cursor, effectAt, recoveryUntil, spell?.end ?? 0);
