@@ -1,3 +1,4 @@
+import {MarketCardPreview} from '../../shop/MarketCardPreview';
 import {ownedStarterDeck} from '../../../game/collection/profile';
 import {deckRulesFor} from '../../../game/collection/deck-formats';
 import {BASE_COLLECTION,editorExpansionOptions} from '../deckbuilder/expansionFilter';
@@ -1120,7 +1121,8 @@ function DeckEditor({deckId,onBack,initialTab='DECK',mobile=false}:{deckId:strin
             </button>
           </div>
 
-      {detailOpen && inspectedCard && (
+      {detailOpen && inspectedCard && detailContext==='collection' && <MarketCardPreview cardId={inspectedCard.id} onExpansion={visitExpansion} onClose={()=>{setDetailOpen(false);setInspected(null);}}/>}
+      {detailOpen && inspectedCard && detailContext!=='collection' && (
         <DetailDialog
           onClose={() => {
             setDetailOpen(false);

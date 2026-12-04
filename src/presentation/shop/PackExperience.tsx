@@ -1,4 +1,5 @@
 import {useEffect,useState,type CSSProperties,type ReactNode} from 'react';
+import {lockDocumentScroll} from '../react/scroll/lockDocumentScroll';
 import {packExpansion} from './PackArt';
 import {expansionVisual} from './expansionVisuals';
 import '../../styles/pack-experience.css';
@@ -10,8 +11,7 @@ export function PackExperience({packId,children}:{packId?:string;children:ReactN
   useEffect(()=>{const update=()=>setPaused(document.hidden);document.addEventListener('visibilitychange',update);return()=>document.removeEventListener('visibilitychange',update);},[]);
   useEffect(()=>{
     if(!packId)return;
-    const previous=document.body.style.overflow;document.body.style.overflow='hidden';
-    return()=>{document.body.style.overflow=previous;};
+    return lockDocumentScroll();
   },[packId]);
   if(!packId)return <>{children}</>;
   const e=packExpansion(packId),v=expansionVisual(e?.id,e?.art);

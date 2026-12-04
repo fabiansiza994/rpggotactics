@@ -14,6 +14,7 @@ export function MarketCard({
     <FeatureCard
       def={card}
       interactive={interactive}
+      scrollableDescription={accessible}
       className="market-game-card"
       extras={{ playable: true }}
       ariaHidden={!accessible}

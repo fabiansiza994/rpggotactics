@@ -17,9 +17,10 @@ it("shows one real card and one close button without duplicated descriptions or 
   expect(html).not.toContain("Cómo conseguir");
   expect(html).not.toContain("Ir a la expansión");
 });
-it("reserves an accessible close area and sizes the whole card to both viewport dimensions", () => {
-  const css = readFileSync("src/styles/arcane-market.css", "utf8");
-  expect(css).toContain("(100dvh - 100px) * 63 / 88 + 32px");
+it("floats the original face and fits it within both safe viewport dimensions", () => {
+  const css = readFileSync("src/styles/market-card-surfaces.css", "utf8");
+  expect(css).toContain("100dvh - 88px");
   expect(css).toContain(".market-card-preview-close");
-  expect(css).toContain("padding:56px 16px 16px");
+  expect(css).toContain("background:transparent");
+  expect(css).toContain("touch-action:pan-y pinch-zoom");
 });

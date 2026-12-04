@@ -2,7 +2,8 @@ import {UnknownReceiptCard,useReceiptCardDiagnostics} from "./UnknownReceiptCard
 import { useEffect, useRef } from "react";
 import {CARD_PRESENTATION_CONTENT as DEFAULT_CONTENT} from '../catalog/cardPresentation';
 import {CardAcquisition,openMarketExpansion} from './CardAcquisition';
-import { MarketCard } from "./MarketCard";
+import { ScaledMarketCard } from "./ScaledMarketCard";
+import {lockDocumentScroll,containDialogScroll} from "../react/scroll/lockDocumentScroll";
 /** One focused card, no duplicated labels or secondary navigation. */
 export function MarketCardPreview({
   cardId,
@@ -20,11 +21,15 @@ export function MarketCardPreview({
     const node = dialog.current;
     if (!node || !cardId) return;
     const previous = document.activeElement as HTMLElement | null;
+    const unlock=lockDocumentScroll();
+    const uncontain=containDialogScroll(node);
     node.showModal();
-    closeButton.current?.focus();
+    closeButton.current?.focus({preventScroll:true});
     return () => {
       if (node.open) node.close();
-      if (previous?.isConnected) previous.focus();
+      uncontain();
+      if (previous?.isConnected) previous.focus({preventScroll:true});
+      unlock();
     };
   }, [cardId]);
   const card = cardId ? DEFAULT_CONTENT.cards[cardId] : null;
@@ -33,6 +38,7 @@ export function MarketCardPreview({
       ref={dialog}
       className="market-card-preview-dialog"
       aria-label={card ? `Carta: ${card.name}` : "Carta"}
+      onClick={e=>{if(e.target===e.currentTarget)onClose();}}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -48,7 +54,7 @@ export function MarketCardPreview({
         ×
       </button>
       {cardId && !card && <UnknownReceiptCard cardId={cardId}/>}
-      {card && <><MarketCard card={card} accessible /><CardAcquisition context="market" cardId={card.id} onExpansion={id=>{onClose();(onExpansion??openMarketExpansion)(id);}}/></>}
+      {card && <><ScaledMarketCard card={card} inspect /><CardAcquisition context="market" cardId={card.id} onExpansion={id=>{onClose();(onExpansion??openMarketExpansion)(id);}}/></>}
     </dialog>
   );
 }

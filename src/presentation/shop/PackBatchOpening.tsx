@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { PurchasePlan } from "../../game/store/store";
 import { rarityOf } from "../../game";
 import { resolvePresentationCard } from "../catalog/cardPresentation";
+import {ScaledMarketCard} from "./ScaledMarketCard";
+import {UnknownReceiptCard} from "./UnknownReceiptCard";
 import {useReceiptCardDiagnostics} from "./UnknownReceiptCard";
 import {packExpansion} from "./PackArt";
 import { PackOpening } from "./PackOpening";
@@ -62,14 +64,6 @@ export function PackBatchOpening({
     },
     {} as Record<string, number>,
   );
-  const grouped = new Map<string, { count: number; isNew: boolean }>();
-  for (const c of cards) {
-    const old = grouped.get(c.cardId);
-    grouped.set(c.cardId, {
-      count: (old?.count ?? 0) + 1,
-      isNew: !!old?.isNew || c.total === 1,
-    });
-  }
   const next = () =>
     setState((s) =>
       s.index + 1 < openings.length
@@ -108,14 +102,13 @@ export function PackBatchOpening({
           ))}
         </div>
         <div className="pack-summary-grid">
-          {[...grouped].map(([id, c]) => (
-            <button key={id} onClick={() => onInspect(id)}>
-              <strong>{resolvePresentationCard(id)?.name ?? id}</strong>
-              <span>
-                ×{c.count} · {c.isNew ? "Nueva" : "+ copias"}
-              </span>
-            </button>
-          ))}
+          {openings.flatMap((opening,packIndex)=>opening.cards.map((slot,slotIndex)=>{
+            const card=resolvePresentationCard(slot.cardId);
+            return <button className="pack-summary-copy" key={`${receiptId}:${packIndex}:${slotIndex}`} aria-label={`Consultar ${card?.name??slot.cardId}; sobre ${packIndex+1}, carta ${slotIndex+1}`} onClick={()=>onInspect(slot.cardId)}>
+              {card?<ScaledMarketCard card={card}/>:<UnknownReceiptCard cardId={slot.cardId}/>}
+              <small>{slot.total===1?'Nueva':'+1 copia'}</small>
+            </button>;
+          }))}
         </div>
         <button className="shop-primary" onClick={onDone}>
           Volver a la expansión

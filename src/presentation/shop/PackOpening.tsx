@@ -3,7 +3,7 @@ import type { PurchasePlan } from "../../game/store/store";
 import { rarityOf } from "../../game";
 import { resolvePresentationCard } from "../catalog/cardPresentation";
 import {UnknownReceiptCard,useReceiptCardDiagnostics} from "./UnknownReceiptCard";
-import { MarketCard } from "./MarketCard";
+import { ScaledMarketCard } from "./ScaledMarketCard";
 import { PackArt, packExpansion } from "./PackArt";
 import {
   advancePack,
@@ -201,7 +201,7 @@ export function PackOpening({
                   </span>
                   {revealed && (
                     <span className="market-reveal-face">
-                      {card ? <MarketCard card={card} interactive /> : <UnknownReceiptCard cardId={slot.cardId}/>}
+                      {card ? <ScaledMarketCard card={card} /> : <UnknownReceiptCard cardId={slot.cardId}/>}
                       <small
                         className="pack-acquired"
                         data-new={slot.total === 1}
