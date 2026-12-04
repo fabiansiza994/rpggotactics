@@ -13,6 +13,7 @@ export const DEFAULT_CONTENT: GameContent = {
   ritualSupportRules:1,ancestralRules:2,deferredHandLimitRules:1,ancestralCoexistenceRules:1,
   arcanePowerRules: 1,
   thunderIncarnationRules: 2,
+  thunderBalanceRules: 1,
   resonanceRules: 1,
   defaultHeroId: 'mage',
   releasedExpansions: ['ancestral_secrets',UNLEASHED_HUNT_EXPANSION, DARK_LIGHT_EXPANSIONS.dark, DARK_LIGHT_EXPANSIONS.light],

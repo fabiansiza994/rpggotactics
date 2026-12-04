@@ -59,7 +59,7 @@ describe("Incarnation2 authoritative rules", () => {
     expect(c.effects).toContainEqual({
       type: "APPLY_STATUS",
       status: "THUNDER_INCARNATION",
-      duration: 3,
+      duration: 7,
       to: "CASTER",
     });
     expect(DEFAULT_CONTENT.statuses.THUNDER_INCARNATION).toMatchObject({

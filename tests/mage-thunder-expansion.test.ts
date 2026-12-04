@@ -46,8 +46,8 @@ describe('Ten thunder additions, shared authoritative domain',()=>{
  it.each(['storm_orb','static_field'])('%s has exactly two owner activations and replaces itself',id=>{
   const e=battle();cast(e,id,p(3,2));cast(e,id,p(3,2));const ctx=ctxFor(e);expect(e.state.glyphs).toHaveLength(1);
   resolveGlyphs(ctx,'ENEMY');expect(e.state.glyphs?.[0]?.activationsLeft).toBe(2);
-  resolveGlyphs(ctx,'PLAYER');expect(unit(e,'a').hp).toBe(29);resolveGlyphs(ctx,'PLAYER');expect(unit(e,'a').hp).toBe(28);expect(e.state.glyphs).toBeUndefined();
-  resolveGlyphs(ctx,'PLAYER');expect(unit(e,'a').hp).toBe(28);
+  const damage=id==='storm_orb'?2:1;resolveGlyphs(ctx,'PLAYER');expect(unit(e,'a').hp).toBe(30-damage);resolveGlyphs(ctx,'PLAYER');expect(unit(e,'a').hp).toBe(30-damage*2);expect(e.state.glyphs).toBeUndefined();
+  resolveGlyphs(ctx,'PLAYER');expect(unit(e,'a').hp).toBe(30-damage*2);
  });
  it('glyphs expire even with no targets and fizzle when owner dies',()=>{
   const e=battle();cast(e,'storm_orb',p(0,0));resolveGlyphs(ctxFor(e),'PLAYER');resolveGlyphs(ctxFor(e),'PLAYER');expect(e.state.glyphs).toBeUndefined();
@@ -131,7 +131,7 @@ describe('Real campaign encounter / replay, with an explicitly equipped test dec
 });
 
 it('the limited Orb reaches distant diagonals that Static Field does not cover',()=>{
- const orb=battle();unit(orb,'b').pos=p(5,4);cast(orb,'storm_orb',p(3,2));resolveGlyphs(ctxFor(orb),'PLAYER');expect(unit(orb,'b').hp).toBe(29);
+ const orb=battle();unit(orb,'b').pos=p(5,4);cast(orb,'storm_orb',p(3,2));resolveGlyphs(ctxFor(orb),'PLAYER');expect(unit(orb,'b').hp).toBe(28);
  const field=battle();unit(field,'b').pos=p(5,4);cast(field,'static_field',p(3,2));resolveGlyphs(ctxFor(field),'PLAYER');expect(unit(field,'b').hp).toBe(30);
 });
 

@@ -1,3 +1,4 @@
+import {incarnationContent} from '../domain/combat/incarnation-state';
 import {ancestralAvailable} from '../domain/rituals/ancestral';
 import {supportAvailable} from '../domain/cards/ritual-support';
 import {publicDeckActivity} from '../domain/cards/deck-activity';
@@ -117,6 +118,7 @@ export const enemySeatsOf = (_meta: TeamMeta, seat: number) => [0, 1, 2, 3].filt
  * the rule error code when refused; the input state is never mutated (draft copy).
  */
 export function applyTeam(state: GameState, seat: number, command: Command, content: GameContent = DEFAULT_CONTENT, now = Date.now()): { state: GameState; events: GameEvent[] } {
+  content=incarnationContent(state,content);
   const draft = structuredClone(state), events: GameEvent[] = [];
   const ctx: RuleContext = { state: draft, content, emit: (e) => events.push(e) };
   const result = teamCommand(ctx, seat, command, now);
@@ -314,6 +316,7 @@ function resolveChain(ctx: RuleContext): void {
 export function expireTeamChain(state: GameState, content: GameContent = DEFAULT_CONTENT, now = Date.now()): { state: GameState; events: GameEvent[] } | null {
   const chain = state.duel?.team?.chain;
   if (!chain || chain.deadline > now || state.outcome) return null;
+  content=incarnationContent(state,content);
   const draft = structuredClone(state), events: GameEvent[] = [];
   const ctx: RuleContext = { state: draft, content, emit: (e) => events.push(e) };
   resolveChain(ctx);
@@ -332,6 +335,7 @@ export function teamSeatLeaves(state: GameState, seat: number | readonly number[
   // the result is settled once: processing order can never pick the winner.
   const seats = (Array.isArray(seat) ? seat : [seat]).filter((s) => meta && aliveSeat(meta, s));
   if (!meta || state.outcome || !seats.length) return null;
+  content=incarnationContent(state,content);
   const draft = structuredClone(state), events: GameEvent[] = [];
   const ctx: RuleContext = { state: draft, content, emit: (e) => events.push(e) };
   const m = draft.duel!.team!;

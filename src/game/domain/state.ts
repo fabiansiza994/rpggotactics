@@ -73,6 +73,7 @@ export interface GameState {
   ancestralRules?:2;
   deferredHandLimitRules?:1;
   ancestralCoexistenceRules?:1;
+  thunderBalanceRules?:1;
   ritualInvocations?:import('./rituals/ancestral-types').RitualInvocation[];
   ancestralLegal?:Record<string,boolean>;
   ancestralEndTurn?:true;
