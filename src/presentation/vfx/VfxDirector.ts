@@ -1,3 +1,4 @@
+import {samePos} from '../../game/domain/core/position';
 import {ANCESTRAL_V2_ROWS} from './AncestralV2Effects';
 import {ANCESTRAL_VFX_ROWS} from './ancestralRecipe';
 import { PREMIUM2_RECIPES, pixelBatch, type PixelRecipe } from './premium2Recipes';
@@ -418,7 +419,8 @@ export class VfxDirector {
       if(fx.darkLight.theme(e.cardId,e.impact,cue.duration,false,this.position(e.casterId)??e.impact))return;
       const catalog=this.catalogActions.get(e);
       if(fx.catalog?.handles?.(catalog)) {
-        fx.catalog.charge(catalog,from,cue.duration,caster?.castOrigin()??undefined,e.impact,e.affectedTiles);
+        const crownTarget=e.cardId==='storm_crown'?this.visual?.units.find(u=>samePos(u.pos,e.impact)):undefined;
+        fx.catalog.charge(catalog,from,cue.duration,caster?.castOrigin()??undefined,e.impact,e.affectedTiles,crownTarget?()=>this.host.unit(crownTarget.id)?.headPoint()??null:undefined);
         if(catalog.style==='volley')fx.catalog.volley(catalog,e.affectedTiles,cue.duration);
         return;
       }
@@ -557,7 +559,7 @@ export class VfxDirector {
       if(fx.catalog?.handles?.(catalog)) {
         if(cue.key==='magma_fissure')fx.magmaFissure(e.affectedTiles,'impact');
         fx.catalog.impact(catalog,this.position(e.casterId)??e.impact,e.impact,e.affectedTiles);
-        if (catalog.bank === 'thunder-premium') this.host.impulse(['tempest_judgment','thunder_hammer'].includes(cue.key) ? 'MEDIUM' : 'LIGHT', reduced);
+        if (catalog.bank === 'thunder-premium') this.host.impulse(['tempest_judgment','thunder_hammer','storm_crown'].includes(cue.key) ? 'MEDIUM' : 'LIGHT', reduced);
         return;
       }
       if (isArrowVisual(cue.key) && caster?.defId === ARCHER_VISUAL_ID) {

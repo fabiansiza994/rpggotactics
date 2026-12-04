@@ -1,12 +1,14 @@
+import {STORM_CROWN_TIMING} from './stormCrownRecipe';
 /** Presentation geometry only. No combat RNG, targets or state are queried here. */
 export type ThunderPoint = { x: number; y: number };
-export type ThunderVariant = 'thunder_discharge' | 'tempest_judgment';
+export type ThunderVariant = 'thunder_discharge' | 'tempest_judgment' | 'storm_crown';
 export const THUNDER_TIMING = {
+  storm_crown:STORM_CROWN_TIMING,
   thunder_discharge: { cast: 240, travel: 180, aftermath: 360, read: 180 },
   tempest_judgment: { cast: 520, travel: 120, aftermath: 560, read: 160 },
 } as const;
 export const isThunderPremium = (key: string | undefined): key is ThunderVariant =>
-  key === 'thunder_discharge' || key === 'tempest_judgment';
+  key === 'thunder_discharge' || key === 'tempest_judgment' || key === 'storm_crown';
 
 /** Screen-space lengths, so perspective/zoom never change the destination or produce a fixed-size shot. */
 export function thunderConnection(from: ThunderPoint, to: ThunderPoint, tileWidth: number, reduced = false, mobile = false) {

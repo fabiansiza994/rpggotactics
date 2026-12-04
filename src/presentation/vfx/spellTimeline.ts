@@ -116,7 +116,7 @@ export function compileTimeline(
       add(cursor, 'cast', event, cast);
       // LINE cards emit PROJECTILE_LAUNCHED themselves; UNIT shots need the cue here.
       const lineShot = event.direction !== null && event.affectedTiles.length > 1;
-      if (((['magic_missile', 'fireball', 'thunder_discharge', 'chain_lightning', 'tempest_judgment'].includes(key)) && !ownEvents.some(e => e.type === 'PROJECTILE_LAUNCHED')) || (isArrowVisual(key) && !lineShot)) add(cursor + cast, 'projectile', event, travel);
+      if (((['magic_missile', 'fireball', 'thunder_discharge', 'chain_lightning', 'tempest_judgment', 'storm_crown'].includes(key)) && !ownEvents.some(e => e.type === 'PROJECTILE_LAUNCHED')) || (isArrowVisual(key) && !lineShot)) add(cursor + cast, 'projectile', event, travel);
       if (isThunderAddition(key) && !ownEvents.some(e=>e.type==='PROJECTILE_LAUNCHED')) add(cursor+cast,'projectile',event,travel);
       if (key==='frost_comet') add(cursor+cast,'projectile',event,travel);
       if (key==='paralyzing_pulse') add(cursor+cast,'projectile',event,travel);

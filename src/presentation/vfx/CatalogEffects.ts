@@ -1,3 +1,5 @@
+import {StormCrownEffects} from './StormCrownEffects';
+import {crownDischargeEnvelope,STORM_CROWN_DISCHARGE_MS,type CrownPoint} from './stormCrownRecipe';
 import {hammerEntry,hammerFlight,HAMMER_TIMING} from './thunderHammerRecipe';
 import {ThunderHammerEffects} from './ThunderHammerEffects';
 import { isThunderAddition, thunderAdditionStyle } from './thunderExpansionRecipe';
@@ -286,7 +288,22 @@ class RecipeBank extends PaintedEffectPool {
         });
     }
   }
-  /** Two authored thunder compositions, sharing this atlas pool and the existing presentation clock. */
+  /** A sustained electrocution, sharing the existing thunder atlas, pools and scene clock. */
+  crownStrike(at:Pos,head:()=>CrownPoint){
+    const life=STORM_CROWN_DISCHARGE_MS,ground=this.geometry.center(at),w=this.geometry.footprint(at).w;
+    for(const side of this.reduced?[0]:[0,-1,1])this.sprite([4],ground,w*.78,life,(t,s)=>{
+      const h=head(),c=this.geometry.center(at),elapsed=t*life;
+      s.texture=this.frames[this.reduced?5:4+(Math.floor(elapsed/70)+Math.abs(side))%4]!;
+      s.anchor.set(.5,1);s.position.set(h.x+side*w*.16,c.y);
+      s.height=Math.max(w*.6,c.y-h.y+w*.5)*(side?.87:1);
+      s.width=w*(side?.32:this.reduced?.4:.68+.06*Math.sin(elapsed*.028));
+      s.rotation=side*(this.reduced?0:.10+.035*Math.sin(elapsed*.022));
+      s.alpha=crownDischargeEnvelope(t,this.reduced)*(side?.62:1);
+      s.tint=side?0x9b96ff:0xc6f3ff;s.zIndex=this.geometry.depth(c)+17;
+    });
+    this.sprite([9,10,11],ground,w*1.1,this.reduced?160:650,(t,s)=>{const h=head();s.position.set(h.x,h.y+w*.4);s.width=s.height=w*(.6+t*.55);s.alpha=(this.reduced?.25:.85)*(1-t);s.zIndex=this.geometry.depth(this.geometry.center(at))+18;});
+    this.sprite([13],ground,w,life,(t,s)=>{const f=this.geometry.footprint(at);s.position.copyFrom(this.geometry.center(at));s.width=f.w*(.85+.08*Math.sin(t*14));s.height=f.h*(.85+.08*Math.sin(t*14));s.alpha=crownDischargeEnvelope(t,this.reduced)*(this.reduced?.3:.6);},true);
+  }
   private thunderCharge(recipe: CatalogRecipe, from: Pos, at: Pos, tiles: readonly Pos[], duration: number, origin?: {x:number;y:number}) {
     const c = this.geometry.center(at), scale = this.geometry.footprint(at).w / 96;
     const tempest = recipe.variant === 'tempest_judgment';
@@ -526,11 +543,13 @@ class RecipeBank extends PaintedEffectPool {
 }
 
 export class CatalogEffects {
+  private readonly crown:StormCrownEffects;
   private readonly banks: Record<AtlasBank, RecipeBank>;
   private readonly paralyzing: ParalyzingPulseEffects;
   private readonly hammer: ThunderHammerEffects;
   reduced = false;
   constructor(actors: Container, ground: Container, geometry: FxGeometry) {
+    this.crown = new StormCrownEffects(actors,ground,geometry);
     this.paralyzing = new ParalyzingPulseEffects(actors, ground, geometry);
     this.hammer = new ThunderHammerEffects(actors,ground,geometry);
     this.banks = Object.fromEntries(
@@ -552,16 +571,18 @@ export class CatalogEffects {
   }
   get snapshot() {
     const banks=Object.fromEntries(Object.entries(this.banks).map(([id,bank])=>[id,bank.snapshot])) as Record<AtlasBank,RecipeBank['snapshot']>;
-    return {...banks,'paralyzing-pulse':this.paralyzing.snapshot,'thunder-hammer':this.hammer.snapshot};
+    return {...banks,'storm-crown':this.crown.snapshot,'paralyzing-pulse':this.paralyzing.snapshot,'thunder-hammer':this.hammer.snapshot};
   }
   beginBatch(): void {
+    this.crown.beginBatch();
     this.paralyzing.beginBatch();
     this.hammer.beginBatch();
     for (const bank of Object.values(this.banks)) bank.beginBatch();
   }
   async prepare(recipes: readonly CatalogRecipe[]): Promise<void> {
     await Promise.all(
-      [recipes.some(r=>r.variant==='thunder_hammer')?this.hammer.prepare():Promise.resolve(),
+      [recipes.some(r=>r.variant==='storm_crown')?this.crown.prepare():Promise.resolve(),
+       recipes.some(r=>r.variant==='thunder_hammer')?this.hammer.prepare():Promise.resolve(),
        recipes.some(r=>r.variant==='paralyzing_pulse') ? this.paralyzing.prepare() : Promise.resolve(),
       ...[...new Set(recipes.filter(r=>r.variant!=='paralyzing_pulse').map((r) => r.bank))].map((id) => this.banks[id].prepare())],
     );
@@ -572,6 +593,7 @@ export class CatalogEffects {
     return this.requested && bank.ready ? bank : null;
   }
   handles(recipe: CatalogRecipe | undefined): recipe is CatalogRecipe {
+    if(recipe?.variant==='storm_crown')return this.requested&&this.crown.ready&&!!this.bank(recipe);
     if(recipe?.variant==='paralyzing_pulse'){this.paralyzing.reduced=this.reduced;return this.requested&&this.paralyzing.ready;}
     if(recipe?.variant==='thunder_hammer')return this.requested&&this.hammer.ready&&!!this.bank(recipe);
     return !!recipe && !!this.bank(recipe);
@@ -583,7 +605,9 @@ export class CatalogEffects {
     origin?: { x: number; y: number },
     target: Pos = from,
     affected: readonly Pos[] = [target],
+    targetHead?:()=>CrownPoint|null,
   ): void {
+    if(recipe.variant==='storm_crown'){this.crown.reduced=this.reduced;this.crown.charge(target,duration,targetHead);return;}
     if(recipe.variant==='paralyzing_pulse'){if(this.handles(recipe))this.paralyzing.charge(from,affected,duration);return;}
     this.bank(recipe)?.charge(recipe, from, duration, origin, target, affected);
   }
@@ -597,11 +621,13 @@ export class CatalogEffects {
     duration: number,
     origin?: { x: number; y: number },
   ): void {
+    if(recipe.variant==='storm_crown')return;
     if(recipe.variant==='thunder_hammer'){this.hammer.reduced=this.reduced;this.hammer.descend(to,duration);this.bank(recipe)?.travel(recipe,from,to,duration,origin);return;}
     if(recipe.variant==='paralyzing_pulse'){if(this.handles(recipe))this.paralyzing.release(from,duration);return;}
     this.bank(recipe)?.travel(recipe, from, to, duration, origin);
   }
   impact(recipe: CatalogRecipe, from: Pos, at: Pos, affected: readonly Pos[]): void {
+    if(recipe.variant==='storm_crown'){this.crown.reduced=this.reduced;this.crown.contact(at);this.bank(recipe)?.crownStrike(at,()=>this.crown.anchor(at));return;}
     if(recipe.variant==='thunder_hammer'){this.hammer.reduced=this.reduced;this.hammer.contact(at);}
     if(recipe.variant==='paralyzing_pulse'){if(this.handles(recipe))this.paralyzing.impact(from,affected);return;}
     const bank = this.bank(recipe);
@@ -662,16 +688,19 @@ export class CatalogEffects {
     for (const bank of Object.values(this.banks)) bank.advanceRound(round);
   }
   tick(ms: number): void {
+    this.crown.tick(ms);
     this.paralyzing.tick(ms);
     this.hammer.tick(ms);
     for (const bank of Object.values(this.banks)) bank.tick(ms);
   }
   clear(): void {
+    this.crown.clear();
     this.paralyzing.clear();
     this.hammer.clear();
     for (const bank of Object.values(this.banks)) bank.clear();
   }
   destroy(): void {
+    this.crown.destroy();
     this.paralyzing.destroy();
     this.hammer.destroy();
     for (const bank of Object.values(this.banks)) bank.destroy();

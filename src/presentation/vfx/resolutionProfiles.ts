@@ -57,7 +57,7 @@ export function resolutionTiming(key: string, reduced: boolean, summon = false) 
   const profile = resolutionProfile(key, summon);
   const cast = reduced ? 80 : profile.cast;
   const travel = reduced ? Math.min(60, profile.travel) : profile.travel;
-  const aftermath = reduced ? 160 : profile.aftermath;
+  const aftermath = reduced && key!=='storm_crown' ? 160 : profile.aftermath;
   const read = reduced ? 160 : profile.read;
   return { ...profile, cast, travel, aftermath, read, total: cast + travel + aftermath + read };
 }
