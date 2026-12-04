@@ -56,3 +56,15 @@ it('keeps both seats below their rival on side-entry and top/bottom maps, indepe
     }
   }
 });
+
+it('hold progress shares the preview deadline and clears on release, drag, cancel and destruction', () => {
+  vi.useFakeTimers();
+  const inspect=vi.fn(), progress=vi.fn(), hold=cardHold(inspect,400,progress);
+  hold.start(120,240);expect(progress).toHaveBeenLastCalledWith({x:120,y:240});
+  vi.advanceTimersByTime(399);expect(inspect).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);expect(progress).toHaveBeenLastCalledWith(null);expect(inspect).toHaveBeenCalledTimes(1);
+  for(const finish of [()=>hold.end(),()=>hold.move(150,240),()=>hold.cancel(),()=>hold.destroy()]){
+    hold.start(120,240);finish();expect(progress).toHaveBeenLastCalledWith(null);vi.advanceTimersByTime(500);
+  }
+  expect(inspect).toHaveBeenCalledTimes(1);
+});

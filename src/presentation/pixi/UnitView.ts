@@ -1,5 +1,7 @@
+import {IncarnationArmourSparks} from './IncarnationArmourSparks';
 import {AncestralUnitView} from './AncestralUnitView';
 import {phantomScreenFacing} from './legendaryAnimations';
+import {THUNDER_GOD_ID,THUNDER_GOD_LAYOUT,thunderGodActive,keepThunderGodCorpse} from './thunderGodAppearance';
 import {IncarnationTrail} from './IncarnationTrail';
 import {ArcanePowerAura} from './ArcanePowerAura';
 import { MISSING_UNIT_ART } from '../assets/missingUnitArt';
@@ -105,7 +107,7 @@ export class UnitView {
     const color = mood === 'REBEL' ? 0xe24e87 : mood === 'LOYAL' ? 0xb67bec : 0x877a9b;
     this.aura.clear().ellipse(0, 0, 31, 11).stroke({ color, width: 8, alpha: .06 }).ellipse(0, 0, 26, 8).stroke({ color, width: 1.6, alpha: .55 });
   }
-  shieldImpact(side=1):void {this.shieldBarrier.impact(side);}
+  shieldImpact(side=1):void {this.shieldBarrier.impact(side);if(this.thunderAppearance)this.playAnimation('block',180);}
   shieldGain():void {this.shieldBarrier.gained();}
   shieldBreak():void {this.shieldBarrier.shatter();}
   shieldExpire():void {this.shieldBarrier.expire();}
@@ -113,6 +115,7 @@ export class UnitView {
   private coldWorld=false;
   setFrozenWorld(active:boolean):void {this.coldWorld=active;}
   private incarnationTrail?:IncarnationTrail;
+  private incarnationArmour?:IncarnationArmourSparks;
   private readonly glacierClaw=new GlacierClawView();
   beginGlacierClaw():void {this.glacierClaw.enter();}
   releaseGlacierClaw(fire:boolean):void {this.glacierClaw.release(fire);}
@@ -146,7 +149,30 @@ export class UnitView {
   private familiarDuration = 1;
   private castRemaining = 0;
   private castDuration = 1;
-  private readonly animator: CharacterAnimator | null;
+  private animator: CharacterAnimator | null;
+  private readonly normalAnimator:CharacterAnimator|null;
+  private thunderAnimator:CharacterAnimator|null=null;
+  private thunderAppearance=false;
+  private thunderAppearanceReady=false;
+  get thunderGodActive(){return this.thunderAppearance;}
+  private syncThunderAppearance(unit:Unit):void{
+    if(this.defId!=='mage'||!(this.body instanceof PaintedFigure))return;
+    const initialized=this.thunderAppearanceReady;this.thunderAppearanceReady=true;
+    if(keepThunderGodCorpse(unit,this.thunderAppearance))return;
+    const active=thunderGodActive(unit);
+    if(active===this.thunderAppearance)return;
+    // All views are preloaded with Mage. Never select a geometric or incomplete skin.
+    if(active&&!paintedAnimationClips(THUNDER_GOD_ID))return;
+    this.thunderAppearance=active;
+    this.body.setAnimationVariant(active?THUNDER_GOD_ID:'mage',initialized);
+    if(active){
+      if(!this.thunderAnimator)this.thunderAnimator=new CharacterAnimator({...THUNDER_GOD_LAYOUT.clips},(m,f)=>{if(this.body instanceof PaintedFigure)this.body.setAnimationFrame(m,f);},f=>this.applyFacing(f));
+      this.animator=this.thunderAnimator;
+    }else this.animator=this.normalAnimator;
+    this.animator?.reset();this.body.setDirectionalFacing(this.wizardDirection);
+    if(active&&initialized)this.animator?.play('arrival',380);
+    this.aura.visible=!active&&(this.wizardDirection==='S');
+  }
   readonly chrome = new Container();
   private signature = '';
   private readonly healthAnimation = new HealthBarAnimation();
@@ -217,6 +243,7 @@ export class UnitView {
             (facing) => this.applyFacing(facing),
           )
         : null;
+    this.normalAnimator=this.animator;
     if (!hasDirectionalArt(defId)) this.applyFacing(this.animator?.direction ?? 'RIGHT');
     // Feet (body-local (0, FOOT_Y)) land exactly on the root origin = ground anchor.
     this.body.y = -FOOT_Y * this.body.scale.y;
@@ -419,6 +446,7 @@ export class UnitView {
   playAnimation(motion: CharacterMotion, cueMs = 90): boolean {
     if(['melt','fire_death'].includes(motion)&&!this.animator)return false;
     if(['death','melt','fire_death'].includes(motion)){this.pulseRemaining=0;this.drawWorldLight();for(const marker of this.chrome.children)if(marker.label==='prey-mark'||marker.label==='hunter-prey-mark')marker.visible=false;}
+    if(this.thunderAppearance)return this.animator?.play(motion,cueMs)??false;
     const requestedGait = motion === 'walk' || motion === 'run';
     const authoredVertical = !!verticalAsset(this.defId) && isVerticalView(cardinalView(this.wizardDirection));
     const hasGaitProfile = shapeshifterPresentationEnabled && requestedGait;
@@ -535,7 +563,7 @@ export class UnitView {
     if (next !== this.wizardDirection || !!verticalAsset(this.defId)) {
       this.wizardDirection = next;
       if (this.body instanceof PaintedFigure) this.body.setDirectionalFacing(next);
-      this.aura.visible = this.defId !== 'mage' || next === 'S'; // staff tip is authored only for the original view
+      this.aura.visible = !this.thunderAppearance&&(this.defId !== 'mage' || next === 'S'); // staff tip is authored only for the original view
     }
     if (this.body instanceof PaintedFigure && target) {
       const angle = Math.atan2(target.y - origin.y, target.x - origin.x);
@@ -546,7 +574,7 @@ export class UnitView {
   }
 
   faceMovement(from: Pos, to: Pos): void {
-    if (hasDirectionalAtlas(this.defId) || (shapeshifterPresentationEnabled && hasDirectionalArt(this.defId))) this.faceTarget(from, to, true);
+    if (this.thunderAppearance || hasDirectionalAtlas(this.defId) || (shapeshifterPresentationEnabled && hasDirectionalArt(this.defId))) this.faceTarget(from, to, true);
     else {
       const a = this.projectFacing?.(from) ?? from, b = this.projectFacing?.(to) ?? to;
       this.faceHorizontal(b.x - a.x);
@@ -592,6 +620,7 @@ export class UnitView {
     this.conditionFx.advance(this.clock, reduced);
     this.legendaryFx.advance(ms,this.clock,reduced);
     this.powerAura.advance(ms,reduced,moving);
+    this.incarnationArmour?.advance(ms,reduced);
     this.incarnationTrail?.tick(ms,reduced,moving,this.root.x,this.root.y,this.root.scale.x,this.root.scale.y);
     this.glacierClaw.advance(ms,reduced);
     this.shieldBarrier.advance(ms,reduced);
@@ -633,10 +662,10 @@ export class UnitView {
         : Math.sin((this.castRemaining / this.castDuration) * Math.PI);
     this.figure.scale.y = 1 - cast * 0.025;
     this.figure.rotation = cast * -0.025;
-    if ((CHARACTER_ANIMATIONS[this.defId]?.locomotionOnly || verticalAsset(this.defId)) && moving) {
+    if (!this.thunderAppearance && (CHARACTER_ANIMATIONS[this.defId]?.locomotionOnly || verticalAsset(this.defId)) && moving) {
       this.figure.position.set(0,0); this.figure.scale.set(this.sizeScale); this.figure.rotation=0; this.figure.alpha=1;
     }
-    if ((!this.animator || ((CHARACTER_ANIMATIONS[this.defId]?.locomotionOnly || (verticalAsset(this.defId) && isVerticalView(cardinalView(this.wizardDirection)))) && !moving && !['walk','run'].includes(this.animator.state))) && this.body instanceof PaintedFigure) {
+    if (!this.thunderAppearance && (!this.animator || ((CHARACTER_ANIMATIONS[this.defId]?.locomotionOnly || (verticalAsset(this.defId) && isVerticalView(cardinalView(this.wizardDirection)))) && !moving && !['walk','run'].includes(this.animator.state))) && this.body instanceof PaintedFigure) {
       const wasActive = this.familiarRemaining > 0;
       this.familiarRemaining = Math.max(0, this.familiarRemaining - ms);
       if (wasActive && !this.familiarRemaining && this.familiarMotion !== 'death') {
@@ -696,10 +725,13 @@ export class UnitView {
     this.veilPhase=phaseName;
     this.coldBreath.sync(this.coldWorld&&breathesInCold(this.defId)&&unit.hp>0,unit.statuses.some(s=>s.id==='PERMAFROST'));
     this.conditionFx.update(unit, phaseName);
-    const incarnation=unit.hp>0&&unit.defId==='mage'&&unit.statuses.some(s=>s.id==='THUNDER_INCARNATION'&&s.turnsLeft>0);
+    this.syncThunderAppearance(unit);
+    const incarnation=thunderGodActive(unit);
     this.legendaryFx.update(unit,incarnation);
     if(incarnation&&!this.incarnationTrail){this.incarnationTrail=new IncarnationTrail();this.root.addChildAt(this.incarnationTrail,0);}
     this.incarnationTrail?.sync(incarnation);
+    if(incarnation&&!this.incarnationArmour){this.incarnationArmour=new IncarnationArmourSparks(this.height);this.figure.addChild(this.incarnationArmour);}
+    this.incarnationArmour?.sync(incarnation);
     const thunder=unit.statuses.some(s=>['STORM_AVATAR','OVERCHARGED','ELECTRIC_FRENZY','THUNDER_INCARNATION'].includes(s.id));
     this.powerAura.sync(unit.hp>0&&(power===5||incarnation),thunder?0x85dcff:0xc0a5ff,unit.defId==='mage',this.height,this.powerSeed,incarnation?2.2:1);
     this.shieldBarrier.sync(unit.shield,unit.shieldMaterial);
@@ -941,6 +973,7 @@ export class UnitView {
 
   destroy(): void {
     this.incarnationTrail?.destroy();
+    this.incarnationArmour?.destroy();
     this.powerAura.destroy();
     this.glacierClaw.destroy();
     this.shieldBarrier.destroy();

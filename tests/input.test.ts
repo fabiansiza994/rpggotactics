@@ -150,8 +150,8 @@ describe('touch: movement and direct unit taps', () => {
   });
 });
 
-describe('desktop: hover previews, click executes at once', () => {
-  it('hover updates the shared aim and a click executes immediately', () => {
+describe('desktop: hover previews, click chooses a target and Activar confirms', () => {
+  it('hover updates the preview and a click arms a stable confirmation target', () => {
     const [burst] = start(['arcane_burst']) as [string];
     store().selectCard(burst);
     const a = firstValid(burst, 0);
@@ -161,6 +161,9 @@ describe('desktop: hover previews, click executes at once', () => {
     store().setHoverTile(b);
     expect(store().aim).toEqual({ pos: b, source: 'hover' });
     store().clickTile(b);
+    expect(engine().state.player.hand.some((c) => c.uid === burst)).toBe(true);
+    expect(store().aim).toEqual({pos:b,source:'tap'});
+    store().confirmAim();
     expect(engine().state.player.hand.some((c) => c.uid === burst)).toBe(false);
     expect(store().selectedCardUid).toBeNull();
   });

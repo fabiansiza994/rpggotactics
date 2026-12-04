@@ -1,3 +1,4 @@
+import {THUNDER_GOD_ID,THUNDER_GOD_LAYOUT} from './thunderGodAppearance';
 import {OGRE_SIDE_ATLASES,ogreSideClip,LEGENDARY_ANIMATIONS} from './legendaryAnimations';
 import {snowSoldierVariant} from './snowSoldierAtlas';
 import { AssetQueue } from '../loading/AssetQueue';
@@ -115,6 +116,7 @@ async function loadCharacter(id: string): Promise<void> {
       catch { console.warn(`Character artwork unavailable: ${key}; using vector fallback.`); }
     }),
     ...(CHARACTER_ANIMATIONS[id] ? [loadCharacterAnimation(id,CHARACTER_ANIMATIONS[id]!)] : []),
+    ...(id==='mage'?[loadCharacterAnimation(THUNDER_GOD_ID,THUNDER_GOD_LAYOUT)]:[]),
     ...(id==='snow_soldier'?[4,3,2,1].map(age=>loadCharacterAnimation(snowSoldierVariant(age),CHARACTER_ANIMATIONS[snowSoldierVariant(age)]!)):[]),
     ...(shapeshifterPresentationEnabled && VERTICAL_ASSETS[id] && !verticalFrames.has(id) ? [(async()=>{
       const asset=VERTICAL_ASSETS[id]!,views=new Map<string,Texture[]>();

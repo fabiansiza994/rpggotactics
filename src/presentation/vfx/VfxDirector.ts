@@ -408,6 +408,7 @@ export class VfxDirector {
       if(cue.key==='magma_fissure')fx.magmaFissure(e.affectedTiles,'windup');
       if(cue.key==='forbidden_bond')fx.forbiddenBond(from,'gather',cue.duration);
       this.host.unit(e.casterId)?.pulseLight(lightColor(f), reduced ? 140 : 220);
+      if(caster?.thunderGodActive&&this.host.card(e.cardId)?.tags.includes('thunder'))caster.pulseLight(0xb8edff,reduced?100:300);
       const improved=PREMIUM2_RECIPES[e.cardId];
       if(ANCESTRAL_V2_ROWS[e.cardId]!==undefined){fx.ancestral2?.cast(e.cardId,from,'charge',cue.duration);return;}
       if(ANCESTRAL_VFX_ROWS[e.cardId]!==undefined){fx.ancestral?.play(e.cardId,from,'charge',cue.duration);return;}
@@ -942,6 +943,7 @@ export class VfxDirector {
         if(oldPosition){fx.preyCue(oldPosition);if(!reduced)this.host.unit(e.unitId)?.pulseLight(0xb83145,150);}
         break;
       case 'STATUS_APPLIED':
+        if(e.status==='THUNDER_INCARNATION'){this.host.unit(e.unitId)?.pulseLight(0xd0ecff,reduced?100:380);this.host.impulse('MEDIUM',reduced);break;}
         if(oldPosition && (e.status==='TURTLE_HOBBLE_1'||e.status==='TURTLE_HOBBLE_2')){this.host.unit(e.unitId)?.pulseLight(e.status==='TURTLE_HOBBLE_2'?0xc4995a:0x8cab8a,reduced?70:160);fx.glyph(oldPosition,'FORCE',reduced?80:e.status==='TURTLE_HOBBLE_2'?280:180,18);}
         if(e.status==='BLEEDING' && oldPosition){ this.host.unit(e.unitId)?.pulseLight(0xb51c35,reduced?70:160); }
         if(e.status==='ABSOLUTE_ZERO')for(const u of this.visual?.units??[])if(u.defId==='snow_soldier'&&u.summon?.ownerId===e.unitId)this.host.unit(u.id)?.beginSnowRefreeze(reduced);
@@ -973,6 +975,7 @@ export class VfxDirector {
         this.host.impulse('LIGHT', reduced);
         break;
       case 'STATUS_REMOVED':
+        if(e.status==='THUNDER_INCARNATION'){if(oldPosition)fx.catalog?.incarnationExit(oldPosition);this.host.unit(e.unitId)?.pulseLight(0xa1d7ff,reduced?80:250);break;}
         if(oldPosition && (e.status==='TURTLE_HOBBLE_1'||e.status==='TURTLE_HOBBLE_2') && e.reason!=='CONSUMED')fx.glyph(oldPosition,'BARRIER',reduced?80:200,16);
         if(e.status==='GLACIER_CLAW'){this.host.unit(e.unitId)?.releaseGlacierClaw(e.reason==='FIRE');if(e.reason==='FIRE'&&oldPosition)fx.burst(oldPosition,'FIRE');}
         if(oldPosition && ['FROZEN','FROST_MANTLE','GLACIAL_REFLECTION','ABSOLUTE_ZERO'].includes(e.status)){
@@ -1198,6 +1201,7 @@ export class VfxDirector {
       sx = root.scale.x,
       sy = root.scale.y;
     const teleport = e.type === 'UNIT_TELEPORTED';
+    if(teleport&&view.thunderGodActive)view.playAnimation('ability',Math.max(180,duration));
     const legendaryTeleport=teleport&&this.accepted?.legendary?.unitId===e.unitId;
     if ((!teleport || legendaryTeleport) && hasDirectionalAtlas(view.defId)) view.faceMovement(e.from, e.to);
     this.moving.add(e.unitId);

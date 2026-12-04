@@ -10,8 +10,10 @@ import type { CardDefinition } from '../../../game';
 import { CATEGORY_LABEL, rangeText } from '../format';
 import { CardPattern } from './CardPattern';
 import { SpellArt } from './SpellArt';
-import { useEffect, useRef, type CSSProperties } from 'react';
-import { cardHold, mobileCombat } from '../mobileCombat';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import './CardHoldProgress.css';
+import { CARD_HOLD_MS, cardHold, mobileCombat } from '../mobileCombat';
 import { CARD_IDENTITY } from '../../assets/visualIdentity';
 import { GameIcon } from './GameIcon';
 import type { IconName } from '../../assets/iconPaths';
@@ -81,6 +83,7 @@ export function CardView({
   const categoryLabel=def.id==='resonance_tower'?'Construcción arcana':CATEGORY_LABEL[def.category];
   const inspectRef = useRef(onLongInspect);
   useEffect(() => { inspectRef.current = onLongInspect; }, [onLongInspect]);
+  const [holdPoint, setHoldPoint] = useState<{x:number;y:number} | null>(null);
   const holdRef = useRef<ReturnType<typeof cardHold> | null>(null);
   useEffect(() => {
     let releaseGuard: (() => void) | undefined;
@@ -96,7 +99,7 @@ export function CardView({
       timer = setTimeout(cleanup, 10000);
       releaseGuard = cleanup;
       inspectRef.current?.();
-    });
+    }, CARD_HOLD_MS, setHoldPoint);
     holdRef.current = hold;
     return () => { hold.destroy(); releaseGuard?.(); };
   }, []);
@@ -195,6 +198,9 @@ export function CardView({
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       )}
+      {holdPoint && createPortal(<div className="card-hold-progress" aria-hidden="true" style={{left:holdPoint.x,top:holdPoint.y,'--hold-duration':`${CARD_HOLD_MS}ms`} as CSSProperties}>
+        <svg viewBox="0 0 80 80" fill="none"><circle className="card-hold-track" cx="40" cy="40" r="32"/><circle className="card-hold-fill" cx="40" cy="40" r="32" pathLength="1"/></svg>
+      </div>, document.body)}
       <span className="card-selection-aura" aria-hidden="true" />
       <span className="card-cost" data-discounted={effectiveCost < def.cost || undefined} title={def.id==='resonance_tower'?'Consume toda la energía y movimiento restantes':effectiveCost < def.cost ? `Coste original ${def.cost} · descuento activo` : undefined}>{def.id==='resonance_tower'?'*':effectiveCost}</span>
       <span className="card-class-icon" aria-hidden="true">

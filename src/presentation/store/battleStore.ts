@@ -1031,7 +1031,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
         set({ pairSelection: plan.pair, aim: null, notice: 'Elige otra invocación o intercambia con tu campeón.' });
         return;
       }
-      if (run(plan.command)) set({ selectedCardUid: null, pairSelection: null });
+      if (run(plan.command)) set({ selectedCardUid: null, pairSelection: null, aim: null });
       return;
     }
     const legal = engine.getLegalMoves().some((n) => samePos(n.pos, pos));
@@ -1638,11 +1638,15 @@ export const useBattleStore = create<BattleStore>((set, get) => {
       // Playable by the rules but with no legal target right now: still selectable (the preview /
       // mobile zoom reads the card), and the notice says why no tile lights up.
       const selecting = selectedCardUid !== cardUid;
+      const directSelf = engine.selectionTargeting(cardUid)?.type === 'SELF' &&
+        (!searchCard?.deckSearch || searchCard.id==='winter_call') && !searchCard?.discardSearch && !searchCard?.discardHandCost && !searchCard?.handTrade;
+      const hero = engine.state.units.find(u=>u.id===engine.heroId);
+      const selectedAim: Aim | null = selecting && directSelf && hero ? {pos:hero.pos,source:'tap'} : aim;
       set({
         selectedCardUid: selecting ? cardUid : null,
         pairSelection: null,
         notice: selecting && searchCard?.handTrade ? 'Elige otra carta de tu mano para intercambiar. Pulsa la misma carta o Escape para cancelar sin consumir recursos.' : selecting && block?.code === 'NO_VALID_TARGET' ? block.detail : null,
-        aim,
+        aim: selectedAim,
       });
     },
 
@@ -1656,6 +1660,8 @@ export const useBattleStore = create<BattleStore>((set, get) => {
 
     setHoverTile(pos) {
       const current = get().aim;
+      // A chosen target stays armed while the pointer travels to Activar.
+      if (current?.source === 'tap') return;
       if (!pos) {
         if (current?.source === 'hover') set({ aim: null });
         return;
@@ -1665,6 +1671,7 @@ export const useBattleStore = create<BattleStore>((set, get) => {
     },
 
     clickTile(pos) {
+      if(get().selectedCardUid)return get().tapTile([pos]);
       if(!get().state||!ancestralPlacementOptions(get().state!).length){if(selectObject(pos)) return;}
       actOnTile(pos);
     },

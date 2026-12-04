@@ -1,0 +1,27 @@
+/* Portalled to the viewport so tilted hand cards cannot distort or clip the ring. */
+.card-hold-progress {
+  position: fixed;
+  width: 80px;
+  height: 80px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 10000;
+  opacity: .78;
+}
+.card-hold-progress svg { width: 100%; height: 100%; overflow: visible; }
+.card-hold-track { stroke: rgba(32, 13, 58, .35); stroke-width: 5; }
+.card-hold-fill {
+  stroke: #cc85ff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transform: rotate(-90deg);
+  transform-origin: 40px 40px;
+  filter: drop-shadow(0 0 4px #a542ed) drop-shadow(0 0 8px #7329b0);
+  animation: card-hold-charge var(--hold-duration) linear forwards;
+}
+@keyframes card-hold-charge { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .card-hold-fill { filter: none; }
+}

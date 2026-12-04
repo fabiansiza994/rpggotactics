@@ -1,3 +1,4 @@
+import {THUNDER_GOD_ID,THUNDER_GOD_LAYOUT} from './thunderGodAppearance';
 import {phantomFacingScale} from './legendaryAnimations';
 import {figureOverlayWeights} from './figureOverlayWeights';
 import { MISSING_UNIT_ART } from '../assets/missingUnitArt';
@@ -26,6 +27,7 @@ import { FOOT_Y, TILE, characterSpec, spriteScale } from './renderContract.ts';
  * Cloneable visual body sharing an immutable painted texture with its afterimages.
  * Local space: the ground anchor of the painting sits exactly at (0, FOOT_Y).
  */
+const visualThunderGodScale=(height:number)=>TILE*characterSpec('mage').height/(height*.95);
 export class PaintedFigure extends Container {
   private readonly sprite: Sprite;
   private idleMesh: MeshPlane | null = null;
@@ -100,6 +102,14 @@ export class PaintedFigure extends Container {
   setAnimationFrame(motion: CharacterMotion, frame: number): boolean {
     this.motion = motion;
     this.animationFrame = frame;
+    if(this.animationVariantId===THUNDER_GOD_ID){
+      const texture=paintedAnimationFrame(THUNDER_GOD_ID,motion,frame,cardinalView(this.directional??'S'));
+      if(!texture)return false;
+      if(this.sprite.texture!==texture)this.discardIdleMesh();
+      this.sprite.texture=texture;this.sprite.anchor.set(.5,THUNDER_GOD_LAYOUT.anchorY!);
+      this.sprite.scale.set(visualThunderGodScale(texture.height));this.sprite.position.set(0,FOOT_Y);this.scale.x=1;
+      this.sprite.visible=true;this.idlePose=false;if(this.idleMesh)this.idleMesh.visible=false;return true;
+    }
     if (CHARACTER_ANIMATIONS[this.unitId]?.locomotionOnly) this.setFacing(this.facing);
     if (motion !== 'cast') this.castElapsed = 0;
     const authoredView = this.directional ? cardinalView(this.directional) : null;
@@ -200,6 +210,7 @@ export class PaintedFigure extends Container {
   setDirectionalFacing(facing: WizardFacing): void {
     if (!hasDirectionalArt(this.unitId) || (facing === this.directional && this.unitId!=='abyss_phantom')) return;
     this.directional = facing;
+    if(this.animationVariantId===THUNDER_GOD_ID){this.scale.x=1;this.setAnimationFrame(this.motion,this.animationFrame);return;}
     if (verticalAsset(this.unitId)) {
       const view=cardinalView(facing);
       if(view==='left'||view==='right')this.facing=view==='left'?'LEFT':'RIGHT';
@@ -239,6 +250,10 @@ export class PaintedFigure extends Container {
   }
 
   releasePoint(): { x: number; y: number } {
+    if(this.animationVariantId===THUNDER_GOD_ID){
+      const view=cardinalView(this.directional??'S'),x=view==='left'?.20:view==='right'?.80:.38;
+      return {x:(x-.5)*this.sprite.texture.width*this.sprite.scale.x,y:FOOT_Y+(.25-THUNDER_GOD_LAYOUT.anchorY!)*this.sprite.texture.height*this.sprite.scale.y};
+    }
     const view = (this.directional ? wizardView(this.directional).view : 'front') as
       DirectionalCastView | 'front';
     const hand = wizardCastHand(view);
@@ -262,6 +277,7 @@ export class PaintedFigure extends Container {
 
   /** Reuses the same idle-0 image; only weighted upper-body vertices move. */
   breathe(phase: number, enabled: boolean, gestures = true): void {
+    if(this.animationVariantId===THUNDER_GOD_ID){this.sprite.visible=true;if(this.idleMesh)this.idleMesh.visible=false;return;}
     if(this.unitId==='ogre_king'||this.unitId==='abyss_phantom'){this.sprite.visible=true;if(this.idleMesh)this.idleMesh.visible=false;return;}
     const directionalCast =
       this.unitId === 'mage' &&

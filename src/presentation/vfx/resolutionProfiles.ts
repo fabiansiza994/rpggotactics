@@ -34,6 +34,7 @@ const FAMILIES: Record<string, ResolutionFamily> = {
 export function resolutionProfile(key: string, summon = false): ResolutionProfile {
   const family = summon || key.startsWith('summon_') ? 'summon' : FAMILIES[key] ?? 'arcane';
   const base = RESOLUTION_PROFILES[family];
+  if(key==='thunder_incarnation')return {...base,cast:650,travel:0,aftermath:750,read:150};
   if(key==='arcane_burst')return {...base,cast:520,aftermath:1250,read:250};
   if(ANCESTRAL_V2_ROWS[key]!==undefined)return {...base,cast:650,aftermath:1500,read:240};
   if(ANCESTRAL_VFX_ROWS[key]!==undefined)return {...base,cast:650,aftermath:1400,read:220};

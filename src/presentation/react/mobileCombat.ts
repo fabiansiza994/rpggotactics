@@ -3,15 +3,17 @@ export const MOBILE_COMBAT_QUERY = '(orientation: portrait) and (max-width: 600p
 export const mobileCombat = () => window.matchMedia(MOBILE_COMBAT_QUERY).matches;
 
 /** A held or dragged card never leaks a compatibility click into gameplay. */
-export function cardHold(inspect: () => void, delay = 400) {
+export const CARD_HOLD_MS = 400;
+export function cardHold(inspect: () => void, delay = CARD_HOLD_MS, progress?: (point: {x:number;y:number} | null) => void) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let origin: { x: number; y: number } | null = null;
   let suppressed = false;
-  const cancelTimer = () => { clearTimeout(timer); timer = undefined; };
+  const cancelTimer = () => { clearTimeout(timer); timer = undefined; progress?.(null); };
   return {
     start(x: number, y: number) {
       cancelTimer(); origin = { x, y }; suppressed = false;
-      timer = setTimeout(() => { timer = undefined; suppressed = true; inspect(); }, delay);
+      progress?.({x,y});
+      timer = setTimeout(() => { timer = undefined; progress?.(null); suppressed = true; inspect(); }, delay);
     },
     move(x: number, y: number) {
       if (origin && Math.hypot(x - origin.x, y - origin.y) > 10) { cancelTimer(); suppressed = true; }

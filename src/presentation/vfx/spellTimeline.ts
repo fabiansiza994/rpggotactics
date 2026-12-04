@@ -94,7 +94,7 @@ export function compileTimeline(
       cursor = Math.max(cursor, recoveryUntil);
       const reveal = Math.max(0, revealDuration?.(event) ?? 0);
       if(reveal){add(cursor,'arcaneReveal',event,reveal);cursor+=reveal;}
-      const key = specialArrow(event.cardId) ? event.cardId : visualKey(event.cardId);
+      const key = event.cardId==='thunder_incarnation'?'thunder_incarnation':specialArrow(event.cardId) ? event.cardId : visualKey(event.cardId);
       const resolvedIndex = events.indexOf(event);
       const nextResolution = events.slice(resolvedIndex + 1).findIndex(e => e.type === 'CARD_RESOLVED');
       const ownEvents = events.slice(resolvedIndex + 1, nextResolution < 0 ? undefined : resolvedIndex + 1 + nextResolution);

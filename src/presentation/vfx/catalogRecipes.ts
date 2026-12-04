@@ -194,6 +194,7 @@ export function cardRecipe(
     shape,
     contactOnDamage,
     tint: card.tags.includes('nature') ? 0x54eda1 : card.tags.includes('thunder') ? 0xa5dfff : TINT[family],
+    ...(card.id==='thunder_incarnation'?{bank:'thunder-premium' as const,family:'transform' as const,shape:'transition' as const,mageElement:'thunder' as const,variant:card.id}:{}),
     ...(card.id==='storm_crown'?{mageElement:'thunder' as const,variant:card.id}:{}),
     ...(card.id==='arcane_burst'?{variant:card.id}:{}),
     ...(card.tags.includes('mage-elements') ? {mageElement: card.tags.includes('nature') ? 'nature' as const : 'thunder' as const, variant:card.id} : {}),

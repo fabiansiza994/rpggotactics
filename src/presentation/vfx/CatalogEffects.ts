@@ -304,6 +304,16 @@ class RecipeBank extends PaintedEffectPool {
     this.sprite([9,10,11],ground,w*1.1,this.reduced?160:650,(t,s)=>{const h=head();s.position.set(h.x,h.y+w*.4);s.width=s.height=w*(.6+t*.55);s.alpha=(this.reduced?.25:.85)*(1-t);s.zIndex=this.geometry.depth(this.geometry.center(at))+18;});
     this.sprite([13],ground,w,life,(t,s)=>{const f=this.geometry.footprint(at);s.position.copyFrom(this.geometry.center(at));s.width=f.w*(.85+.08*Math.sin(t*14));s.height=f.h*(.85+.08*Math.sin(t*14));s.alpha=crownDischargeEnvelope(t,this.reduced)*(this.reduced?.3:.6);},true);
   }
+  incarnationTransition(at:Pos,enter=true):void{
+    const c=this.geometry.center(at),f=this.geometry.footprint(at),scale=f.w/96;
+    const life=this.reduced?180:enter?700:360;
+    if(enter&&!this.reduced)this.thunderBeam({x:c.x,y:c.y-270*scale},{x:c.x,y:c.y-24*scale},at,life,false);
+    this.sprite([8,9,10,11],{x:c.x,y:c.y-65*scale},130*scale,life,(t,s)=>{
+      s.width=(enter?125:85)*scale*(.8+.25*t);s.height=(enter?165:110)*scale;
+      s.tint=0xb6ddff;s.alpha=(this.reduced?.22:.72)*Math.pow(1-t,1.6);s.zIndex=this.geometry.depth(c)+7;
+    });
+    this.sprite([13],c,f.w*1.15,life,(t,s)=>{s.width=f.w*(1+(.5*t));s.height=f.h*(1+.5*t);s.alpha=(this.reduced?.12:.45)*(1-t);s.tint=0x9a8dff;},true);
+  }
   private thunderCharge(recipe: CatalogRecipe, from: Pos, at: Pos, tiles: readonly Pos[], duration: number, origin?: {x:number;y:number}) {
     const c = this.geometry.center(at), scale = this.geometry.footprint(at).w / 96;
     const tempest = recipe.variant === 'tempest_judgment';
@@ -607,10 +617,12 @@ export class CatalogEffects {
     affected: readonly Pos[] = [target],
     targetHead?:()=>CrownPoint|null,
   ): void {
+    if(recipe.variant==='thunder_incarnation'){this.bank(recipe)?.charge(recipe,from,duration,origin,target,affected);return;}
     if(recipe.variant==='storm_crown'){this.crown.reduced=this.reduced;this.crown.charge(target,duration,targetHead);return;}
     if(recipe.variant==='paralyzing_pulse'){if(this.handles(recipe))this.paralyzing.charge(from,affected,duration);return;}
     this.bank(recipe)?.charge(recipe, from, duration, origin, target, affected);
   }
+  incarnationExit(at:Pos):void{const bank=this.banks['thunder-premium'];bank.reduced=this.reduced;if(bank.ready)bank.incarnationTransition(at,false);}
   volley(recipe: CatalogRecipe, tiles: readonly Pos[], duration: number): void {
     this.bank(recipe)?.volley(recipe, tiles, duration);
   }
@@ -627,6 +639,7 @@ export class CatalogEffects {
     this.bank(recipe)?.travel(recipe, from, to, duration, origin);
   }
   impact(recipe: CatalogRecipe, from: Pos, at: Pos, affected: readonly Pos[]): void {
+    if(recipe.variant==='thunder_incarnation'){this.bank(recipe)?.incarnationTransition(at,true);return;}
     if(recipe.variant==='storm_crown'){this.crown.reduced=this.reduced;this.crown.contact(at);this.bank(recipe)?.crownStrike(at,()=>this.crown.anchor(at));return;}
     if(recipe.variant==='thunder_hammer'){this.hammer.reduced=this.reduced;this.hammer.contact(at);}
     if(recipe.variant==='paralyzing_pulse'){if(this.handles(recipe))this.paralyzing.impact(from,affected);return;}

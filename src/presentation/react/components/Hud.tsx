@@ -397,7 +397,7 @@ export function HandBar({ state, engine, audioBattleId, battleReady=true }: { st
         <div><small>RONDA {state.round}</small><strong>{busy ? 'Resolviendo…' : state.phase === 'PLAYER' ? 'Tu turno' : 'Turno rival'}</strong></div>
       </div>
       {!state.responseWindow && !discarding && (selectedCardUid || aim?.source === 'tap') && <BattleRail slot="aim"><div className="mobile-aim-controls" data-contextual-cancel={contextualCancel || undefined} data-can-confirm={canActivateAim||undefined} role="group" aria-label="Objetivo de carta">
-        {canActivateAim&&<button className="aim-activate" type="button" onClick={() => useBattleStore.getState().confirmAim()}><CardActivationLabel card={!!selectedCardUid}/></button>}
+        {(selectedCardUid || canActivateAim)&&<button className="aim-activate" type="button" disabled={!canActivateAim} title={!canActivateAim ? 'Selecciona un objetivo válido en el tablero' : undefined} onClick={() => useBattleStore.getState().confirmAim()}><CardActivationLabel card={!!selectedCardUid}/></button>}
         <button className="aim-cancel" type="button" disabled={busy} aria-label="Cancelar objetivo" onClick={() => useBattleStore.getState().cancelAim()}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div></BattleRail>}
       <section className="mobile-player-status" aria-label="Tu campeón">

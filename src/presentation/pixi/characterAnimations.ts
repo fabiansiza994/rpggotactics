@@ -1,3 +1,4 @@
+import {THUNDER_GOD_ID,THUNDER_GOD_LAYOUT} from './thunderGodAppearance';
 import {LEGENDARY_ANIMATIONS} from './legendaryAnimations';
 import {snowSoldierLayout,snowSoldierVariant} from './snowSoldierAtlas';
 import { archerPresentationEnabled } from '../archerRelease';
@@ -40,6 +41,7 @@ export const TEMPLE_GUARDIAN_EXPOSED_ANIMATION: CharacterAnimationLayout = {
 /** Half-resolution atlases; source frames retain the contract's 512×512 canvas. */
 export const CHARACTER_ANIMATIONS: Record<string, CharacterAnimationLayout> = {
   ...LEGENDARY_ANIMATIONS,
+  [THUNDER_GOD_ID]:THUNDER_GOD_LAYOUT,
   soul_vessel:{url:'/art/ancestral-secrets-2/vessel-atlas.png',columns:6,cellSize:256,runtimeScale:1,contractScale:true,anchorY:.94,clips:{idle:{start:0,count:6,frameMs:280,loop:true,animatedIdle:true},cast:{start:6,count:6,frameMs:180,loop:false},death:{start:12,count:6,frameMs:150,loop:false,terminal:true},hit:{start:12,count:2,frameMs:100,loop:false}}},
   warrior: {
     actionStyle: 'martial',
