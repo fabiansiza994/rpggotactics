@@ -1,3 +1,4 @@
+import {DeckPreviewActions} from '../deckbuilder/DeckPreviewActions';
 import {MarketCardPreview} from '../../shop/MarketCardPreview';
 import {ownedStarterDeck} from '../../../game/collection/profile';
 import {deckRulesFor} from '../../../game/collection/deck-formats';
@@ -563,7 +564,10 @@ function DeckEditor({deckId,onBack,initialTab='DECK',mobile=false}:{deckId:strin
   const [marketExpansion,setMarketExpansion]=useState<string|null>(null);
   const visitExpansion=(id:string)=>{setDetailOpen(false);setMarketExpansion(id);};
   const [autoOpen,setAutoOpen]=useState(false),[autoApplied,setAutoApplied]=useState(false);
-  const [draft, setDraft] = useState<DeckEntry[]>(() => saved.cards.map((e) => ({ ...e })));
+  const [draft, setDraftState] = useState<DeckEntry[]>(() => saved.cards.map((e) => ({ ...e })));
+  // Update the latest draft synchronously so rapid inputs never validate stale copies.
+  const draftRef=useRef(draft);
+  const setDraft=(cards:DeckEntry[])=>{draftRef.current=cards;setDraftState(cards);};
   const format = 'STORY' as const;
   const rules=deckRulesFor(format);
   const [query, setQuery] = useState<CollectionQuery>(EMPTY_QUERY);
@@ -637,7 +641,7 @@ function DeckEditor({deckId,onBack,initialTab='DECK',mobile=false}:{deckId:strin
     const card = DEFAULT_CONTENT.cards[cardId];
     if (!card) return;
     const result = editDeck(
-      draft,
+      draftRef.current,
       { type: 'ADD_CARD', cardId },
       heroId,
       owned,
@@ -649,7 +653,7 @@ function DeckEditor({deckId,onBack,initialTab='DECK',mobile=false}:{deckId:strin
         ? undefined
         : say(cardId, 'rejected', deckIssueText(result.issue, heroDef.name));
     setDraft(result.deck);
-    say(cardId, 'added', `${card.name} añadida (${size + 1}/${rules.requiredSize})`);
+    say(cardId, 'added', `${card.name} añadida (${deckSize(result.deck)}/${rules.requiredSize})`);
   }
 
   /** Only removes: the gap stays until the player picks a card (nothing is added for them). */
@@ -661,7 +665,7 @@ function DeckEditor({deckId,onBack,initialTab='DECK',mobile=false}:{deckId:strin
     const card = DEFAULT_CONTENT.cards[cardId];
     if (!card) return;
     const result = editDeck(
-      draft,
+      draftRef.current,
       { type: 'REMOVE_CARD', cardId },
       heroId,
       owned,
@@ -670,7 +674,7 @@ function DeckEditor({deckId,onBack,initialTab='DECK',mobile=false}:{deckId:strin
     );
     if (!result.ok) return;
     setDraft(result.deck);
-    say(cardId, 'removed', `${card.name} quitada (${size - 1}/${rules.requiredSize})`);
+    say(cardId, 'removed', `${card.name} quitada (${deckSize(result.deck)}/${rules.requiredSize})`);
   }
 
   const inspect = (
@@ -1121,7 +1125,7 @@ function DeckEditor({deckId,onBack,initialTab='DECK',mobile=false}:{deckId:strin
             </button>
           </div>
 
-      {detailOpen && inspectedCard && detailContext==='collection' && <MarketCardPreview cardId={inspectedCard.id} onExpansion={visitExpansion} onClose={()=>{setDetailOpen(false);setInspected(null);}}/>}
+      {detailOpen && inspectedCard && detailContext==='collection' && <MarketCardPreview cardId={inspectedCard.id} onExpansion={visitExpansion} actions={<DeckPreviewActions total={size} required={rules.requiredSize} owned={owned(inspectedCard.id)} inDeck={countInDeck(draft,inspectedCard.id)} available={Math.max(0,Math.min(owned(inspectedCard.id),copyLimit(inspectedCard,rules))-countInDeck(draft,inspectedCard.id))} reason={(()=>{const issue=addCardIssue(draft,inspectedCard.id,heroId,owned,DEFAULT_CONTENT,rules);return issue?deckIssueText(issue,heroDef.name):null;})()} onAdd={()=>tryAdd(inspectedCard.id)} onRemove={()=>tryRemove(inspectedCard.id)}/>} onClose={()=>{setDetailOpen(false);setInspected(null);}}/>}
       {detailOpen && inspectedCard && detailContext!=='collection' && (
         <DetailDialog
           onClose={() => {

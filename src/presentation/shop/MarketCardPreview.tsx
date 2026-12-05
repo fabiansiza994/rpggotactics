@@ -1,5 +1,5 @@
 import {UnknownReceiptCard,useReceiptCardDiagnostics} from "./UnknownReceiptCard";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {CARD_PRESENTATION_CONTENT as DEFAULT_CONTENT} from '../catalog/cardPresentation';
 import {CardAcquisition,openMarketExpansion} from './CardAcquisition';
 import { ScaledMarketCard } from "./ScaledMarketCard";
@@ -9,7 +9,9 @@ export function MarketCardPreview({
   cardId,
   onClose,
   onExpansion,
+  actions,
 }: {
+  actions?: ReactNode;
   cardId: string | null;
   onClose: () => void;
   onExpansion?: (id:string)=>void;
@@ -37,6 +39,7 @@ export function MarketCardPreview({
     <dialog
       ref={dialog}
       className="market-card-preview-dialog"
+      data-has-actions={actions ? true : undefined}
       aria-label={card ? `Carta: ${card.name}` : "Carta"}
       onClick={e=>{if(e.target===e.currentTarget)onClose();}}
       onCancel={(e) => {
@@ -55,6 +58,7 @@ export function MarketCardPreview({
       </button>
       {cardId && !card && <UnknownReceiptCard cardId={cardId}/>}
       {card && <><ScaledMarketCard card={card} inspect /><CardAcquisition context="market" cardId={card.id} onExpansion={id=>{onClose();(onExpansion??openMarketExpansion)(id);}}/></>}
+      {actions}
     </dialog>
   );
 }

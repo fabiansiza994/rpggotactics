@@ -22,3 +22,13 @@ dialog.market-card-preview-dialog>.market-card-preview-close {position:fixed;top
 @keyframes market-inspector-in {from{opacity:0;translate:0 8px;}to{opacity:1;translate:0 0;}}
 @media(prefers-reduced-motion:reduce){.market-card-preview-dialog>.market-card-scale{animation:none;}}
 .market-card-scale .fc-glow {pointer-events:none;}
+/* Only editor previews reserve a footer. Market and pack inspectors remain read-only. */
+dialog.market-card-preview-dialog[data-has-actions][open]{flex-direction:column;gap:12px;padding:calc(56px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));height:100dvh;}
+.market-card-preview-dialog[data-has-actions]>.market-card-scale{width:min(360px,calc(100vw - 48px - env(safe-area-inset-left) - env(safe-area-inset-right)),calc((100dvh - 250px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*63/88));min-width:0;flex:0 0 auto;}
+.deck-preview-actions{box-sizing:border-box;flex:0 0 auto;width:min(480px,100%);max-height:40dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 8px;color:#eee1c6;text-align:center;text-shadow:0 2px 5px #000;}
+.deck-preview-actions p{margin:5px 0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;}
+.deck-preview-controls{display:flex;justify-content:center;gap:24px;margin:0 0 12px;}
+.deck-preview-actions .deck-preview-controls button{display:grid;place-items:center;flex:0 0 56px;width:56px;height:56px;min-height:56px;margin:0;padding:0;border:1px solid #b79a66;border-radius:50%;background:#132339;color:#f1dfb3;box-shadow:0 5px 14px #0009;font:500 32px/1 Georgia,serif;}
+.deck-preview-actions .deck-preview-controls .db-btn-primary{background:linear-gradient(145deg,#e1cb8c,#9e7840);color:#17140e;}
+.deck-preview-actions .deck-preview-controls button:focus-visible{outline:3px solid #c3a6ea;outline-offset:3px;}
+.deck-preview-actions button:disabled{opacity:.65;cursor:not-allowed;}
