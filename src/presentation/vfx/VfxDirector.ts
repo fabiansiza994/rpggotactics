@@ -700,6 +700,7 @@ export class VfxDirector {
       case 'LEGENDARY_ABILITY': {
         const actor=this.host.unit(e.unitId);
         if(cue.key==='legendary-prepare'){
+          if(e.stage==='EXECUTE' && ['ROYAL_CHARGE','VOID_RIFT','KING_STOMP'].includes(e.ability))fx.legendary?.anticipate(e,cue.duration||600);
           actor?.faceTarget(e.pos,e.tiles[0]??e.pos,true);
           actor?.playAnimation(e.stage==='PHASE'?'bash':e.ability==='ROYAL_CHARGE'&&e.bossId==='ogre_king'?'guard':e.ability==='ROYAL_CHARGE'?'charge':e.ability==='BRUTAL_AXE'?'attack':e.ability==='SPECTRAL_SHIFT'?'ability':'cast',600);
         }else{fx.legendary?.play(e);audioCue('card_activate');if(e.bossId==='ogre_king')this.host.impulse('MEDIUM',reduced);}

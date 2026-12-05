@@ -15,6 +15,7 @@ function game(id: (typeof BOSS_IDS)[number] = "ogre_king") {
   for (let seed = 1; seed < 100; seed++) {
     const g = createLegendaryDuel(human, id, 0, seed, DEFAULT_CONTENT);
     if (g.duel!.active === 1) {
+      delete g.legendary!.immediateAttacks; // Historical admitted encounter coverage.
       g.units.find((u) => u.id === "champion-a")!.pos = { x: 2, y: 2 };
       g.units.find((u) => u.id === "champion-b")!.pos = { x: 5, y: 2 };
       return g;

@@ -249,7 +249,7 @@ it("cancelling a boss lobby and searching again retains the original roll", asyn
   ).toBe("stable");
 });
 
-it("real room readiness, boss alarm, two connected QA transports, privacy and restart preserve the announcement", async () => {
+it("real room readiness, boss alarm, two connected QA transports, privacy and restart preserve same-turn resolution", async () => {
   const a = await player("legend_ws");
   db.sql
     .prepare("INSERT INTO tactics_ranked_ai_allocations VALUES(?,?,?,?,?)")
@@ -321,7 +321,9 @@ it("real room readiness, boss alarm, two connected QA transports, privacy and re
     );
   vi.setSystemTime(Date.now() + 20000);
   await entry.live.alarm();
-  expect(internal.room.game!.legendary!.announced?.ability).toBe("VOID_RIFT");
+  expect(internal.room.game!.legendary!.announced).toBeUndefined();
+  expect(internal.room.game!.legendary!.immediateAttacks).toBe(true);
+  expect(internal.room.game!.units.find(u=>u.id==='champion-a')!.hp).toBeLessThan(internal.room.game!.units.find(u=>u.id==='champion-a')!.maxHp);
   const snapshots = transports.map((s) =>
     JSON.parse(
       s.messages.filter((x) => JSON.parse(x).type === "snapshot").at(-1)!,

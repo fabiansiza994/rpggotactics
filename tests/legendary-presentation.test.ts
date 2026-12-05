@@ -32,6 +32,7 @@ it("announced areas become existing hatched tactical previews after reconnect", 
   }
   g.units.find((u) => u.id === "champion-a")!.pos = { x: 2, y: 2 };
   g.units.find((u) => u.id === "champion-b")!.pos = { x: 5, y: 2 };
+  delete g.legendary!.immediateAttacks; // Reconnection of already admitted historical rooms.
   g = applyLegendaryTurn(g, DEFAULT_CONTENT).state;
   const view = duelView(g, 0, legendaryContent(DEFAULT_CONTENT)),
     e = GameEngine.fromSnapshot(

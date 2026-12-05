@@ -48,6 +48,7 @@ export function createLegendaryDuel(
   boss.armor = d.armor;
   state.legendary = {
     version: LEGENDARY_PROTOCOL,
+    immediateAttacks: true,
     bossId,
     unitId: boss.id,
     level,
@@ -139,9 +140,7 @@ export function applyLegendaryTurn(
         l.ready[a] = l.bossTurns + d.cooldown;
       };
     let used = false;
-    if (l.announced && l.bossTurns >= l.announced.dueBossTurn) {
-      const a = l.announced;
-      delete l.announced;
+    const executeSpecial = (a: NonNullable<typeof l.announced>) => {
       cue(a.ability, "EXECUTE", a.tiles);
       if (a.ability === "ROYAL_CHARGE") {
         // Fixed announced line, no retargeting. A displacement/stun can defeat the charge.
@@ -163,6 +162,11 @@ export function applyLegendaryTurn(
         for (const u of targets())
           if (a.tiles.some((p) => samePos(p, u.pos)))
             hit(u, d.specialDamage, true);
+    };
+    if (l.announced && l.bossTurns >= l.announced.dueBossTurn) {
+      const a = l.announced;
+      delete l.announced;
+      executeSpecial(a);
       used = true;
     }
     const enemies = targets().sort(
@@ -209,7 +213,11 @@ export function applyLegendaryTurn(
               origin: { ...boss.pos },
               dueBossTurn: l.bossTurns + 1,
             };
-            cue("ROYAL_CHARGE", "ANNOUNCE", tiles);
+            if (l.immediateAttacks) {
+              const attack = l.announced;
+              delete l.announced;
+              executeSpecial(attack);
+            } else cue("ROYAL_CHARGE", "ANNOUNCE", tiles);
             spent("ROYAL_CHARGE");
             used = true;
           }
@@ -264,7 +272,11 @@ export function applyLegendaryTurn(
             origin: { ...boss.pos },
             dueBossTurn: l.bossTurns + 1,
           };
-          cue("VOID_RIFT", "ANNOUNCE", tiles);
+          if (l.immediateAttacks) {
+            const attack = l.announced;
+            delete l.announced;
+            executeSpecial(attack);
+          } else cue("VOID_RIFT", "ANNOUNCE", tiles);
           spent("VOID_RIFT");
           used = true;
         }

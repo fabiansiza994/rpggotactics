@@ -28,7 +28,7 @@ export interface BossDefinition {
   maxRounds: number;
 }
 /** Initial local tuning: normal champions have20–24HP,3MP; normal bot win10RP, human20RP.
- * Bosses trade extra HP for announced/dodgeable specials. No player card statistic changes. */
+ * Boss specials respect authored geometry; new encounters resolve anticipation and impact in one turn. No player card statistic changes. */
 export const BOSS_DEFINITIONS: Record<BossId, BossDefinition> = {
   ogre_king: {
     id: "ogre_king",
@@ -116,6 +116,8 @@ export function legendaryContent(content: GameContent): GameContent {
 export interface LegendaryState {
   version: typeof LEGENDARY_PROTOCOL;
   bossId: BossId;
+  /** Absent on admitted historical encounters: retain their announced-turn rules. */
+  immediateAttacks?: true;
   unitId: string;
   level: number;
   phase: 1 | 2;

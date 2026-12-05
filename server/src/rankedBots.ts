@@ -10,6 +10,9 @@ import {
 } from "../../src/game/ai/ranked-bot-policy";
 import { RANKED_SEASON } from "../../src/game/ranked/ranked";
 import type { Env, D1Database, D1PreparedStatement } from "./db";
+// The persisted server encounter, never the request/room reward flag, owns this classification.
+const legendaryEncounter = (alias: string) => `json_extract(${alias}.bot_json,'$.legendaryBoss') IN ('ogre_king','abyss_phantom') AND json_extract(${alias}.bot_json,'$.heroId')=json_extract(${alias}.bot_json,'$.legendaryBoss') AND json_extract(${alias}.bot_json,'$.deckVersion')='ranked-legendary-1'`;
+const normalResult = `NOT EXISTS(SELECT 1 FROM tactics_ranked_bot_encounters e WHERE e.match_id=tactics_ranked_bot_results.match_id AND e.user_id=tactics_ranked_bot_results.user_id AND ${legendaryEncounter('e')})`;
 export const botsEnabled = (env: Env) => env.RANKED_BOTS_ENABLED === "1";
 export const botPolicy = (env: Env) => ({
   ...BOT_POLICY,
@@ -28,7 +31,7 @@ export async function botRewardPreview(
   const day = new Date(now).toISOString().slice(0, 10);
   const row = await db
     .prepare(
-      "SELECT SUM(CASE WHEN outcome='WIN' AND rp_delta>0 THEN 1 ELSE 0 END) AS wins,COALESCE(SUM(MAX(0,rp_delta)),0) AS positive,SUM(CASE WHEN xp>0 THEN 1 ELSE 0 END) AS xpMatches FROM tactics_ranked_bot_results WHERE user_id=? AND day=?",
+      `SELECT SUM(CASE WHEN outcome='WIN' AND rp_delta>0 AND ${normalResult} THEN 1 ELSE 0 END) AS wins,COALESCE(SUM(CASE WHEN ${normalResult} THEN MAX(0,rp_delta) ELSE 0 END),0) AS positive,SUM(CASE WHEN xp>0 THEN 1 ELSE 0 END) AS xpMatches FROM tactics_ranked_bot_results WHERE user_id=? AND day=?`,
     )
     .bind(userId, day)
     .first<{ wins: number; positive: number; xpMatches: number }>();
@@ -99,12 +102,13 @@ export function botSettlementStatements(
       .prepare(
         `INSERT INTO tactics_ranked_bot_results(match_id,user_id,season_id,outcome,day,rp_before,rp_delta,rp_after,xp,valid,finished_at)
  SELECT ?,?,?,?,?,rp,delta,MAX(0,rp+delta),xp,?,? FROM (
- SELECT rp,CASE WHEN ? THEN CASE WHEN wins>=? OR positive>=? THEN 0 ELSE MIN(?,?-positive,CASE WHEN rp<1500 THEN MAX(0,((rp/300)+1)*300-1-rp) ELSE ? END) END
+ SELECT rp,CASE WHEN ? THEN CASE WHEN legendary THEN 14 WHEN wins>=? OR positive>=? THEN 0 ELSE MIN(?,?-positive,CASE WHEN rp<1500 THEN MAX(0,((rp/300)+1)*300-1-rp) ELSE ? END) END
  WHEN ?='LOSS' THEN MAX(-rp,?) WHEN ?='ABANDON' THEN MAX(-rp,?) ELSE 0 END AS delta,
  CASE WHEN ? AND xp_matches<? THEN CASE WHEN ?='WIN' THEN ? WHEN ?='LOSS' THEN ? ELSE 0 END ELSE 0 END AS xp
  FROM (SELECT COALESCE((SELECT rp FROM tactics_ranked_players WHERE user_id=? AND season_id=?),0) AS rp,
- (SELECT COUNT(*) FROM tactics_ranked_bot_results WHERE user_id=? AND day=? AND outcome='WIN' AND rp_delta>0) AS wins,
- COALESCE((SELECT SUM(MAX(0,rp_delta)) FROM tactics_ranked_bot_results WHERE user_id=? AND day=?),0) AS positive,
+ EXISTS(SELECT 1 FROM tactics_ranked_bot_encounters e WHERE e.match_id=? AND e.user_id=? AND ${legendaryEncounter('e')}) AS legendary,
+ (SELECT COUNT(*) FROM tactics_ranked_bot_results WHERE user_id=? AND day=? AND outcome='WIN' AND rp_delta>0 AND ${normalResult}) AS wins,
+ COALESCE((SELECT SUM(MAX(0,rp_delta)) FROM tactics_ranked_bot_results WHERE user_id=? AND day=? AND ${normalResult}),0) AS positive,
  (SELECT COUNT(*) FROM tactics_ranked_bot_results WHERE user_id=? AND day=? AND xp>0) AS xp_matches))
  WHERE EXISTS(SELECT 1 FROM tactics_ranked_bot_encounters WHERE match_id=? AND user_id=?) ON CONFLICT(match_id) DO NOTHING`,
       )
@@ -134,6 +138,8 @@ export function botSettlementStatements(
         p.lossXp,
         m.userId,
         RANKED_SEASON.id,
+        m.matchId,
+        m.userId,
         m.userId,
         day,
         m.userId,
@@ -164,7 +170,7 @@ export function botSettlementStatements(
 export async function botResult(db: D1Database, matchId: string,winRp=10) {
   const row = await db
     .prepare(
-      "SELECT outcome,rp_before AS rpBefore,rp_after AS rpAfter,rp_delta AS rpDelta,xp,valid FROM tactics_ranked_bot_results WHERE match_id=?",
+      `SELECT outcome,rp_before AS rpBefore,rp_after AS rpAfter,rp_delta AS rpDelta,xp,valid,EXISTS(SELECT 1 FROM tactics_ranked_bot_encounters e WHERE e.match_id=tactics_ranked_bot_results.match_id AND e.user_id=tactics_ranked_bot_results.user_id AND ${legendaryEncounter('e')}) AS legendary FROM tactics_ranked_bot_results WHERE match_id=?`,
     )
     .bind(matchId)
     .first<{
@@ -174,6 +180,7 @@ export async function botResult(db: D1Database, matchId: string,winRp=10) {
       rpDelta: number;
       xp: number;
       valid: number;
+      legendary: number;
     }>();
   if (!row) return null;
   const restrictions: string[] = [];
@@ -183,7 +190,7 @@ export async function botResult(db: D1Database, matchId: string,winRp=10) {
     restrictions.push(
       "Partida demasiado breve para recompensas positivas o maestría",
     );
-  if (row.outcome === "WIN" && row.valid && row.rpDelta < winRp) {
+  if (row.outcome === "WIN" && row.valid && row.rpDelta < winRp && !row.legendary) {
     const remaining =
       row.rpBefore < 1500
         ? (Math.floor(row.rpBefore / 300) + 1) * 300 - 1 - row.rpBefore

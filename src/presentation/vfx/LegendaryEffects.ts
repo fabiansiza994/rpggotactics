@@ -84,6 +84,11 @@ export class LegendaryEffects {
     s.height = ground ? f.h * size : s.width;
     s.zIndex = this.geometry.depth(c) + 3;
   }
+  /** A short painted anticipation on the existing effect clock; no gameplay timer. */
+  anticipate(e: Ability, duration: number) {
+    const row = e.ability === 'ROYAL_CHARGE' ? 1 : e.ability === 'KING_STOMP' ? 2 : 4;
+    for (const p of e.tiles.slice(0, 12)) this.spawn(row, p, p, true, false, duration);
+  }
   play(e: Ability) {
     const row =
       e.ability === "PHASE" && e.bossId === "ogre_king"
