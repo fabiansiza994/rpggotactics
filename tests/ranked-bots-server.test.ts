@@ -1,3 +1,4 @@
+import{playableBotChampions,selectBotChampion}from'../server/src/botChampions';
 import{protectionNamespace}from'./support/protection-hub';
 import { botTurnBudget } from "../src/game/ai/ranked-bot-policy";
 import { applyDuel } from "../src/game/pvp/duel";
@@ -683,8 +684,12 @@ for (const human of ["mage", "summoner", "shapeshifter"])
     [1, "mage"],
     [2, "shapeshifter"],
     [3, "summoner"],
+    [4, "archer"],
+    [5, "warrior"],
   ] as const) {
     it(`authoritative ${human} vs ${enemy}: champion, deck, avatar and reconnect agree`, async () => {
+      if(enemy==='archer'||enemy==='warrior'){env.ARCHER_ENABLED='1';env.WARRIOR_ENABLED='1';env.TACTICAL_CARDS_ENABLED='1';env.ARSENAL_CARDS_ENABLED='1';}
+      const actualSeed=Array.from({length:200},(_,i)=>i+seed).find(n=>selectBotChampion(n,playableBotChampions(env,PVP_CONTENT))===enemy)!;
       const a = await player("variety-" + human + "-" + enemy);
       // Fixture entitlement only in disposable SQLite; no product bypass or production write.
       if (human === "shapeshifter")
@@ -697,7 +702,7 @@ for (const human of ["mage", "summoner", "shapeshifter"])
       expect(start.status).toBe(200);
       db.sql
         .prepare("UPDATE tactics_ranked_queue SET bot_seed=? WHERE user_id=?")
-        .run(seed, a.id);
+        .run(actualSeed, a.id);
       vi.setSystemTime(Date.now() + 15_000);
       const offer = (await poll(a)).body.queue;
       expect(offer.state).toBe("MATCHED");
@@ -717,6 +722,7 @@ for (const human of ["mage", "summoner", "shapeshifter"])
           mage: "wizard_blue",
           summoner: "arcane_sigil",
           shapeshifter: "shapeshifter_bear",
+          archer:"mystic_fox",warrior:"arcane_sigil",
         }[enemy],
       );
       for (const entry of r.members[1]!.loadout.cards)

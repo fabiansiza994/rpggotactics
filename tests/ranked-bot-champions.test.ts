@@ -25,7 +25,7 @@ import type { Command } from "../src/game/engine/commands";
 import type { Env } from "../server/src/db";
 const env = {
   SHAPESHIFTER_ENABLED: "1",
-  WARRIOR_ENABLED: "1",
+  WARRIOR_ENABLED: "0",
   SUMMONER_RITUALS_ENABLED: "1",
   FREE_CATALOG_ENABLED: "1",
   RANKED_PRESEASON_ENABLED: "1",
@@ -33,7 +33,7 @@ const env = {
 const C = rankedBotCatalog(PVP_CONTENT, env),
   heroes = playableBotChampions(env, PVP_CONTENT);
 describe("Independent authoritative bot champions", () => {
-  it("uses actual released, AI-supported heroes; Warrior is independent and not yet AI-supported", () => {
+  it("keeps disabled classes out while preserving the three original public bots", () => {
     expect(PVP_CONTENT.heroes.warrior).toBeDefined();
     expect(heroes).toEqual(["mage", "summoner", "shapeshifter"]);
     expect(
@@ -61,11 +61,11 @@ describe("Independent authoritative bot champions", () => {
   it("has broad reproducible distribution for adjacent and independently shuffled seeds", () => {
     for (const shuffled of [false, true]) {
       let seed = 7;
-      const counts = { mage: 0, summoner: 0, shapeshifter: 0 };
+      const counts: Record<string,number> = { mage: 0, summoner: 0, shapeshifter: 0 };
       for (let i = 0; i < 12000; i++) {
         seed = shuffled ? (Math.imul(seed, 1664525) + 1013904223) >>> 0 : i;
         const hero = selectBotChampion(seed, heroes);
-        counts[hero]++;
+        counts[hero]=(counts[hero]??0)+1;
         expect(selectBotChampion(seed, heroes)).toBe(hero);
       }
       for (const n of Object.values(counts)) expect(n).toBeGreaterThan(3600);
@@ -73,7 +73,7 @@ describe("Independent authoritative bot champions", () => {
     }
   });
   it("reduces repeat streaks without banning mirrors or making the next hero certain", () => {
-    const counts = { mage: 0, summoner: 0, shapeshifter: 0 };
+    const counts: Record<string,number> = { mage: 0, summoner: 0, shapeshifter: 0 };
     let baseRuns = 0,
       protectedRuns = 0;
     const recent: BotChampion[] = [],
@@ -81,7 +81,7 @@ describe("Independent authoritative bot champions", () => {
     for (let seed = 0; seed < 12000; seed++) {
       const h = selectBotChampion(seed, heroes, recent),
         b = selectBotChampion(seed, heroes);
-      counts[h]++;
+      counts[h]=(counts[h]??0)+1;
       if (recent[0] === h && recent[1] === h) protectedRuns++;
       if (base[0] === b && base[1] === b) baseRuns++;
       recent.unshift(h);
@@ -153,7 +153,7 @@ describe("Independent authoritative bot champions", () => {
 
 it("all nine human/bot champion pairs execute legal cards and turns, not just names", () => {
   const reports = [];
-  const totals = { mage: 0, summoner: 0, shapeshifter: 0 };
+  const totals: Record<string,number> = { mage: 0, summoner: 0, shapeshifter: 0 };
   for (const human of heroes)
     for (const botHero of heroes) {
       const seed = Array.from({ length: 100 }, (_, i) => i + 1).find(
@@ -241,7 +241,7 @@ it("all nine human/bot champion pairs execute legal cards and turns, not just na
       if (botHero === "summoner") expect(spawned).toBeGreaterThan(0);
       if (botHero === "shapeshifter") expect(forms).toBeGreaterThan(0);
       if (botHero === "mage") expect(damage).toBeGreaterThan(0);
-      totals[botHero] += cards;
+      totals[botHero]=(totals[botHero]??0)+cards;
       let replay = initial;
       for (const cmd of commands) replay = applyDuel(replay, cmd, C).state;
       expect(replay).toEqual(state);
@@ -269,7 +269,7 @@ it("all nine human/bot champion pairs execute legal cards and turns, not just na
 }, 60000);
 
 it("records repeat protection across a reproducible sequence without a rigid rotation", () => {
-  const counts = { mage: 0, summoner: 0, shapeshifter: 0 },
+  const counts: Record<string,number> = { mage: 0, summoner: 0, shapeshifter: 0 },
     recent: BotChampion[] = [];
   let triples = 0,
     unprotectedTriples = 0;
@@ -277,7 +277,7 @@ it("records repeat protection across a reproducible sequence without a rigid rot
   for (let seed = 0; seed < 12000; seed++) {
     const chosen = selectBotChampion(seed, heroes, recent),
       plain = selectBotChampion(seed, heroes);
-    counts[chosen]++;
+    counts[chosen]=(counts[chosen]??0)+1;
     if (recent[0] === chosen && recent[1] === chosen) triples++;
     if (base[0] === plain && base[1] === plain) unprotectedTriples++;
     recent.unshift(chosen);

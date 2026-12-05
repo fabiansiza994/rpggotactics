@@ -1,3 +1,4 @@
+import {optimalRangeOf,preyOf} from '../domain/combat/archery';
 import { summonAttackRange } from '../domain/summons/attack-range';
 import { computeReachable } from "../domain/board/pathfinding";
 import { hasLineOfSight } from "../domain/board/line-of-sight";
@@ -160,6 +161,11 @@ export function botCandidates(s: GameState, content: GameContent): Command[] {
     out.push({ type: "MOVE_UNIT", unitId: hero.id, to: n.pos });
   return [...new Map(out.map((c) => [JSON.stringify(c), c])).values()];
 }
+/** Class geometry comes from the real hero definition, never from rival private cards. */
+function desiredBotRange(hero: GameState['units'][number], content: GameContent) {
+  return hero.defId==='warrior'||hero.defId==='shapeshifter'?1:
+    hero.defId==='archer'?(optimalRangeOf({content},hero)?.min??3):3;
+}
 /** Ordering only, using public geometry/effects; the engine still decides legality and damage. */
 function orderedCandidates(s: GameState, content: GameContent): Command[] {
   const hero = getHero(s),
@@ -174,7 +180,7 @@ function orderedCandidates(s: GameState, content: GameContent): Command[] {
         ? 3 -
             Math.abs(
               manhattan(c.to, rival.pos) -
-                (hero.defId === "shapeshifter" ? 1 : 3),
+                desiredBotRange(hero,content),
             )
         : 0;
     }
@@ -261,7 +267,7 @@ function evaluate(
       value *
       (bot.personality === "SUMMONS" ? 1.3 : 1);
   }
-  const desiredRange = hero.defId === "shapeshifter" ? 1 : 3;
+  const desiredRange = desiredBotRange(hero,content);
   const ctx = queryContext(s, content);
   const routeKey = JSON.stringify([
     hero.id,
@@ -275,7 +281,9 @@ function evaluate(
   if (route === undefined) {
     const goals = [...computeReachable(ctx, hero).values()].filter(
       (n) =>
-        manhattan(n.pos, rival.pos) <= desiredRange &&
+        (hero.defId==='archer'
+          ? manhattan(n.pos,rival.pos)>=desiredRange && manhattan(n.pos,rival.pos)<=(optimalRangeOf({content},hero)?.max??4)
+          : manhattan(n.pos, rival.pos) <= desiredRange) &&
         hasLineOfSight(ctx, n.pos, rival.pos),
     );
     route = goals.length
@@ -283,7 +291,16 @@ function evaluate(
       : s.board.width + s.board.height;
     routeCache.set(routeKey, route);
   }
-  score -= route * (hero.defId === "shapeshifter" ? 1.5 : 0.65);
+  score -= route * (hero.defId === "shapeshifter" || hero.defId === "warrior" ? 1.5 : 0.65);
+  if(hero.defId==='archer') {
+    score+=(hero.focus?.value??0)*1.8;
+    const prey=preyOf(s,hero.id);
+    if(prey)score+=2+(prey.kind==='HERO'?.8:0);
+    const distance=manhattan(hero.pos,rival.pos);
+    score-=Math.max(0,desiredRange-distance)*1.8;
+    if(hasLineOfSight(ctx,hero.pos,rival.pos))score+=1;
+  }
+  if(hero.defId==='warrior')score+=(hero.momentum?.value??0)*1.2;
   const control = bot.personality === "CONTROL" ? 1.5 : 1;
   for (const unit of s.units) {
     const own = unit.faction === ownFaction,

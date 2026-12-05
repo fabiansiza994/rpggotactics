@@ -1,3 +1,4 @@
+import {STANDARD_BOT_CHAMPIONS,type StandardBotChampion} from './bot-champions';
 import { rankFor } from "../ranked/ranked";
 export const BOT_POLICY_VERSION = "ranked-bots-1";
 export interface BotPolicy {
@@ -84,7 +85,7 @@ export interface BotIdentity {
   kind: "BOT";
   id: string;
   name: string;
-  heroId: "mage" | "summoner" | "shapeshifter" | import('../legendary/definitions').BossId;
+  heroId: StandardBotChampion | import('../legendary/definitions').BossId;
   legendaryBoss?: import('../legendary/definitions').BossId;
   /** Server-only allocation identifier; never in the public DTO. */
   selectionId?: string;
@@ -100,7 +101,7 @@ export function botIdentity(
   rp: number,
   seed: number,
   higherBps = BOT_HIGHER_LEVEL_BPS,
-): BotIdentity & {heroId:'mage'|'summoner'|'shapeshifter'} {
+): BotIdentity & {heroId:StandardBotChampion} {
   const n = seed >>> 0 || 1;
   const difficultyMix = botDifficulty(rp, n, higherBps);
   const names = [
@@ -125,8 +126,8 @@ export function botIdentity(
     kind: "BOT",
     id,
     name: `${names[n % names.length]} ${titles[Math.floor(n / names.length) % titles.length]} · IA`,
-    heroId: (["mage", "summoner", "shapeshifter"] as const)[
-      Math.floor(n / 48) % 3
+    heroId: STANDARD_BOT_CHAMPIONS[
+      Math.floor(n / 48) % STANDARD_BOT_CHAMPIONS.length
     ]!,
     personality: BOT_PERSONALITIES[Math.floor(n / 144) % 6]!,
     level: difficultyMix.level,

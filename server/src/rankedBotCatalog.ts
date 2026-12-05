@@ -1,3 +1,4 @@
+import {isStandardBotChampion} from '../../src/game/ai/bot-champions';
 import { releasedContent } from "./ritualRelease";
 import { championAllowed } from "./warriorRelease";
 import type { GameContent } from "../../src/game";
@@ -13,9 +14,12 @@ export function rankedBotCatalog(content: GameContent, env: Env): GameContent {
     Object.entries(released.cards).filter(
       ([, c]) =>
         (!c.heroId ||
-          ["mage", "summoner", "shapeshifter"].includes(c.heroId)) &&
+          (isStandardBotChampion(c.heroId) && championAllowed(c.heroId,env,""))) &&
         (!c.expansion ||
           released.releasedExpansions?.includes(c.expansion) ||
+          // Authored Archer starter only: do not publish its whole QA/core expansion.
+          (c.heroId === 'archer' && c.expansion === 'archer_core' && env.ARCHER_ENABLED === '1' &&
+            released.heroes.archer?.deck.some(e=>e.cardId===c.id)) ||
           (c.heroId === "shapeshifter" &&
             env.SHAPESHIFTER_ENABLED === "1" &&
             released.heroes.shapeshifter?.starterCollection?.some(
@@ -35,7 +39,7 @@ export function rankedBotCatalog(content: GameContent, env: Env): GameContent {
   const heroes = Object.fromEntries(
     Object.entries(released.heroes).filter(
       ([id]) =>
-        ["mage", "summoner", "shapeshifter"].includes(id) &&
+        isStandardBotChampion(id) &&
         championAllowed(id, env, ""),
     ),
   );

@@ -18,17 +18,17 @@ const env = {
 } as Env;
 const content = rankedBotCatalog(PVP_CONTENT, env);
 describe("published account-independent bot decks", () => {
-  it("distributes identities across three champions and many names with independent encounter seeds", () => {
-    const counts = { mage: 0, summoner: 0, shapeshifter: 0 },
+  it("distributes identities across five champions and many names with independent encounter seeds", () => {
+    const counts:Record<string,number> = { mage: 0, summoner: 0, shapeshifter: 0,archer:0,warrior:0 },
       names = new Set<string>();
     let seed = 1;
     for (let i = 0; i < 900; i++) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       const b = botIdentity("b" + i, 600, seed);
-      counts[b.heroId]++;
+      counts[b.heroId]=(counts[b.heroId]??0)+1;
       names.add(b.name);
     }
-    for (const n of Object.values(counts)) expect(n).toBeGreaterThan(220);
+    for (const n of Object.values(counts)) expect(n).toBeGreaterThan(140);
     expect(names.size).toBeGreaterThan(35);
   });
   it.each(["mage", "summoner", "shapeshifter"] as const)(

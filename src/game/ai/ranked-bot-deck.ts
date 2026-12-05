@@ -154,6 +154,14 @@ export function botDeck(content: GameContent, bot: BotIdentity): DeckEntry[] {
         )
           score -= 12;
     }
+    if(bot.heroId==='archer'){
+      for(const tag of ['mark','focus-builder','focus-spender'])score+=cards.some(c=>c.tags.includes(tag))?4:-12;
+      score+=Math.min(12,cards.filter(c=>c.tags.includes('arrow')).length)*.5;
+    }
+    if(bot.heroId==='warrior'){
+      score+=cards.some(c=>c.tags.includes('momentum-builder'))?3:-8;
+      score+=Math.min(10,cards.filter(c=>c.tags.includes('melee')||c.tags.includes('charge')).length)*.5;
+    }
     if (bot.personality === "SUMMONS") score += Math.min(sum, 10) * 1.1;
     if (bot.personality === "COMBOS") {
       for (const tag of ["thunder", "summon-synergy", "form", "fire", "arcane"])

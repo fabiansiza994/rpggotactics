@@ -1,3 +1,4 @@
+import {isStandardBotChampion} from '../../src/game/ai/bot-champions';
 import {createLegendaryDuel,applyLegendaryTurn} from '../../src/game/legendary/combat';
 import {isBossId,LEGENDARY_PROTOCOL} from '../../src/game/legendary/definitions';
 import {INFORMED_RESPONSE_PROTOCOL,negotiateResponseProtocol,responseDuration} from '../../src/protocol/negationResponse';
@@ -975,7 +976,7 @@ export class PvPMatchRoom {
           bot = body.bot as BotIdentity;
         if (
           human.id !== id ||
-          (!["mage", "summoner", "shapeshifter"].includes(bot.heroId) && !(isBossId(bot.legendaryBoss) && bot.heroId===bot.legendaryBoss && bot.selectionId))
+          (!(isStandardBotChampion(bot.heroId) && !bot.legendaryBoss && championAllowed(bot.heroId,this.env,"")) && !(isBossId(bot.legendaryBoss) && bot.heroId===bot.legendaryBoss && bot.selectionId))
         )
           return response({}, 400);
         const now = Date.now(),
